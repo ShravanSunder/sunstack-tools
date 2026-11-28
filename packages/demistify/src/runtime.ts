@@ -16,6 +16,7 @@ import { InitiativeOverviewIsland } from './islands/initiative-overview.ts';
 import { MapIsland } from './islands/map.ts';
 import { MarkdownIsland } from './islands/markdown.ts';
 import { MermaidIsland } from './islands/mermaid.ts';
+import { OverviewDetailsIsland } from './islands/overview-details.ts';
 import { PreformattedIsland } from './islands/preformatted.ts';
 import { ProjectOverviewIsland } from './islands/project-overview.ts';
 import { BadgeIsland, BreakdownIsland, ProgressIsland } from './islands/small-parts.ts';
@@ -52,6 +53,7 @@ const islands = [
 	['ex-option', OptionIsland],
 	['ex-choice', ChoiceIsland],
 	['ex-comments', CommentsIsland],
+	['ex-overview-details', OverviewDetailsIsland],
 	['ex-mermaid', MermaidIsland],
 	['ex-arrow', ArrowIsland],
 	['ex-tabs', TabsIsland],

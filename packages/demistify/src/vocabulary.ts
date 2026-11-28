@@ -167,6 +167,10 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 			'Projects in dependency order, owner questions, deliverables and records from a checked initiative.',
 		attributes: { src: text('Relative initiative.generated.json output.', true) },
 	},
+	'ex-overview-details': {
+		description: 'Milestone or project details linked from an initiative diagram.',
+		attributes: { label: text('Title shown in the details sidebar header.', true) },
+	},
 	'ex-project-overview': {
 		description:
 			'One project’s deliverable progress, design documents, decisions and dated work logs.',
