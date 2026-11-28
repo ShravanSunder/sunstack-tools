@@ -122,42 +122,29 @@ ex-progress {
 	font: 600 var(--text-sm)/1.35 var(--font-display);
 }
 .ex-progress-dial {
-	position: relative;
-	display: inline-grid;
-	grid-template-columns: 1fr 3fr 1fr;
-	flex: none;
-	place-items: center;
-	width: max-content;
-	min-width: 40px;
-	min-height: 40px;
-	box-sizing: border-box;
-	aspect-ratio: 1;
+	display: contents;
 }
 .ex-progress-label {
 	color: var(--ink-soft);
 	overflow-wrap: anywhere;
 }
 .ex-progress-gauge {
-	position: absolute;
-	inset: 0;
-	width: 100%;
-	height: 100%;
+	flex: none;
+	width: var(--space-6);
+	height: var(--space-6);
 	overflow: visible;
-	transform: rotate(-90deg);
+	/* Keep the heavier stroke inside the gauge box. */
+	transform: rotate(-90deg) scale(0.94);
 }
 .ex-progress-count {
-	position: relative;
-	z-index: 1;
-	grid-column: 2;
-	grid-row: 1;
+	min-width: 0;
 	font-variant-numeric: tabular-nums;
-	text-align: center;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
 }
 .ex-progress-track,
 .ex-progress-fill {
 	fill: none;
-	stroke-width: 10;
+	stroke-width: 22;
 }
 .ex-progress-track {
 	stroke: var(--rule);
@@ -172,29 +159,6 @@ ex-progress {
 	overflow-wrap: anywhere;
 }
 
-ex-progress[compact]:has(.ex-progress-gauge) {
-	display: inline-grid;
-	grid-template-columns: var(--space-6) max-content;
-}
-ex-progress[compact] .ex-progress-dial {
-	display: contents;
-}
-ex-progress[compact] .ex-progress-gauge {
-	position: static;
-	grid-column: 1;
-	grid-row: 1;
-	width: var(--space-6);
-	height: var(--space-6);
-	/* Keep the heavier stroke inside the compact dial. */
-	transform: rotate(-90deg) scale(0.94);
-}
-ex-progress[compact] .ex-progress-gauge circle {
-	stroke-width: 22;
-}
-ex-progress[compact] .ex-progress-count {
-	grid-column: 2;
-	text-align: start;
-}
 ex-progress[compact]:has(.ex-progress-gauge) .ex-progress-label {
 	display: none;
 }

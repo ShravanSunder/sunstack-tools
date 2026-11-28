@@ -258,7 +258,7 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 			label: text('Subject named beside the count.', true),
 			value: text('Authored completed whole-number count.'),
 			max: text('Authored whole-number total for the same subject.'),
-			compact: flag('Show a fixed-size ring with the exact count beside it.'),
+			compact: flag('Hide the visible subject when the surrounding text already names it.'),
 		},
 	},
 	'ex-breakdown': {
