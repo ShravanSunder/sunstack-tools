@@ -15,11 +15,11 @@ These are the binding's renderer families, not a promise that all upstream Merma
 
 ## Shared color defaults
 
-Flowchart nodes and groups, sequence participants, states, classes and entities automatically use the shared six-color categorical palette with soft fills, clear borders and theme-aware text. Repeated identities in one drawing keep their color; start/end markers and relationship lines stay neutral. Chart series use the same palette. Names, arrows and relationship labels still carry meaning: a category color does not mean success, failure or a supplied owner decision.
+Flowchart nodes, sequence participants, states, classes and entities automatically use the shared six-color categorical palette with soft fills, clear borders and theme-aware text. Repeated identities in one drawing keep their color; group frames and headers, start/end markers, and relationship lines stay neutral. Chart series use the same palette. Names, arrows and relationship labels still carry meaning: a category color does not mean success, failure or a supplied owner decision.
 
 Prepared SVGs and live-rendered diagrams use the same defaults. Pages that load the current hosted runtime and theme adopt them on reload; a standalone file containing an older embedded library must be rebuilt with the new binding.
 
-Slots cycle after six identities. Assignment follows the drawing's identity order, so editing its structure can change colors; these are visual distinctions, not persistent domain identities. Do not use color alone to identify an entity across separate diagrams. Existing linked-node tones and authored styles retain their precedence.
+Slots cycle after six identities. Assignment follows the drawing's identity order, so editing its structure can change colors; these are visual distinctions, not persistent domain identities. Do not use color alone to identify an entity across separate diagrams. Authored shape colors take precedence over a linked card’s fallback tone.
 
 For a flowchart whose colors need to express supplied categories, pin those categories with the built-in word-only classes `slot1` through `slot6`:
 
@@ -67,7 +67,7 @@ flowchart LR
 
 `id` makes the whole island linkable; `label` names it for inspection. Put source in the plain-text script, not parsed child HTML. A Mermaid fence inside `ex-markdown` renders through the same component; its generated island ID follows fence order as `navigation.md` describes. Literal script delimiters need the safe source-carrier treatment from `content.md`/`trees.md` rather than a broken raw script.
 
-A diagram node whose original ID matches a real page element takes its tone and opens that element. In this example, clicking the diagram's Registry node opens the Registry card. Islands open beside the diagram; ordinary linked elements scroll into view. This does not establish a runtime relationship beyond the supplied source. Keep global HTML element IDs unique and qualify diagram-node links when diagrams repeat node names.
+A diagram node whose original ID matches a page element opens that element. A group with a matching ID opens its target from the group header. In this example, clicking the Registry node opens the Registry card. The card supplies fallback colors for a linked node. Use an authored class to set its own colors. Islands open beside the diagram; ordinary linked elements scroll into view. This does not establish a runtime relationship beyond the supplied source. Keep global HTML element IDs unique and qualify diagram-node links when diagrams repeat node names.
 
 Use an actual supported inline source carrier. `src` is intended for source preparation/packaging; the runtime does not automatically fetch a sibling Mermaid file for an unprepared direct-file page. A relative file name that the checker can read is not proof that the reader can load it.
 

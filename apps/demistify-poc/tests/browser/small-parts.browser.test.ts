@@ -175,6 +175,27 @@ test.each([
 	},
 );
 
+test('a constrained table badge keeps its entire label on one line for assistive tools', async (): Promise<void> => {
+	await page.viewport(390, 900);
+	const { document: fixture } = await openFixture('ui', '', 'small-parts.html');
+	const cell = fixture.createElement('div');
+	cell.style.width = '40px';
+	const badge = fixture.createElement('ex-badge');
+	badge.setAttribute('tone', 'question');
+	badge.textContent = 'Paused';
+	cell.append(badge);
+	requiredElement(fixture, 'ex-document').prepend(cell);
+
+	await expect.poll((): boolean => badge.hasAttribute('prepared')).toBe(true);
+
+	const view = fixture.defaultView;
+	if (!view) throw new Error('Fixture has no browser window.');
+	expect(badge.textContent).toBe('Paused');
+	expect(view.getComputedStyle(badge).whiteSpace).toBe('nowrap');
+	expect(badge.getBoundingClientRect().width).toBeLessThanOrEqual(40);
+	expect(badge.getBoundingClientRect().height).toBeLessThan(28);
+});
+
 test('compact C timing retains the selected two-line presentation', async (): Promise<void> => {
 	const { document: fixture } = await openFixture('ui', '', 'small-parts.html');
 	const breakdown = requiredElement(fixture, '#share-breakdown');

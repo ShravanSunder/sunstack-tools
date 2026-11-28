@@ -1,4 +1,4 @@
-const identityKinds: readonly string[] = ['node', 'actor', 'class-node', 'entity', 'subgraph'];
+const identityKinds: readonly string[] = ['node', 'actor', 'class-node', 'entity'];
 const identitySelector = identityKinds.map((kind): string => `g.${kind}[data-id]`).join(',');
 const identityMarkup = new RegExp(
 	`<g class="(?:${identityKinds.join('|')})" data-id="([^"]+)"[^>]*>`,
@@ -25,6 +25,8 @@ export function colorDiagramMarkup(svg: string): string {
 
 /** Prepared SVGs keep their original nodes, links and state while adopting current theme styling. */
 export function colorPreparedDiagram(svg: SVGSVGElement): void {
+	for (const group of svg.querySelectorAll('g.subgraph[data-diagram-slot]'))
+		group.removeAttribute('data-diagram-slot');
 	const slots = new Map<string, number>();
 	for (const group of svg.querySelectorAll(identitySelector)) {
 		if (/^state-(?:start|end)$/.test(group.getAttribute('data-shape') ?? '')) continue;

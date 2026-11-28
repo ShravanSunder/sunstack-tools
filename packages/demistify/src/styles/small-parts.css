@@ -13,9 +13,13 @@ ex-badge {
 	background: var(--tone-bg, var(--surface-content));
 	color: var(--tone, var(--ink-soft));
 	font: 600 var(--text-sm)/1.35 var(--font-display);
-	white-space: normal;
-	overflow-wrap: anywhere;
+	white-space: nowrap;
 	vertical-align: baseline;
+}
+.ex-badge-label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 ex-badge > .ph {
 	display: inline-grid;

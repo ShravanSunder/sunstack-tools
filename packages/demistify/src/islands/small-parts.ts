@@ -49,7 +49,7 @@ export class BadgeIsland extends HTMLElement {
 		readTone(this, undefined);
 		const requested = this.getAttribute('icon');
 		const kindIcon = badgeIconNames.find((icon) => icon === requested);
-		const text = this.ownerDocument.createTextNode(label);
+		const text = textElement(this.ownerDocument, 'ex-badge-label', label);
 		this.replaceChildren(...(kindIcon ? [createPhosphorIcon(kindIcon), text] : [text]));
 		this.setAttribute('prepared', '');
 	}

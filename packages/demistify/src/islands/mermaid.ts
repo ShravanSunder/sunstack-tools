@@ -55,26 +55,41 @@ function checkDiagram(owner: HTMLElement, sourceText: string): void {
 		);
 }
 
-/** A diagram node whose id matches an element on the page takes that element's tone and opens it. */
-function linkDiagramNodes(owner: HTMLElement): void {
-	for (const node of owner.querySelectorAll<SVGGElement>('g.node[data-id]')) {
-		const target = document.getElementById(node.dataset['id'] ?? '');
-		if (!target || owner.contains(target) || node.classList.contains('ex-linked-node')) continue;
+/** Matching node IDs and group header IDs open the target document element. */
+function linkDiagramElements(owner: HTMLElement): void {
+	for (const element of owner.querySelectorAll<SVGGElement>(
+		'g.node[data-id], g.subgraph[data-id]',
+	)) {
+		const target = document.getElementById(element.dataset['id'] ?? '');
+		if (!target || owner.contains(target)) continue;
+		const isGroup = element.classList.contains('subgraph');
+		const control = isGroup ? element.querySelector<SVGTextElement>(':scope > text') : element;
+		if (!control || control.classList.contains('ex-linked-node')) continue;
+
 		const tone = target.getAttribute('tone');
-		if (tone) node.setAttribute('tone', tone);
-		node.classList.add('ex-linked-node');
-		node.setAttribute('tabindex', '0');
-		node.setAttribute('role', 'button');
-		node.setAttribute(
+		if (tone && !isGroup) element.setAttribute('tone', tone);
+		control.classList.add('ex-linked-node');
+		control.setAttribute('tabindex', '0');
+		control.setAttribute('role', 'button');
+		control.setAttribute(
 			'aria-label',
-			`Open ${target.getAttribute('label') ?? node.dataset['label'] ?? ''}`,
+			`Open ${target.getAttribute('label') ?? element.dataset['label'] ?? ''}`,
 		);
-		node.addEventListener('click', (): void => openLinkedElement(target));
-		node.addEventListener('keydown', (event: KeyboardEvent): void => {
+		const open = (): void => openLinkedElement(target);
+		control.addEventListener('click', open);
+		control.addEventListener('keydown', (event: KeyboardEvent): void => {
 			if (event.key !== 'Enter' && event.key !== ' ') return;
 			event.preventDefault();
-			openLinkedElement(target);
+			open();
 		});
+		if (isGroup) {
+			const header = element.querySelector(':scope > rect:nth-of-type(2)');
+			header?.classList.add('ex-linked-group-header');
+			header?.addEventListener('click', (): void => {
+				control.focus({ preventScroll: true });
+				open();
+			});
+		}
 	}
 }
 
@@ -91,7 +106,7 @@ export class MermaidIsland extends HTMLElement {
 			// Pre-rendered by the packager: link and trace the shipped SVG.
 			assignDiagramFragments(this);
 			sizeDiagram(this);
-			linkDiagramNodes(this);
+			linkDiagramElements(this);
 			const svg = this.querySelector(':scope > svg');
 			if (svg instanceof SVGSVGElement) {
 				colorPreparedDiagram(svg);
@@ -119,7 +134,7 @@ export class MermaidIsland extends HTMLElement {
 	}
 
 	private observeScrollWidth(svg: SVGSVGElement): void {
-		if (this.closest('[data-inspector-content], [data-inspector-copy]')) return;
+		if (this.closest('[data-inspector-content]')) return;
 		this.scrollObserver?.disconnect();
 		const update = (): void => {
 			// Fullscreen temporarily moves the live SVG out of its original scroller.
@@ -168,7 +183,7 @@ export class MermaidIsland extends HTMLElement {
 			assignDiagramFragments(this);
 			sizeDiagram(this);
 			checkDiagram(this, sourceText);
-			linkDiagramNodes(this);
+			linkDiagramElements(this);
 			const svg = this.querySelector(':scope > svg');
 			if (svg instanceof SVGSVGElement) {
 				traceDiagram(svg);

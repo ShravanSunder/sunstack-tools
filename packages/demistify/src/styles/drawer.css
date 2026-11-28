@@ -3,7 +3,7 @@
 	--ex-drawer-used-width: 0px;
 }
 :root[data-drawer] {
-	--ex-drawer-used-width: min(var(--ex-drawer-width, 460px), 70vw);
+	--ex-drawer-used-width: min(var(--ex-drawer-width, 560px), 70vw);
 }
 
 .ex-drawer {
@@ -23,6 +23,10 @@
 }
 .ex-drawer[hidden] {
 	display: none;
+}
+.ex-drawer > .ex-inspect-body,
+.ex-inspect-dialog[data-mode='sidebar'] > .ex-inspect-body {
+	font-size: var(--text-base);
 }
 .ex-drawer > .ex-inspect-body {
 	flex: 1;

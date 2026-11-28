@@ -21,7 +21,7 @@ Clicking an ordinary image opens fullscreen with its caption. Mermaid opens full
 
 ## What the reader can do
 
-Use the sidebar button to keep context beside the view, or arrows-out to enlarge it. Shared controls provide zoom out/in/reset; Cmd/Ctrl-wheel zooms and modifier-drag pans where the view supports it. Normal scrolling remains native. Escape/Close and applicable backdrop dismissal return to reading.
+Use the sidebar button to keep context beside the view, or arrows-out to enlarge it. Shared controls provide zoom out/in/reset; Cmd/Ctrl-wheel zooms and modifier-drag pans where the view supports it. The sidebar starts at the page’s text size. Diagrams keep their readable label size and scroll within the sidebar when needed. Escape/Close and applicable backdrop dismissal return to reading.
 
 Sidebar content is an independent interactive copy; fullscreen uses the live content and returns it. A closing action must preserve the main island and restore its state, including selected tabs, folded details, typed fixture state, filters or zoom where supported. Keep ordinary explanations free of editable regression-test inputs.
 
