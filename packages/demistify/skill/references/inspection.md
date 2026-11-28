@@ -29,6 +29,25 @@ The inspector preserves readable typography and local overflow. A diagram too wi
 
 ## Bottom workspaces
 
+Use `ex-overview-details` for a milestone or project linked from a Mermaid diagram. Give the
+panel the matching ID and a label. Place overall progress first, then the deliverable diagram
+and a list of progress rings for its groups. The panel uses the document toolbar height,
+normal diagram scale, and the same layout for the milestone and project views.
+
+```html
+<ex-overview-details id="enrolment" label="Machine enrolment">
+  <ex-progress compact label="Deliverables accepted" value="1" max="3"></ex-progress>
+  <ex-mermaid label="Deliverable dependencies"><script type="text/plain">
+flowchart LR
+  signIn["Sign-in trust · DEL-01"] --> staging["Stage proof · DEL-02"]
+  </script></ex-mermaid>
+  <ul aria-label="Projects">
+    <li><ex-progress compact label="Enrolment accepted" value="1" max="2"></ex-progress> Enrolment</li>
+    <li><ex-progress compact label="Staging accepted" value="0" max="1"></ex-progress> Staging</li>
+  </ul>
+</ex-overview-details>
+```
+
 Use `ex-drawer` for a large bottom workspace that stays interactive beside Comments, such as related documents a reader keeps open while reading. Use it only at a binding whose guide documents it.
 
 ```html

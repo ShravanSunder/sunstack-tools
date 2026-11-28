@@ -183,7 +183,8 @@ flowchart LR
 			fixture,
 			'[aria-label="Milestone details"]:is(aside,dialog)',
 		);
-		expect(panelElement.getBoundingClientRect().width).toBe(width === 390 ? 390 : 560);
+		await Promise.all(panelElement.getAnimations().map((animation) => animation.finished));
+		expect(panelElement.getBoundingClientRect().width).toBeCloseTo(width === 390 ? 390 : 560);
 		expect(
 			view.getComputedStyle(requiredElement(panelElement, '.ex-inspect-body p')).fontSize,
 		).toBe(view.getComputedStyle(requiredElement(example, '#sidebar-size-reference')).fontSize);
@@ -199,7 +200,6 @@ flowchart LR
 		expect(copy.scrollLeft).toBeGreaterThan(0);
 		expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(width + 1);
 		copy.scrollLeft = 0;
-		await Promise.all(panelElement.getAnimations().map((animation) => animation.finished));
 		await page.screenshot({
 			path: browserScreenshotPath(`milestone-sidebar-${width}-${theme}.png`),
 		});
@@ -212,5 +212,98 @@ flowchart LR
 		await expect.element(panel).toBeVisible();
 		await userEvent.keyboard('{Escape}');
 		await expect.element(header).toHaveFocus();
+	},
+);
+
+test.each([
+	[1440, 'light'],
+	[1440, 'dark'],
+	[390, 'light'],
+	[390, 'dark'],
+] as const)(
+	'overview details share the toolbar grid and preserve group rings at %i CSS px in %s',
+	async (width, theme): Promise<void> => {
+		await page.viewport(width, 940);
+		const { document: fixture, frame } = await openFixture('palette');
+		fixture.documentElement.dataset['theme'] = theme;
+		const example = fixture.createElement('section');
+		example.innerHTML = `
+			<ex-mermaid label="Initiative projects"><script type="text/plain">
+flowchart LR
+  release["Staging release"] --> harness["Harness contract"]
+			</script></ex-mermaid>
+			<details>
+				<summary>Details as a list</summary>
+				<ex-overview-details id="release" label="Staging release">
+					<ex-progress compact label="Deliverables accepted" value="1" max="3"></ex-progress>
+					<ex-mermaid label="Milestone deliverables"><script type="text/plain">
+flowchart LR
+  subgraph staging["Project · Staging"]
+    login["Machine login · DEL-01"] --> link["Connect both sides · DEL-02"]
+  end
+  link --> verify["Verify in staging · DEL-03"]
+					</script></ex-mermaid>
+					<ul aria-label="Projects">
+						<li><ex-progress compact label="Staging accepted" value="1" max="2"></ex-progress> Staging</li>
+						<li><ex-progress compact label="Verification accepted" value="0" max="1"></ex-progress> Verification</li>
+					</ul>
+				</ex-overview-details>
+				<ex-overview-details id="harness" label="Harness contract">
+					<ex-progress compact label="Deliverables accepted" value="1" max="4"></ex-progress>
+					<ex-mermaid label="Project deliverables"><script type="text/plain">
+flowchart LR
+  subgraph provision["Milestone · Provision on staging"]
+    provider["Provider interface · DEL-01"] --> proof["Verify a real run · DEL-02"]
+  end
+					</script></ex-mermaid>
+					<ul aria-label="Milestones">
+						<li><ex-progress compact label="Provision accepted" value="1" max="4"></ex-progress> Provision on staging</li>
+					</ul>
+				</ex-overview-details>
+			</details>`;
+		requiredElement(fixture, 'ex-document').prepend(example);
+		await frame.getByRole('button', { name: 'Open Staging release', exact: true }).click();
+
+		const staging = frame.getByRole(width === 390 ? 'dialog' : 'complementary', {
+			name: 'Staging release',
+			exact: true,
+		});
+		await expect.element(staging.getByText('Staging release', { exact: true })).toBeVisible();
+		const panel = requiredElement(
+			fixture,
+			'[data-presentation="overview-details"]:is(aside,dialog)',
+		);
+		const header = requiredElement(panel, '.ex-inspect-header');
+		const content = requiredElement(panel, 'ex-overview-details');
+		const total = requiredElement(content, ':scope > ex-progress');
+		const diagram = requiredElement(content, ':scope > ex-mermaid');
+		const groups = requiredElement(content, 'ul[aria-label="Projects"]');
+		const rings = groups.querySelectorAll('ex-progress');
+		await Promise.all(panel.getAnimations().map((animation) => animation.finished));
+		expect(header.getBoundingClientRect().height).toBeCloseTo(44);
+		expect(panel.getBoundingClientRect().width).toBeCloseTo(width === 390 ? 390 : 720);
+		expect(panel.querySelectorAll('ex-card, .ex-card-head')).toHaveLength(0);
+		expect(header.querySelectorAll('button[aria-label^="Zoom"]')).toHaveLength(0);
+		expect(rings).toHaveLength(2);
+		const left = total.getBoundingClientRect().left;
+		expect(diagram.getBoundingClientRect().left).toBe(left);
+		expect([...rings].every((ring) => ring.getBoundingClientRect().left === left)).toBe(true);
+		await expect.poll((): boolean => diagram.querySelector('svg') !== null).toBe(true);
+		expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(width + 1);
+		await page.screenshot({
+			path: browserScreenshotPath(`overview-details-${width}-${theme}.png`),
+		});
+
+		await staging.getByRole('button', { name: 'Close', exact: true }).click();
+		await frame.getByRole('button', { name: 'Open Harness contract', exact: true }).click();
+		const harness = frame.getByRole(width === 390 ? 'dialog' : 'complementary', {
+			name: 'Harness contract',
+			exact: true,
+		});
+		await expect.element(harness.getByRole('list', { name: 'Milestones' })).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		await expect
+			.element(frame.getByRole('button', { name: 'Open Harness contract', exact: true }))
+			.toHaveFocus();
 	},
 );

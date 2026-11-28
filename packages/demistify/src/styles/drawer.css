@@ -6,6 +6,56 @@
 	--ex-drawer-used-width: min(var(--ex-drawer-width, 560px), 70vw);
 }
 
+:root[data-drawer='overview-details'] {
+	--ex-drawer-used-width: min(var(--ex-drawer-width, 720px), 70vw);
+}
+
+:is(.ex-drawer, .ex-inspect-dialog)[data-presentation='overview-details'] {
+	background: var(--surface-document-card);
+}
+[data-presentation='overview-details'] > .ex-inspect-header {
+	flex: none;
+	flex-wrap: nowrap;
+	block-size: var(--ex-document-toolbar-height, 44px);
+	gap: var(--space-2);
+	padding: var(--space-1) var(--space-3);
+	background: var(--section-heading-fill);
+	font: var(--text-sm) var(--font-display);
+}
+[data-presentation='overview-details'] > .ex-inspect-body {
+	padding: var(--space-5);
+}
+ex-overview-details {
+	display: grid;
+	gap: var(--space-5);
+	min-inline-size: 0;
+}
+ex-overview-details:not([data-inspector-copy])::before {
+	content: attr(label);
+	font: 600 var(--text-lg) var(--font-display);
+}
+details > ex-overview-details + ex-overview-details {
+	margin-block-start: var(--space-5);
+}
+ex-overview-details > :is(p, footer, ul) {
+	margin: 0;
+}
+ex-overview-details > ul {
+	display: grid;
+	gap: var(--space-2);
+	padding: 0;
+	list-style: none;
+}
+ex-overview-details > ul > li {
+	display: grid;
+	grid-template-columns: 4.75rem minmax(0, 1fr);
+	align-items: center;
+	column-gap: var(--space-3);
+}
+ex-overview-details > ex-mermaid > svg {
+	margin-inline: 0;
+}
+
 .ex-drawer {
 	position: fixed;
 	inset: 0 0 0 auto;

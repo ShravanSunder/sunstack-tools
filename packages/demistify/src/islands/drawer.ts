@@ -1,7 +1,7 @@
 import { createIconButton } from '../core/icons.ts';
 import { setModalControlHost } from '../layout/reader-controls.ts';
 
-export type DrawerPresentation = { readonly kind: 'standard' } | { readonly kind: 'map' };
+export type DrawerPresentation = { readonly kind: 'standard' | 'map' | 'overview-details' };
 
 export interface DrawerContent {
 	readonly header: HTMLElement;
@@ -97,7 +97,7 @@ function showPresentation(session: DrawerSession): void {
 }
 
 function presentationPanel(content: DrawerContent): HTMLElement {
-	return content.presentation.kind === 'standard' && window.innerWidth < 900
+	return content.presentation.kind !== 'map' && window.innerWidth < 900
 		? document.createElement('dialog')
 		: (drawer ??= createDrawer());
 }
@@ -112,7 +112,7 @@ function placeModalControls(session: DrawerSession): void {
 function adaptPresentation(): void {
 	const session = current;
 	if (!session) return;
-	const needsDialog = session.content.presentation.kind === 'standard' && window.innerWidth < 900;
+	const needsDialog = session.content.presentation.kind !== 'map' && window.innerWidth < 900;
 	if (session.panel instanceof HTMLDialogElement === needsDialog) return;
 	const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 	setModalControlHost(undefined);
@@ -213,7 +213,7 @@ export function openDrawer(
 	const panel = presentationPanel(content);
 	const session: DrawerSession = { identity, label, content, panel, returnFocus };
 	current = session;
-	document.documentElement.dataset['drawer'] = '';
+	document.documentElement.dataset['drawer'] = content.presentation.kind;
 	showPresentation(session);
 	placeModalControls(session);
 	window.dispatchEvent(new Event('resize'));

@@ -2,6 +2,7 @@ import { createIconButton } from '../core/icons.ts';
 import { closeDrawer, openDrawer } from './drawer.ts';
 import { copyInspectionContent } from './inspection-copy.ts';
 import { installInspectionGestures } from './inspection-gestures.ts';
+import { OverviewDetailsIsland } from './overview-details.ts';
 
 type InspectionMode = 'modal' | 'sidebar';
 interface InspectionNavigation {
@@ -369,6 +370,10 @@ export function openIsland(
 	mode: InspectionMode,
 	navigation?: InspectionNavigation,
 ): void {
+	if (mode === 'sidebar' && owner instanceof OverviewDetailsIsland) {
+		owner.open();
+		return;
+	}
 	openInspector(owner, inspectionControls(owner), { mode, ...(navigation ? { navigation } : {}) });
 }
 
