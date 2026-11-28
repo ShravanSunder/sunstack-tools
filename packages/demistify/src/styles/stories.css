@@ -1,6 +1,7 @@
 :root {
 	--surface-document-card: var(--surface-content);
 	--surface-record: var(--surface-code);
+	--section-heading-fill: color-mix(in srgb, var(--ink) 6%, var(--surface-document-card));
 }
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
