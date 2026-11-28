@@ -6,7 +6,11 @@ Keep the five experiments independently inspectable and their benchmark content 
 
 Read `docs/wip/demystify/2026-10-14-demistify-handoff.md` before iterating. Run commands from the monorepo root and target packages with pnpm filters. Use strict TypeScript and the scoped OXC checks. These are experiments: use the minimum meaningful checks and direct browser proof, and do not grow a pedantic test suite. Preserve existing check sources and distinguish historical tests from current proof.
 
-Use an isolated worktree for changes. Preserve unrelated design documents. No deployment, release, framework expansion or public uploads beyond the explicitly authorized source push are implied.
+Use an isolated worktree for changes. Preserve unrelated design documents. No deployment, release, framework expansion or public uploads beyond the explicitly authorized source push are implied, except Demistify releases below.
+
+## Always release and deploy Demistify
+
+When a Demistify library change merges to main, release and deploy it without asking the owner: merge the open Changesets "Release Demistify" pull request, then watch the Demistify workflow and confirm its `deploy` job succeeds. Report the released version. A merged change that is not deployed is not finished.
 
 ## Rust
 
