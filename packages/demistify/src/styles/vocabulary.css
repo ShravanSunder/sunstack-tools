@@ -492,15 +492,18 @@ ex-callout > :is(p, ul, ol) {
 	cursor: pointer;
 }
 
-.ex-linked-node {
+.ex-linked-node,
+.ex-linked-group-header {
 	cursor: pointer;
 }
-.ex-linked-node[tone] > :is(rect, polygon, path, circle, ellipse) {
-	fill: var(--tone-bg);
-	stroke: var(--tone);
-	stroke-width: 1.5;
+/* Explicit Mermaid paint is written on the shape. Color only the default paint. */
+.ex-linked-node.node[tone] {
+	--_node-fill: var(--tone-bg);
+	--_node-stroke: var(--tone);
 }
-.ex-linked-node:is(:hover, :focus-visible) > :is(rect, polygon, path, circle, ellipse) {
+.ex-linked-node:is(:hover, :focus-visible) > :is(rect, polygon, path, circle, ellipse),
+.ex-linked-group-header:hover,
+.subgraph:has(> .ex-linked-node:is(:hover, :focus-visible)) > .ex-linked-group-header {
 	stroke: var(--accent);
 	stroke-width: 2.5;
 }
@@ -1175,7 +1178,8 @@ ex-board[data-mode='map'] ex-tree.ex-tree-shared[layout='map'] .ex-tree-body {
 }
 
 /* Pictures: plain figures and images; a click opens one enlarged. */
-ex-document :is(figure, p) > img,
+:is(ex-document, [data-inspector-copy]) :is(figure, p) > img,
+figure[data-inspector-copy] > img,
 ex-compare img {
 	display: block;
 	max-width: 100%;
@@ -1194,14 +1198,11 @@ ex-compare img {
 ex-document img:not(a img, ex-compare[slider] img) {
 	cursor: zoom-in;
 }
-/* In the side panel and large view, a picture or diagram fits the view at 100%: as wide as the
-   panel, as tall as fits (caption room kept), at most twice a photo's or diagram's natural size.
-   Container height units and pixels scale with the zoom; a percentage does not, so it takes the
-   factor. The shape comes from the inspector (describeShape). */
-.ex-inspect-body:not(ex-drawer > .ex-inspect-body) {
+/* Fullscreen fits the visual to the viewport before the reader applies zoom. */
+.ex-inspect-dialog[data-mode='modal'] > .ex-inspect-body {
 	container-type: size;
 }
-.ex-inspect-body:not(ex-drawer > .ex-inspect-body) :is(img, ex-mermaid > svg) {
+.ex-inspect-dialog[data-mode='modal'] > .ex-inspect-body :is(img, ex-mermaid > svg) {
 	width: min(
 		calc(100% * var(--inspect-scale, 1)),
 		calc((100cqh - var(--space-12)) * var(--aspect, 1000)),

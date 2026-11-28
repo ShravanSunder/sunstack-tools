@@ -1,7 +1,8 @@
 import { afterEach, expect, test } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 
-import { openFixture, requiredElement } from './fixture-page.ts';
+import { browserScreenshotPath } from './browser-evidence.ts';
+import { fixtureLocator, openFixture, requiredElement } from './fixture-page.ts';
 
 afterEach(async (): Promise<void> => {
 	document.body.replaceChildren();
@@ -113,5 +114,102 @@ test.each([
 				).toBeGreaterThanOrEqual(4.5);
 			}
 		}
+	},
+);
+
+test.each([
+	[1440, 'dark'],
+	[1440, 'light'],
+	[390, 'dark'],
+	[390, 'light'],
+] as const)(
+	'linked groups and authored colors retain readable sidebar diagrams at %i CSS px in %s',
+	async (width, theme): Promise<void> => {
+		await page.viewport(width, 900);
+		const { document: fixture, frame } = await openFixture('palette');
+		fixture.documentElement.dataset['theme'] = theme;
+		const example = fixture.createElement('section');
+		example.innerHTML = `
+			<p id="sidebar-size-reference">Page text</p>
+			<ex-mermaid label="Milestone progress"><script type="text/plain">
+flowchart LR
+  subgraph milestone["Milestone checkpoint"]
+    completed["Accepted"] --> fallback["Running"]
+  end
+  classDef accepted fill:#123c28,stroke:#56bb82,stroke-width:4px
+  class completed accepted
+			</script></ex-mermaid>
+			<ex-card id="milestone" title="Milestone details">
+				<p>Milestone explanation</p>
+				<ex-mermaid label="Deliverable dependencies"><script type="text/plain">
+flowchart LR
+  intake["Receive signed enrolment"] --> authorize["Authorize using live staging"]
+  authorize --> provision["Provision the staging machine"]
+  provision --> collect["Collect verification evidence"]
+  collect --> accept["Accept the release candidate"]
+				</script></ex-mermaid>
+			</ex-card>
+			<ex-card id="completed" title="Accepted details" tone="risk"><p>Accepted details</p></ex-card>
+			<ex-card id="fallback" title="Running details" tone="note"><p>Running details</p></ex-card>
+		`;
+		requiredElement(fixture, 'ex-document').prepend(example);
+		const diagram = requiredElement(example, 'ex-mermaid');
+		await expect.poll((): boolean => diagram.hasAttribute('prepared')).toBe(true);
+		const group = requiredElement(example, 'g.subgraph[data-id="milestone"]');
+		const view = fixture.defaultView;
+		if (!view) throw new Error('Fixture has no browser window.');
+
+		expect(group.hasAttribute('data-diagram-slot')).toBe(false);
+		const authoredShape = requiredElement(diagram, 'g.node[data-id="completed"] > rect');
+		const authored = view.getComputedStyle(authoredShape);
+		expect(authored.fill).toBe('rgb(18, 60, 40)');
+		expect(authored.stroke).toBe('rgb(86, 187, 130)');
+		expect(authored.strokeWidth).toBe('4px');
+		const fallbackShape = requiredElement(diagram, 'g.node[data-id="fallback"] > rect');
+		const probe = fixture.createElement('span');
+		probe.style.color = 'var(--tone-note)';
+		example.append(probe);
+		expect(view.getComputedStyle(fallbackShape).stroke).toBe(view.getComputedStyle(probe).color);
+
+		const header = frame.getByRole('button', { name: 'Open Milestone details', exact: true });
+		const headerRect = requiredElement(group, ':scope > rect:nth-of-type(2)');
+		await fixtureLocator(frame, headerRect).click();
+		const panel = frame.getByRole(width === 390 ? 'dialog' : 'complementary', {
+			name: 'Milestone details',
+			exact: true,
+		});
+		await expect.element(panel.getByText('Milestone explanation')).toBeVisible();
+		const panelElement = requiredElement(
+			fixture,
+			'[aria-label="Milestone details"]:is(aside,dialog)',
+		);
+		expect(panelElement.getBoundingClientRect().width).toBe(width === 390 ? 390 : 560);
+		expect(
+			view.getComputedStyle(requiredElement(panelElement, '.ex-inspect-body p')).fontSize,
+		).toBe(view.getComputedStyle(requiredElement(example, '#sidebar-size-reference')).fontSize);
+		const copy = requiredElement(panelElement, 'ex-mermaid');
+		const svg = requiredElement(copy, 'svg');
+		await expect.element(panel.getByText('Scroll sideways to see the full diagram')).toBeVisible();
+		const text = requiredElement(svg, 'g.node > text');
+		const fontSize = Number(text.getAttribute('font-size'));
+		const sourceWidth = Number(svg.getAttribute('width'));
+		expect((fontSize * svg.getBoundingClientRect().width) / sourceWidth).toBeGreaterThanOrEqual(16);
+		expect(copy.scrollWidth).toBeGreaterThan(copy.clientWidth);
+		copy.scrollLeft = copy.scrollWidth;
+		expect(copy.scrollLeft).toBeGreaterThan(0);
+		expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(width + 1);
+		copy.scrollLeft = 0;
+		await page.screenshot({
+			path: browserScreenshotPath(`milestone-sidebar-${width}-${theme}.png`),
+		});
+
+		await panel.getByRole('button', { name: 'Close', exact: true }).click();
+		const keyboardControl = group.querySelector<SVGTextElement>(':scope > text');
+		keyboardControl?.focus();
+		await expect.element(header).toHaveFocus();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(panel).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(header).toHaveFocus();
 	},
 );

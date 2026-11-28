@@ -14,10 +14,9 @@ interface DrawerSession {
 	readonly label: string;
 	readonly content: DrawerContent;
 	readonly panel: HTMLElement;
-	readonly returnFocus: HTMLElement | null;
+	readonly returnFocus: HTMLElement | SVGElement | null;
 }
 const minimumWidth = 320;
-const defaultWidth = 460;
 let drawer: HTMLElement | undefined;
 let current: DrawerSession | undefined;
 const bottomDrawers: DrawerIsland[] = [];
@@ -190,7 +189,6 @@ function createDrawer(): HTMLElement {
 	});
 	panel.append(handle);
 	document.body.append(panel);
-	if (!document.documentElement.style.getPropertyValue('--ex-drawer-width')) setWidth(defaultWidth);
 	return panel;
 }
 
@@ -199,7 +197,11 @@ export function openDrawer(
 	label: string,
 	take: (close: () => void) => DrawerContent | undefined,
 ): () => void {
-	const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+	const activeElement = document.activeElement;
+	const active =
+		activeElement instanceof HTMLElement || activeElement instanceof SVGElement
+			? activeElement
+			: null;
 	const returnFocus = active && current?.panel.contains(active) ? current.returnFocus : active;
 	closeDrawer();
 	const identity = Symbol('sidebar-session');

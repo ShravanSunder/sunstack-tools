@@ -217,7 +217,7 @@ test.each(['light', 'dark'])(
 			).toBe('true');
 			await expect
 				.poll((): number => panel.getBoundingClientRect().width)
-				.toBe(width === 899 ? 899 : 460);
+				.toBe(width === 899 ? 899 : 560);
 		};
 		await verifyResize(900);
 		await verifyResize(899);
