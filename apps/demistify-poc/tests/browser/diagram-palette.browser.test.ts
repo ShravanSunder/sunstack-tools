@@ -199,6 +199,7 @@ flowchart LR
 		expect(copy.scrollLeft).toBeGreaterThan(0);
 		expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(width + 1);
 		copy.scrollLeft = 0;
+		await Promise.all(panelElement.getAnimations().map((animation) => animation.finished));
 		await page.screenshot({
 			path: browserScreenshotPath(`milestone-sidebar-${width}-${theme}.png`),
 		});

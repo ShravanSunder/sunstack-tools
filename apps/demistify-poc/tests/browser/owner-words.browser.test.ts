@@ -14,15 +14,19 @@ afterEach(async (): Promise<void> => {
 });
 
 test('owner review preserves existing agent card labels and credits the author', async (): Promise<void> => {
-	const { document: fixture, frame } = await openFixture('ui', '', 'owner-words.html');
+	const { document: fixture } = await openFixture('ui', '', 'owner-words.html');
 	const contractCard = requiredElement(fixture, '#D6');
 	const reviewedCard = requiredElement(fixture, '#D7');
 	expect([...contractCard.querySelectorAll('ex-badge')].map((badge) => badge.textContent)).toEqual([
 		'design',
 	]);
 	await expect
-		.element(fixtureLocator(frame, reviewedCard).getByText('Reviewed by you', { exact: true }))
-		.toHaveAttribute('title', 'Reviewed on 2026-11-26');
+		.poll((): string | null | undefined =>
+			[...reviewedCard.querySelectorAll('ex-badge')]
+				.find((badge): boolean => badge.textContent === 'Reviewed by you')
+				?.getAttribute('title'),
+		)
+		.toBe('Reviewed on 2026-11-26');
 	expect(reviewedCard.querySelector('.ex-record-state-line')?.textContent).toContain('· Lead');
 });
 
