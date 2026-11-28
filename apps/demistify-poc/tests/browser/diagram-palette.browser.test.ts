@@ -233,7 +233,11 @@ test.each([
 			<ex-mermaid label="Initiative projects"><script type="text/plain">
 flowchart LR
   release["Staging release"] --> harness["Harness contract"]
+  harness --> reference["Reference"]
 			</script></ex-mermaid>
+			<ex-card id="reference" label="Reference" title="Reference" tone="note">
+				<p>Related reference text.</p>
+			</ex-card>
 			<details>
 				<summary>Details as a list</summary>
 				<ex-overview-details id="release" label="Staging release">
@@ -330,7 +334,25 @@ flowchart LR
 			path: browserScreenshotPath(`overview-details-${width}-${theme}.png`),
 		});
 
+		if (width === 1024) {
+			const resize = requiredElement(panel, '[aria-label="Resize panel"]');
+			if (!(resize instanceof fixtureWindow.HTMLElement))
+				throw new Error('Missing resize control.');
+			resize.focus();
+			await userEvent.keyboard('{ArrowRight}');
+			expect(panel.getBoundingClientRect().width).toBeLessThan(expectedWidth - 30);
+			await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+			expect(Math.abs(panel.getBoundingClientRect().width - expectedWidth)).toBeLessThan(1);
+		}
+
 		await staging.getByRole('button', { name: 'Close', exact: true }).click();
+		if (width === 1024) {
+			await frame.getByRole('button', { name: 'Open Reference', exact: true }).click();
+			const reference = requiredElement(fixture, 'aside[data-presentation="standard"]');
+			await Promise.all(reference.getAnimations().map((animation) => animation.finished));
+			expect(reference.getBoundingClientRect().width).toBeCloseTo(560);
+			await userEvent.keyboard('{Escape}');
+		}
 		await frame.getByRole('button', { name: 'Open Harness contract', exact: true }).click();
 		const harness = frame.getByRole(width === 390 ? 'dialog' : 'complementary', {
 			name: 'Harness contract',

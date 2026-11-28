@@ -7,7 +7,7 @@
 }
 
 :root[data-drawer='overview-details'] {
-	--ex-drawer-used-width: min(var(--ex-drawer-width, 720px), 720px, 60vw);
+	--ex-drawer-used-width: min(var(--ex-overview-drawer-width, 720px), 720px, 60vw);
 }
 
 :is(.ex-drawer, .ex-inspect-dialog)[data-presentation='overview-details'] {

@@ -127,8 +127,11 @@ function adaptPresentation(): void {
 window.addEventListener('resize', adaptPresentation);
 
 function setWidth(width: number): void {
-	const clamped = Math.round(Math.max(minimumWidth, Math.min(width, window.innerWidth * 0.7)));
-	document.documentElement.style.setProperty('--ex-drawer-width', `${clamped}px`);
+	const overview = current?.content.presentation.kind === 'overview-details';
+	const maximumWidth = overview ? Math.min(720, window.innerWidth * 0.6) : window.innerWidth * 0.7;
+	const clamped = Math.min(Math.max(minimumWidth, Math.round(width)), maximumWidth);
+	const variable = overview ? '--ex-overview-drawer-width' : '--ex-drawer-width';
+	document.documentElement.style.setProperty(variable, `${clamped}px`);
 }
 
 /** Restores the active sidebar session, including a narrow native sheet. */
