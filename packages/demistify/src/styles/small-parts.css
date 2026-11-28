@@ -168,6 +168,33 @@ ex-progress {
 	overflow-wrap: anywhere;
 }
 
+ex-progress[compact]:has(.ex-progress-gauge) {
+	display: inline-grid;
+	grid-template-columns: var(--space-6) max-content;
+}
+ex-progress[compact] .ex-progress-dial {
+	display: contents;
+}
+ex-progress[compact] .ex-progress-gauge {
+	position: static;
+	grid-column: 1;
+	grid-row: 1;
+	width: var(--space-6);
+	height: var(--space-6);
+	/* Keep the heavier stroke inside the compact dial. */
+	transform: rotate(-90deg) scale(0.94);
+}
+ex-progress[compact] .ex-progress-gauge circle {
+	stroke-width: 22;
+}
+ex-progress[compact] .ex-progress-count {
+	grid-column: 2;
+	text-align: start;
+}
+ex-progress[compact]:has(.ex-progress-gauge) .ex-progress-label {
+	display: none;
+}
+
 ex-breakdown {
 	display: grid;
 	gap: var(--space-1);
