@@ -218,6 +218,8 @@ flowchart LR
 test.each([
 	[1440, 'light'],
 	[1440, 'dark'],
+	[1024, 'light'],
+	[1024, 'dark'],
 	[390, 'light'],
 	[390, 'dark'],
 ] as const)(
@@ -246,6 +248,12 @@ flowchart LR
 					<ul aria-label="Projects">
 						<li><ex-progress compact label="Staging accepted" value="1" max="2"></ex-progress> Staging</li>
 						<li><ex-progress compact label="Verification accepted" value="0" max="1"></ex-progress> Verification</li>
+					</ul>
+					<ul aria-label="Deliverables">
+						<li><ex-badge state="accepted"></ex-badge> Provision a host</li>
+						<li><ex-badge state="awaiting-verification"></ex-badge> Connect the host</li>
+						<li><ex-badge state="dependency-blocked"></ex-badge> Verify on staging <small>Requires the staging host.</small></li>
+						<li><ex-badge state="planned"></ex-badge> Release the build</li>
 					</ul>
 				</ex-overview-details>
 				<ex-overview-details id="harness" label="Harness contract">
@@ -281,13 +289,40 @@ flowchart LR
 		const rings = groups.querySelectorAll('ex-progress');
 		await Promise.all(panel.getAnimations().map((animation) => animation.finished));
 		expect(header.getBoundingClientRect().height).toBeCloseTo(44);
-		expect(panel.getBoundingClientRect().width).toBeCloseTo(width === 390 ? 390 : 720);
+		const expectedWidth = width === 390 ? 390 : Math.min(720, width * 0.6);
+		expect(Math.abs(panel.getBoundingClientRect().width - expectedWidth)).toBeLessThan(1);
+		const toolbar = requiredElement(fixture, '.ex-document-toolbar');
+		if (width !== 390)
+			expect(header.getBoundingClientRect().bottom).toBeCloseTo(
+				toolbar.getBoundingClientRect().bottom,
+			);
+		const fixtureWindow = fixture.defaultView;
+		if (!fixtureWindow) throw new Error('Fixture has no browser window.');
+		const colorProbe = fixture.createElement('span');
+		panel.append(colorProbe);
+		colorProbe.style.backgroundColor = 'var(--surface-document-card)';
+		expect(fixtureWindow.getComputedStyle(panel).backgroundColor).toBe(
+			fixtureWindow.getComputedStyle(colorProbe).backgroundColor,
+		);
+		colorProbe.style.backgroundColor = 'var(--section-heading-fill)';
+		expect(fixtureWindow.getComputedStyle(header).backgroundColor).toBe(
+			fixtureWindow.getComputedStyle(colorProbe).backgroundColor,
+		);
+		colorProbe.remove();
 		expect(panel.querySelectorAll('ex-card, .ex-card-head')).toHaveLength(0);
 		expect(header.querySelectorAll('button[aria-label^="Zoom"]')).toHaveLength(0);
 		expect(rings).toHaveLength(2);
 		const left = total.getBoundingClientRect().left;
 		expect(diagram.getBoundingClientRect().left).toBe(left);
 		expect([...rings].every((ring) => ring.getBoundingClientRect().left === left)).toBe(true);
+		const statuses = content.querySelectorAll('ul[aria-label="Deliverables"] ex-badge');
+		expect([...statuses].map((badge) => [badge.textContent, badge.getAttribute('tone')])).toEqual([
+			['Done', 'done'],
+			['In progress', 'note'],
+			['Blocked', 'risk'],
+			['Not started', 'planned'],
+		]);
+		await expect.element(staging.getByText('Requires the staging host.')).toBeVisible();
 		await expect.poll((): boolean => diagram.querySelector('svg') !== null).toBe(true);
 		expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(width + 1);
 		await page.screenshot({

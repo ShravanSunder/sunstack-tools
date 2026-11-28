@@ -121,6 +121,17 @@ When there is no meaningful phase comparison, leave the bars out. For example, `
 <p><ex-badge>Observation supplied</ex-badge> The follow-up is not classified.</p>
 ```
 
+For typed deliverables, pass the computed state to `ex-badge`. The runtime supplies the
+shared label and tone for Not started, In progress, Blocked and Done. When the state is
+blocked, keep the reason from the record visible beside the badge.
+
+```html
+<li>
+  <ex-badge state="dependency-blocked"></ex-badge> Verify machine login
+  <small>Requires the staging host.</small>
+</li>
+```
+
 In a card, place status and category badges together in an `ex-badge-row` below the title. Put the explanation in its own following paragraph. The shared row wraps as needed and uses the same spacing before the explanation as a Choice option’s metadata.
 
 ```html
