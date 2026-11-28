@@ -131,6 +131,50 @@ test.each([1400, 390])(
 	},
 );
 
+test.each([
+	[1400, 'dark'],
+	[1400, 'light'],
+	[390, 'dark'],
+	[390, 'light'],
+] as const)(
+	'compact progress keeps a thick ring beside 999/999 at %i CSS px in %s',
+	async (width, theme): Promise<void> => {
+		await page.viewport(width, 900);
+		const { document: fixture } = await openFixture('ui', '', 'small-parts.html');
+		fixture.documentElement.dataset['theme'] = theme;
+		const progress = fixture.createElement('ex-progress');
+		progress.setAttribute('compact', '');
+		progress.setAttribute('label', 'Core deliverables accepted');
+		progress.setAttribute('value', '999');
+		progress.setAttribute('max', '999');
+		requiredElement(fixture, 'ex-document').append(progress);
+
+		await expect.poll((): boolean => progress.hasAttribute('prepared')).toBe(true);
+
+		const gauge = requiredElement(progress, '.ex-progress-gauge');
+		const fill = gauge.querySelector<SVGCircleElement>('.ex-progress-fill');
+		const fixtureWindow = fixture.defaultView;
+		const transform = fill?.getScreenCTM();
+		if (!fill || !fixtureWindow || !transform) throw new Error('Completed ring is absent.');
+		const count = requiredElement(progress, '.ex-progress-count');
+		const gaugeBounds = gauge.getBoundingClientRect();
+		const countBounds = count.getBoundingClientRect();
+		const strokeWidth = Number.parseFloat(fixtureWindow.getComputedStyle(fill).strokeWidth);
+		const screenScale = Math.hypot(transform.a, transform.b);
+		const outsideDiameter = (fill.r.baseVal.value * 2 + strokeWidth) * screenScale;
+
+		expect(count.textContent).toBe('999/999');
+		expect(gauge.getAttribute('aria-label')).toBe('999 of 999 Core deliverables accepted');
+		expect(countBounds.left - gaugeBounds.right).toBeGreaterThanOrEqual(4);
+		expect(
+			Math.abs(countBounds.top + countBounds.height / 2 - gaugeBounds.top - gaugeBounds.height / 2),
+		).toBeLessThanOrEqual(1);
+		expect(outsideDiameter).toBeCloseTo(24, 0);
+		expect(strokeWidth * screenScale).toBeGreaterThanOrEqual(4);
+		expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+	},
+);
+
 test('compact C timing retains the selected two-line presentation', async (): Promise<void> => {
 	const { document: fixture } = await openFixture('ui', '', 'small-parts.html');
 	const breakdown = requiredElement(fixture, '#share-breakdown');
