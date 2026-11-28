@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 
+import { browserScreenshotPath } from './browser-evidence.ts';
 import { openFixture, requiredElement } from './fixture-page.ts';
 
 function resolveThemeColor(fixture: Document, token: string): string {
@@ -25,109 +26,50 @@ function resolveThemeBackground(fixture: Document, token: string): string {
 	return background;
 }
 
-interface ProgressCountRingMetrics {
-	readonly countText: string;
-	readonly gaugeBounds: DOMRect;
-	readonly centerOffsetX: number;
-	readonly centerOffsetY: number;
-	readonly innerEdgeClearance: number;
-}
-
-function measureProgressCountRing(progress: Element): ProgressCountRingMetrics {
-	const gauge = requiredElement(progress, '.ex-progress-gauge');
-	const gaugeBounds = gauge.getBoundingClientRect();
-	const count = requiredElement(progress, '.ex-progress-count');
-	const countBounds = count.getBoundingClientRect();
-	const track = gauge.querySelector<SVGCircleElement>('.ex-progress-track');
-	if (!track) throw new Error('Progress has no SVG track.');
-	const trackTransform = track.getScreenCTM();
-	if (!trackTransform) throw new Error('Progress track has no screen transform.');
-	const fixtureWindow = progress.ownerDocument.defaultView;
-	if (!fixtureWindow) throw new Error('Fixture has no browser window.');
-	const circleCenterX = Number(track.getAttribute('cx'));
-	const circleCenterY = Number(track.getAttribute('cy'));
-	const circleRadius = Number(track.getAttribute('r'));
-	const strokeWidth = Number.parseFloat(fixtureWindow.getComputedStyle(track).strokeWidth);
-	const ringCenter = new DOMPoint(circleCenterX, circleCenterY).matrixTransform(trackTransform);
-	const innerEdge = new DOMPoint(
-		circleCenterX + circleRadius - strokeWidth / 2,
-		circleCenterY,
-	).matrixTransform(trackTransform);
-	const innerRingRadius = Math.hypot(innerEdge.x - ringCenter.x, innerEdge.y - ringCenter.y);
-	const countCenterX = countBounds.left + countBounds.width / 2;
-	const countCenterY = countBounds.top + countBounds.height / 2;
-	const farthestCountCorner = Math.max(
-		Math.hypot(countBounds.left - ringCenter.x, countBounds.top - ringCenter.y),
-		Math.hypot(countBounds.right - ringCenter.x, countBounds.top - ringCenter.y),
-		Math.hypot(countBounds.left - ringCenter.x, countBounds.bottom - ringCenter.y),
-		Math.hypot(countBounds.right - ringCenter.x, countBounds.bottom - ringCenter.y),
-	);
-	return {
-		countText: count.textContent ?? '',
-		gaugeBounds,
-		centerOffsetX: Math.abs(countCenterX - ringCenter.x),
-		centerOffsetY: Math.abs(countCenterY - ringCenter.y),
-		innerEdgeClearance: innerRingRadius - farthestCountCorner,
-	};
-}
-
 afterEach(async (): Promise<void> => {
 	document.body.replaceChildren();
 	await page.viewport(1600, 1000);
 });
 
-test('progress count is centered inside its actual ring and fits a long value', async (): Promise<void> => {
-	const { document: fixture } = await openFixture('ui', '', 'small-parts.html');
-	const progress = requiredElement(fixture, '#partial-progress');
-	await expect.poll((): boolean => progress.hasAttribute('prepared')).toBe(true);
-	const partialCount = measureProgressCountRing(progress);
-	expect(partialCount.countText).toBe('2/6');
-	expect(partialCount.gaugeBounds.width).toBe(40);
-	expect(partialCount.gaugeBounds.height).toBe(40);
-	expect(partialCount.centerOffsetX).toBeLessThanOrEqual(1);
-	expect(partialCount.centerOffsetY).toBeLessThanOrEqual(1);
-	expect(partialCount.innerEdgeClearance).toBeGreaterThanOrEqual(0);
-	const subject = requiredElement(progress, '.ex-progress-label');
-	expect(subject.getBoundingClientRect().left).toBeGreaterThanOrEqual(
-		partialCount.gaugeBounds.right - 1,
-	);
-
-	const longerProgress = requiredElement(fixture, '#longer-count-progress');
-	await expect.poll((): boolean => longerProgress.hasAttribute('prepared')).toBe(true);
-	const longerCount = measureProgressCountRing(longerProgress);
-	expect(longerCount.countText).toBe('1000000/1000000');
-	expect(longerCount.gaugeBounds.width).toBeGreaterThan(40);
-	expect(longerCount.centerOffsetX).toBeLessThanOrEqual(1);
-	expect(longerCount.centerOffsetY).toBeLessThanOrEqual(1);
-	expect(longerCount.innerEdgeClearance).toBeGreaterThanOrEqual(2);
-
-	const largeProgress = requiredElement(fixture, '#large-count-progress');
-	await expect.poll((): boolean => largeProgress.hasAttribute('prepared')).toBe(true);
-	const largeCount = measureProgressCountRing(largeProgress);
-	expect(largeCount.countText).toBe('1000/1000');
-	expect(largeCount.gaugeBounds.width).toBeGreaterThan(40);
-	expect(largeCount.gaugeBounds.width).toBeLessThan(longerCount.gaugeBounds.width);
-	expect(largeCount.centerOffsetX).toBeLessThanOrEqual(1);
-	expect(largeCount.centerOffsetY).toBeLessThanOrEqual(1);
-	expect(largeCount.innerEdgeClearance).toBeGreaterThanOrEqual(2);
-});
-
-test.each([1400, 390])(
-	'three-digit progress fits its ring at %i CSS px',
-	async (width): Promise<void> => {
+test.each([
+	[1400, 'dark'],
+	[1400, 'light'],
+	[390, 'dark'],
+	[390, 'light'],
+] as const)(
+	'normal progress keeps a fixed ring beside short and long counts at %i CSS px in %s',
+	async (width, theme): Promise<void> => {
 		await page.viewport(width, 900);
 		const { document: fixture } = await openFixture('ui', '', 'small-parts.html');
-		const progress = fixture.createElement('ex-progress');
-		progress.setAttribute('label', 'Ordering checks');
-		progress.setAttribute('value', '128');
-		progress.setAttribute('max', '240');
-		requiredElement(fixture, 'ex-document').append(progress);
-		await expect.poll((): boolean => progress.hasAttribute('prepared')).toBe(true);
-		const count = measureProgressCountRing(progress);
-		expect(count.countText).toBe('128/240');
-		expect(count.centerOffsetX).toBeLessThanOrEqual(1);
-		expect(count.centerOffsetY).toBeLessThanOrEqual(1);
-		expect(count.innerEdgeClearance).toBeGreaterThanOrEqual(2);
+		fixture.documentElement.dataset['theme'] = theme;
+		const examples = [
+			['complete-progress', '6/6'],
+			['large-count-progress', '1000/1000'],
+			['longer-count-progress', '1000000/1000000'],
+		] as const;
+		const progressExamples = examples.map(([id, exactCount]) => ({
+			progress: requiredElement(fixture, `#${id}`),
+			exactCount,
+		}));
+		await expect
+			.poll(() => progressExamples.every(({ progress }) => progress.hasAttribute('prepared')))
+			.toBe(true);
+		for (const { progress, exactCount } of progressExamples) {
+			const gauge = requiredElement(progress, '.ex-progress-gauge').getBoundingClientRect();
+			const count = requiredElement(progress, '.ex-progress-count');
+			const countBounds = count.getBoundingClientRect();
+			const label = requiredElement(progress, '.ex-progress-label');
+			expect(gauge.width).toBeCloseTo(23, 0);
+			expect(gauge.height).toBeCloseTo(gauge.width);
+			expect(count.textContent).toBe(exactCount);
+			expect(countBounds.left - gauge.right).toBeGreaterThanOrEqual(4);
+			expect(label.getBoundingClientRect().left).toBeGreaterThan(countBounds.right);
+			expect(progress.scrollWidth).toBeLessThanOrEqual(progress.clientWidth + 1);
+		}
+		expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+		await page.screenshot({
+			path: browserScreenshotPath('progress-counts-' + width + '-' + theme + '.png'),
+		});
 	},
 );
 

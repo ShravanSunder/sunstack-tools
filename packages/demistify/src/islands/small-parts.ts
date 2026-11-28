@@ -1,3 +1,4 @@
+import { deliverableStatus, isDeliverableStatus } from '../core/deliverable-status.ts';
 import { badgeIconNames, createPhosphorIcon } from '../core/icons.ts';
 import { reportIssue } from '../core/issues.ts';
 import {
@@ -41,12 +42,15 @@ function describeProgressInvalid(
 	}
 }
 
-/** A normal-text author label; meaning comes only from the existing optional semantic tone. */
+/** An authored label or the shared presentation of a computed deliverable state. */
 export class BadgeIsland extends HTMLElement {
 	connectedCallback(): void {
 		if (this.hasAttribute('prepared')) return;
-		const label = this.textContent?.trim() ?? '';
-		readTone(this, undefined);
+		const state = this.getAttribute('state')?.trim();
+		const status = state && isDeliverableStatus(state) ? deliverableStatus[state] : undefined;
+		const label = status?.label ?? this.textContent?.trim() ?? '';
+		if (status) this.setAttribute('tone', status.tone);
+		else readTone(this, undefined);
 		const requested = this.getAttribute('icon');
 		const kindIcon = badgeIconNames.find((icon) => icon === requested);
 		const text = textElement(this.ownerDocument, 'ex-badge-label', label);

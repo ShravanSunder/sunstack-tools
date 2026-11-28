@@ -7,7 +7,7 @@
 }
 
 :root[data-drawer='overview-details'] {
-	--ex-drawer-used-width: min(var(--ex-drawer-width, 720px), 70vw);
+	--ex-drawer-used-width: min(var(--ex-overview-drawer-width, 720px), 720px, 60vw);
 }
 
 :is(.ex-drawer, .ex-inspect-dialog)[data-presentation='overview-details'] {
@@ -46,11 +46,16 @@ ex-overview-details > ul {
 	padding: 0;
 	list-style: none;
 }
-ex-overview-details > ul > li {
+ex-overview-details > ul > li:has(> ex-progress) {
 	display: grid;
 	grid-template-columns: 4.75rem minmax(0, 1fr);
 	align-items: center;
 	column-gap: var(--space-3);
+}
+ex-overview-details > ul > li > small {
+	display: block;
+	color: var(--ink-soft);
+	overflow-wrap: anywhere;
 }
 ex-overview-details > ex-mermaid > svg {
 	margin-inline: 0;

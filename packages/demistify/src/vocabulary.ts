@@ -1,3 +1,4 @@
+import { deliverableStatus } from './core/deliverable-status.ts';
 import { badgeIconNames } from './core/icons.ts';
 /**
  * The authoring vocabulary: every element, the attributes it accepts and what they mean. It is the
@@ -241,9 +242,13 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 		},
 	},
 	'ex-badge': {
-		description: 'A normal-text label with an optional existing semantic tone.',
+		description: 'An authored label or the shared presentation of a computed deliverable state.',
 		attributes: {
 			tone,
+			state: oneOf(
+				'Computed deliverable state. Sets the label and tone. Show a blocked reason beside the badge.',
+				Object.keys(deliverableStatus),
+			),
 			icon: oneOf('An optional icon shown alongside the written label.', badgeIconNames),
 		},
 	},
@@ -253,7 +258,7 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 			label: text('Subject named beside the count.', true),
 			value: text('Authored completed whole-number count.'),
 			max: text('Authored whole-number total for the same subject.'),
-			compact: flag('Show a fixed-size ring with the exact count beside it.'),
+			compact: flag('Hide the visible subject when the surrounding text already names it.'),
 		},
 	},
 	'ex-breakdown': {

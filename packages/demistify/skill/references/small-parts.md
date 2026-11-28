@@ -121,6 +121,17 @@ When there is no meaningful phase comparison, leave the bars out. For example, `
 <p><ex-badge>Observation supplied</ex-badge> The follow-up is not classified.</p>
 ```
 
+For typed deliverables, pass the computed state to `ex-badge`. The runtime supplies the
+shared label and tone for Not started, In progress, Blocked and Done. When the state is
+blocked, keep the reason from the record visible beside the badge.
+
+```html
+<li>
+  <ex-badge state="dependency-blocked"></ex-badge> Verify machine login
+  <small>Requires the staging host.</small>
+</li>
+```
+
 In a card, place status and category badges together in an `ex-badge-row` below the title. Put the explanation in its own following paragraph. The shared row wraps as needed and uses the same spacing before the explanation as a Choice option’s metadata.
 
 ```html
@@ -135,13 +146,13 @@ Use a badge for a compact status or category label. Without a tone, the badge is
 
 ## Exact counts and the selected ring
 
-`ex-progress` names the subject with required `label`. Supply both `value` and `max` for a reported count. They are non-negative whole numbers for the same subject. In the combined row, the exact fraction is centered inside its ring, which is at least 40px and grows to fit longer counts; the subject follows beside it. The progress fill uses the shared accent, while phase bars keep their separate blue/amber/teal slots.
+`ex-progress` names the subject with required `label`. Supply both `value` and `max` for a reported count. They are non-negative whole numbers for the same subject. A fixed 24px ring sits beside the exact fraction and the subject label. The progress fill uses the shared accent, while phase bars keep their separate blue/amber/teal slots.
 
 ```html
 <ex-progress label="Checks" value="2" max="6"></ex-progress>
 ```
 
-Use `compact` where a table or surrounding text already names the subject. A 24px ring sits beside the exact fraction, so a long count fits without enlarging the ring. Keep `label` for the accessible name. The ring can sit beside an activity badge in the same cell.
+Use `compact` where a table or surrounding text already names the subject. It keeps the same ring and fraction, hides the visible subject, and retains `label` for the accessible name. The ring can sit beside an activity badge in the same cell.
 
 ```html
 <ex-badge tone="note">Active</ex-badge>
