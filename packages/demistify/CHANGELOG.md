@@ -1,5 +1,11 @@
 # @sunstack/demistify
 
+## 1.41.3
+
+### Patch Changes
+
+- 3cd7577: Add shared milestone and project details panels with a single title, document-scale diagrams, and progress by group.
+
 ## 1.41.2
 
 ### Patch Changes
