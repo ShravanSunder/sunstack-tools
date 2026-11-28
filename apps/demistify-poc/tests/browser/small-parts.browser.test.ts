@@ -42,13 +42,19 @@ test.each([
 		await page.viewport(width, 900);
 		const { document: fixture } = await openFixture('ui', '', 'small-parts.html');
 		fixture.documentElement.dataset['theme'] = theme;
-		for (const [id, exactCount] of [
+		const examples = [
 			['complete-progress', '6/6'],
 			['large-count-progress', '1000/1000'],
 			['longer-count-progress', '1000000/1000000'],
-		] as const) {
-			const progress = requiredElement(fixture, '#' + id);
-			await expect.poll((): boolean => progress.hasAttribute('prepared')).toBe(true);
+		] as const;
+		const progressExamples = examples.map(([id, exactCount]) => ({
+			progress: requiredElement(fixture, `#${id}`),
+			exactCount,
+		}));
+		await expect
+			.poll(() => progressExamples.every(({ progress }) => progress.hasAttribute('prepared')))
+			.toBe(true);
+		for (const { progress, exactCount } of progressExamples) {
 			const gauge = requiredElement(progress, '.ex-progress-gauge').getBoundingClientRect();
 			const count = requiredElement(progress, '.ex-progress-count');
 			const countBounds = count.getBoundingClientRect();
