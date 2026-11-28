@@ -1,5 +1,12 @@
 # @sunstack/demistify
 
+## 1.41.2
+
+### Patch Changes
+
+- 8203d52: Add a compact progress ring with a fixed diameter and an exact count beside it.
+- 9791b12: Keep Mermaid groups neutral, use matching group headers to open details, and honor authored colors on linked nodes. Make the sidebar wider and keep text and diagrams readable when they need to scroll. Keep badges on one line.
+
 ## 1.41.1
 
 ### Patch Changes
