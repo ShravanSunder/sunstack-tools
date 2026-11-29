@@ -108,7 +108,7 @@ export function buildNavigationRegistry(
 	for (const project of projects) {
 		const overview = project.pages[0];
 		if (!overview) continue;
-		const overviewId = `${project.name}/${overview.id}`;
+		const overviewId = registry.get(overview.file)?.id ?? `${project.name}/${overview.id}`;
 		for (const [index, { file, owned, ...page }] of project.pages.entries()) {
 			if ((!owned && index > 0) || registry.has(file)) continue;
 			const id = `${project.name}/${page.id}`;
@@ -131,7 +131,7 @@ export function buildNavigationRegistry(
 			registry.set(file, {
 				...page,
 				id: `${project.name}/${page.id}`,
-				parent: `${project.name}/${overview.id}`,
+				parent: registry.get(overview.file)?.id ?? `${project.name}/${overview.id}`,
 				kind: page.kind ?? pageKind(page.id),
 			});
 		}
