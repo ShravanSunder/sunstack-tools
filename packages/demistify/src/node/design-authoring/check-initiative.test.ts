@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import { deliverablesViewSchema } from '../../core/deliverables-view.ts';
 import { designRecordViewSchema } from '../../core/design-record-view.ts';
+import { sharedNavigationSchema } from '../../core/shared-navigation.ts';
 
 const run = promisify(execFile);
 const cli = fileURLToPath(new URL('../../../bin/demistify.ts', import.meta.url));
@@ -595,29 +596,15 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 			/unknown design record initiative\/DX/,
 		);
 		await writeFile(messagesDesign, typedDesign);
-		const generatedNavigation: unknown = JSON.parse(
-			await readFile(join(messages, 'navigation.generated.json'), 'utf8'),
+		const generatedNavigation = sharedNavigationSchema.parse(
+			JSON.parse(await readFile(join(messages, 'navigation.generated.json'), 'utf8')),
 		);
+		const guides = generatedNavigation.map[0]?.children.find(({ id }) => id === 'group:guides');
+		expect(guides?.children[0]?.children[0]?.target).toEqual({
+			page: 'messages/shared',
+			fragment: 'initiative/D2',
+		});
 		expect(generatedNavigation).toMatchObject({
-			map: [
-				{
-					id: 'initiative',
-					children: expect.arrayContaining([
-						expect.objectContaining({
-							id: 'group:guides',
-							children: [
-								expect.objectContaining({
-									children: [
-										expect.objectContaining({
-											target: { page: 'messages/shared', fragment: 'initiative/D2' },
-										}),
-									],
-								}),
-							],
-						}),
-					]),
-				},
-			],
 			walkthroughs: [{ home: 'messages/home', steps: [{ target: { page: 'messages/shared' } }] }],
 			pages: [
 				{ id: 'sessions/home', href: '../2026-11-sessions%23archive/index.html' },
@@ -647,33 +634,14 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 			),
 		);
 		await check();
-		expect(
+		const withMilestones = sharedNavigationSchema.parse(
 			JSON.parse(await readFile(join(root, 'navigation.generated.json'), 'utf8')),
-		).toMatchObject({
-			map: [
-				{
-					children: expect.arrayContaining([
-						expect.objectContaining({
-							id: 'group:milestones',
-							children: [
-								expect.objectContaining({
-									id: 'milestone:M1',
-									children: [
-										expect.objectContaining({
-											children: [
-												expect.objectContaining({
-													ref: 'deliverable:sessions/DEL-01',
-													children: [],
-												}),
-											],
-										}),
-									],
-								}),
-							],
-						}),
-					]),
-				},
-			],
+		);
+		const milestones = withMilestones.map[0]?.children.find(({ id }) => id === 'group:milestones');
+		expect(milestones?.children[0]?.id).toBe('milestone:M1');
+		expect(milestones?.children[0]?.children[0]?.children[0]).toMatchObject({
+			ref: 'deliverable:sessions/DEL-01',
+			children: [],
 		});
 		const sharedPage = join(shared, 'index.html');
 		const sharedMarkup = await readFile(sharedPage, 'utf8');
