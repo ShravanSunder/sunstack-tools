@@ -192,9 +192,9 @@ ex-page-menu a[data-page-relation='child'] {
 	inline-size: 1em;
 	color: var(--ink-soft);
 }
-@media (max-width: 600px) {
+@container reader-toolbar (max-width: 420px) {
 	.ex-page-menu-label {
-		max-inline-size: 120px;
+		display: none;
 	}
 }
 :is(.ex-pages-trigger, .ex-search-trigger) {
