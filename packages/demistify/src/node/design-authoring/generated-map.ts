@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 
 import typescript from 'typescript';
@@ -83,7 +84,7 @@ function group(id: string, title: string, children: readonly SharedMapNode[]): M
 					id: `group:${id}`,
 					kind: 'group',
 					title,
-					description: `Browse ${title.toLowerCase()}.`,
+					count: children.length,
 					icon: 'folder',
 					children: [...children],
 				},
@@ -107,15 +108,21 @@ function reference(parent: string, original: MapNode): MapNode {
 	};
 }
 
-function guideNode(node: SharedMapNode, parent: string): MapNode {
-	const address = node.target ? `:${node.target.page}:${node.target.fragment ?? ''}` : '';
-	const id = `guide:${parent}:${encodeURIComponent(node.title)}${address}`;
-	return {
-		...node,
-		id,
-		kind: 'guide',
-		children: node.children.map((child) => guideNode(child, id)),
-	};
+function guideNodes(nodes: readonly SharedMapNode[], parent: string): MapNode[] {
+	const occurrences = new Map<string, number>();
+	return nodes.map((node) => {
+		const signature = JSON.stringify([
+			node.title,
+			node.description,
+			node.target?.page,
+			node.target?.fragment,
+		]);
+		const hash = createHash('sha256').update(signature).digest('hex').slice(0, 20);
+		const count = (occurrences.get(hash) ?? 0) + 1;
+		occurrences.set(hash, count);
+		const id = `guide:${parent}:${hash}${count > 1 ? `:${count}` : ''}`;
+		return { ...node, id, kind: 'guide', children: guideNodes(node.children, id) };
+	});
 }
 
 export function buildGeneratedMap({
@@ -154,7 +161,7 @@ export function buildGeneratedMap({
 				id: `record:${parent}:${link.id}`,
 				kind: recordKinds[record.kind],
 				title: link.label,
-				description: record.statement ?? record.question ?? link.label,
+				searchContext: record.statement ?? record.question,
 				icon: typeIcons[record.kind],
 				target: target(link.destination ?? record.destination),
 				children: [],
@@ -168,7 +175,6 @@ export function buildGeneratedMap({
 			id,
 			kind: 'deliverable',
 			title: `${deliverable.id.split('/')[1]} · ${deliverable.title}`,
-			description: 'Open the deliverable plan.',
 			icon: 'package',
 			status: status(deliverable.state),
 			target: deliverable.kind === 'core' ? target(deliverable.links.plan) : undefined,
@@ -191,7 +197,6 @@ export function buildGeneratedMap({
 				id,
 				kind: 'milestone',
 				title: milestone.title,
-				description: 'Browse the milestone deliverables.',
 				icon: 'flag',
 				target: { page: home.id, ...(homeFragments.has(fragment) && { fragment }) },
 				children: [],
@@ -268,7 +273,6 @@ export function buildGeneratedMap({
 					id: `issue:${deliverable.id}/${issue.id}`,
 					kind: 'issue',
 					title: issue.title,
-					description: 'Implementation issue.',
 					icon: 'bug',
 					target: full.target,
 					children: [],
@@ -294,7 +298,7 @@ export function buildGeneratedMap({
 				id: `project:${name}`,
 				kind: 'project',
 				title: project.title ?? name,
-				description: project.achieves ?? 'Browse the project and its deliverables.',
+				searchContext: project.achieves,
 				icon: 'folder',
 				status: status(project.state),
 				target: project.firstPage ? target({ page: project.firstPage }) : undefined,
@@ -309,7 +313,6 @@ export function buildGeneratedMap({
 			id: 'initiative',
 			kind: 'initiative',
 			title: home.title,
-			description: 'Browse the design and its work.',
 			icon: 'rocket',
 			target: { page: home.id },
 			children: [
@@ -322,7 +325,7 @@ export function buildGeneratedMap({
 						group(
 							`guides:${project}`,
 							view.projects[project]?.title ?? project,
-							(guides.get(project) ?? []).map((guide) => guideNode(guide, project)),
+							guideNodes(guides.get(project) ?? [], project),
 						),
 					),
 				),

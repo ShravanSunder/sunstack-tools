@@ -28,6 +28,7 @@ export function sharedMapDestinations(source: LoadedNavigation): readonly Search
 				kind: 'map',
 				title: node.title,
 				description: node.description,
+				searchContext: node.searchContext,
 				icon: node.icon,
 				pageTitle: 'Map',
 				ancestors,

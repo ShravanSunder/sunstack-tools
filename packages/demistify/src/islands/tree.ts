@@ -172,10 +172,13 @@ export class TreeIsland extends HTMLElement {
 					titleRow.append(button);
 				}
 			}
-			const description = document.createElement('p');
-			description.className = 'ex-tree-description';
-			description.textContent = node.description;
-			row.append(titleRow, description);
+			row.append(titleRow);
+			if (node.description) {
+				const description = document.createElement('p');
+				description.className = 'ex-tree-description';
+				description.textContent = node.description;
+				row.append(description);
+			}
 			item.append(row);
 			if (node.children.length) item.append(this.renderSharedBranches(node.children, source));
 			list.append(item);
