@@ -1,5 +1,11 @@
 # @sunstack/demistify
 
+## 1.43.0
+
+### Minor Changes
+
+- 6cb9df8: Show a contextual Pages menu for hierarchical navigation, including the parent, current page, siblings and children.
+
 ## 1.42.0
 
 ### Minor Changes
