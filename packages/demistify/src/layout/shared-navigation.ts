@@ -100,16 +100,13 @@ export function sharedPageLinks(source: LoadedNavigation): readonly HTMLAnchorEl
 export function sharedWalkthroughDestinations(
 	source: LoadedNavigation,
 ): readonly SearchDestination[] {
-	const home = source.navigation.pages[0];
-	if (!home) return [];
+	const collectionHome = source.navigation.pages[0];
+	if (!collectionHome) return [];
 	return source.navigation.walkthroughs.map((route): SearchDestination => {
+		const home = source.navigation.pages.find((page) => page.id === route.home) ?? collectionHome;
 		const first = route.steps[0];
 		if (!first) throw new Error('A Walkthrough needs a first stop.');
-		const homeUrl = navigationTargetHref(
-			source.navigation,
-			{ page: route.home ?? home.id },
-			source.sourceUrl,
-		);
+		const homeUrl = navigationTargetHref(source.navigation, { page: home.id }, source.sourceUrl);
 		const address = new URL(
 			first.target
 				? navigationTargetHref(source.navigation, first.target, source.sourceUrl)
