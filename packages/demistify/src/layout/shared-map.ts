@@ -41,7 +41,8 @@ export function createSharedMap(props: {
 		readonly path: readonly number[];
 	}): HTMLLIElement | undefined => {
 		const { node, query, parentMatches, path } = nodeProps;
-		const ownMatch = `${node.title} ${node.description ?? ''} ${node.id ?? ''}`
+		const ownMatch = [node.title, node.description, node.searchContext, node.id]
+			.join(' ')
 			.toLocaleLowerCase()
 			.includes(query);
 		const matches = parentMatches || !query || ownMatch;

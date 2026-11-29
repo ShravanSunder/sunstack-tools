@@ -412,6 +412,21 @@ test('Map searches descriptions and Enter opens the matching content', async ():
 	await expect.poll((): string => currentFixture().location.hash).toBe('#stored-custody');
 });
 
+test('Map finds hidden record text and displays only the authored row content', async (): Promise<void> => {
+	const { document: fixture, frame } = await openFixture('shared-navigation', '', 'state.html');
+	await frame.getByRole('button', { name: 'Map', exact: true }).click();
+	await frame
+		.getByRole('searchbox', { name: 'Search groups and requirements' })
+		.fill('proof of retained ownership');
+	const map = frame.getByRole('complementary', { name: 'Map', exact: true });
+	await expect
+		.element(map.getByRole('link', { name: 'Stored custody survives the nap', exact: true }))
+		.toBeVisible();
+	expect(requiredElement(fixture, '.ex-navigation-map-description').textContent).not.toContain(
+		'Proof of retained ownership',
+	);
+});
+
 test('typing navigation shortcut letters in Map search keeps editing ownership', async (): Promise<void> => {
 	const { document: fixture, frame } = await openFixture('shared-navigation', '', 'state.html');
 	await frame.getByRole('button', { name: 'Map', exact: true }).click();
