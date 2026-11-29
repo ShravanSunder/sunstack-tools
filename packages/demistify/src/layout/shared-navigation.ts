@@ -72,17 +72,19 @@ export function sharedPageLinks(source: LoadedNavigation): readonly HTMLAnchorEl
 export function sharedWalkthroughDestinations(
 	source: LoadedNavigation,
 ): readonly SearchDestination[] {
-	const home = source.navigation.pages[0];
-	if (!home) return [];
+	const collectionHome = source.navigation.pages[0];
+	if (!collectionHome) return [];
 	return source.navigation.walkthroughs.map((route): SearchDestination => {
+		const home = source.navigation.pages.find((page) => page.id === route.home) ?? collectionHome;
 		const first = route.steps[0];
 		if (!first) throw new Error('A Walkthrough needs a first stop.');
+		const homeUrl = navigationTargetHref(source.navigation, { page: home.id }, source.sourceUrl);
 		const address = new URL(
 			first.target
 				? navigationTargetHref(source.navigation, first.target, source.sourceUrl)
-				: new URL(home.href, source.sourceUrl).href,
+				: homeUrl,
 		);
-		address.searchParams.set('ex-tour', new URL(home.href, source.sourceUrl).href);
+		address.searchParams.set('ex-tour', homeUrl);
 		address.searchParams.set('ex-route', route.id);
 		address.searchParams.set('ex-step', '0');
 		return {
@@ -101,7 +103,6 @@ export function mountSharedNavigation(source: LoadedNavigation, scope: HTMLEleme
 	const { navigation, sourceUrl } = source;
 	const home = navigation.pages[0];
 	if (!home) throw new Error('Shared navigation needs a home page.');
-	const homeUrl = new URL(home.href, sourceUrl).href;
 	const here = new URL(location.href);
 	here.hash = '';
 	for (const key of walkthroughAddressKeys) here.searchParams.delete(key);
@@ -109,7 +110,7 @@ export function mountSharedNavigation(source: LoadedNavigation, scope: HTMLEleme
 		id: route.id,
 		label: route.title,
 		description: route.description,
-		home: homeUrl,
+		home: navigationTargetHref(navigation, { page: route.home ?? home.id }, sourceUrl),
 		variations: false,
 		steps: route.steps.map((step) => {
 			if (!step.target)

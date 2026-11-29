@@ -19,7 +19,12 @@ import {
 	placeholderWarnings,
 	projectDelivery,
 } from './delivery-model.ts';
-import { compileDesignNavigation } from './design-navigation.ts';
+import {
+	buildNavigationRegistry,
+	compileDesignNavigation,
+	initiativePage,
+	rebaseProjectNavigation,
+} from './design-navigation.ts';
 import { designTypeSource } from './design-type-source.ts';
 import { projectIgnoreDirectory } from './generated-ignore.ts';
 import { initiativeWork, projectProgress } from './initiative-order.ts';
@@ -438,6 +443,21 @@ export async function buildInitiative(
 	attachDecisionDeliverables(recordOutputs, delivery, root, projection);
 	await Promise.all(delivery.evidence.map((href) => check.checkEvidence(href, initiativeFile)));
 	const order = projectsByNumber(manifest.projects);
+	const orderedSets = order.map((name) => {
+		const set = preparedSets.find((project) => project.name === name);
+		if (!set) throw new Error(`Unknown design project ${name}.`);
+		return set;
+	});
+	const initiativePageFiles = [
+		...(hasProjectIndex ? [projectIndex] : []),
+		...manifest.pages.filter((page) => !hasProjectIndex || page !== projectIndex),
+	];
+	const initiativePages = await Promise.all(
+		initiativePageFiles.map(async (file, index) =>
+			initiativePage(root, file, await check.read(file, root), index === 0),
+		),
+	);
+	const navigationRegistry = buildNavigationRegistry(initiativePages, orderedSets);
 	const progressByProject = new Map(
 		order.map((name) => [
 			name,
@@ -497,7 +517,7 @@ export async function buildInitiative(
 				scopedDeliverables(delivery.deliverables, set.name, (href) =>
 					rebase(href, root, set.directory),
 				),
-				{ projection, preparedPages, namespace: set.name, projectSource },
+				{ projection, preparedPages, namespace: set.name, projectSource, navigationRegistry },
 			),
 		),
 	);
@@ -505,6 +525,11 @@ export async function buildInitiative(
 		[projectOutput, view],
 		...plans.flatMap((plan) => [...plan.generated]),
 	]);
+	if (navigationRegistry.size > 0)
+		generated.set(
+			join(root, 'navigation.generated.json'),
+			rebaseProjectNavigation(root, navigationRegistry),
+		);
 	if (options.write)
 		await writeDesignBuild(
 			outputDirectories,
