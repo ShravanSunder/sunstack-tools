@@ -4,11 +4,46 @@ import {
 	type SearchScope,
 } from '../core/document-search.ts';
 import { createIconButton, createPhosphorIcon } from '../core/icons.ts';
+import type { MapKind } from '../core/map-kind.ts';
 import { registerReaderControl } from './reader-controls.ts';
 import { resolveTarget } from './target-resolution.ts';
 
-const searchGroups = ['Pages and headings', 'Walkthroughs', 'Map'] as const;
-type SearchGroup = (typeof searchGroups)[number];
+const flatSearchGroups = ['Pages and headings', 'Walkthroughs', 'Map'] as const;
+const hierarchicalSearchGroups = [
+	'Pages',
+	'Headings',
+	'Walkthroughs',
+	'Milestones',
+	'Projects',
+	'Deliverables',
+	'Needs',
+	'Rules',
+	'Realizations',
+	'Checks',
+	'Decisions',
+	'Work',
+	'Assumptions',
+	'Initiative',
+	'Groups',
+	'Guides',
+	'Map',
+] as const;
+type SearchGroup = (typeof flatSearchGroups)[number] | (typeof hierarchicalSearchGroups)[number];
+const mapGroups = {
+	milestone: 'Milestones',
+	project: 'Projects',
+	deliverable: 'Deliverables',
+	need: 'Needs',
+	rule: 'Rules',
+	realization: 'Realizations',
+	check: 'Checks',
+	decision: 'Decisions',
+	issue: 'Work',
+	assumption: 'Assumptions',
+	initiative: 'Initiative',
+	group: 'Groups',
+	guide: 'Guides',
+} satisfies Record<MapKind, SearchGroup>;
 const destinationGroups = {
 	page: 'Pages and headings',
 	heading: 'Pages and headings',
@@ -24,6 +59,11 @@ const destinationIcons = {
 	map: 'map-trifold',
 } satisfies Record<SearchDestination['kind'], string>;
 
+function pageAddress(href: string): string {
+	const url = new URL(href, document.baseURI);
+	return url.origin + url.pathname.replace(/\/index\.html$/, '/');
+}
+
 /** One native dialog owns search interaction; existing document targets own navigation. */
 export class DocumentSearch {
 	readonly dialog = document.createElement('dialog');
@@ -36,12 +76,17 @@ export class DocumentSearch {
 	private events = new AbortController();
 	private destinations: readonly SearchDestination[] = [];
 	private matches: readonly SearchDestination[] = [];
+	private browsePages: readonly SearchDestination[] = [];
+	private pagesByAddress: ReadonlyMap<string, SearchDestination> = new Map();
 	private scope: SearchScope = 'all';
 	private selected = 0;
 	private restoreFocus: HTMLElement | undefined;
 	private unregisterControl: (() => void) | undefined;
 
-	constructor(private readonly entries: () => readonly SearchDestination[]) {
+	constructor(
+		private readonly entries: () => readonly SearchDestination[],
+		private readonly hierarchy?: readonly SearchDestination[],
+	) {
 		this.trigger.classList.add('ex-search-trigger');
 		const shortcut = document.createElement('kbd');
 		shortcut.textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl-K';
@@ -110,7 +155,7 @@ export class DocumentSearch {
 		this.restoreFocus =
 			trigger ??
 			(document.activeElement instanceof HTMLElement ? document.activeElement : undefined);
-		this.destinations = this.entries();
+		this.destinations = this.withHierarchy(this.entries());
 		this.input.value = '';
 		this.input.placeholder =
 			scope === 'walkthroughs'
@@ -125,6 +170,49 @@ export class DocumentSearch {
 
 	private showHints(visible: boolean): void {
 		document.documentElement.toggleAttribute('data-shortcut-hints', visible);
+	}
+
+	private withHierarchy(entries: readonly SearchDestination[]): readonly SearchDestination[] {
+		if (!this.hierarchy) return entries;
+		const current = new URL(location.href);
+		current.hash = '';
+		const currentAddress = pageAddress(current.href);
+		this.browsePages = this.hierarchy.map((page) =>
+			pageAddress(page.href) === currentAddress ? { ...page, href: current.href } : page,
+		);
+		const pages = new Map(this.browsePages.map((page) => [pageAddress(page.href), page]));
+		this.pagesByAddress = pages;
+		return [
+			...this.browsePages,
+			...entries.flatMap((entry): SearchDestination[] => {
+				if (entry.kind === 'page') return pages.has(pageAddress(entry.href)) ? [] : [entry];
+				if (entry.kind === 'heading') {
+					const page = pages.get(pageAddress(entry.href));
+					if (!page?.ancestors.length) return [entry];
+					return [
+						{
+							...entry,
+							searchContext: [...page.ancestors.slice(1), page.title, entry.searchContext].join(
+								' ',
+							),
+						},
+					];
+				}
+				if (entry.kind !== 'map') return [entry];
+				const destination = new URL(entry.href, document.baseURI);
+				if (pageAddress(destination.href) !== currentAddress || destination.search) return [entry];
+				return [{ ...entry, href: `${current.href}${destination.hash}` }];
+			}),
+		];
+	}
+
+	private groupFor(entry: SearchDestination): SearchGroup {
+		if (!this.hierarchy) return destinationGroups[entry.kind];
+		if (entry.kind === 'page') return 'Pages';
+		if (entry.kind === 'heading') return 'Headings';
+		return entry.kind === 'map' && entry.mapKind
+			? mapGroups[entry.mapKind]
+			: destinationGroups[entry.kind];
 	}
 
 	private handleShortcut(event: KeyboardEvent): void {
@@ -181,14 +269,20 @@ export class DocumentSearch {
 	}
 
 	private render(): void {
-		this.matches = searchDocumentDestinations(this.destinations, this.input.value, this.scope);
+		const browsingHierarchy = Boolean(
+			this.hierarchy && this.scope === 'all' && !this.input.value.trim(),
+		);
+		this.matches = browsingHierarchy
+			? this.browsePages
+			: searchDocumentDestinations(this.destinations, this.input.value, this.scope);
 		this.results.replaceChildren();
+		const searchGroups = this.hierarchy ? hierarchicalSearchGroups : flatSearchGroups;
 		this.matches = searchGroups.flatMap((group): SearchDestination[] =>
-			this.matches.filter((entry): boolean => destinationGroups[entry.kind] === group),
+			this.matches.filter((entry): boolean => this.groupFor(entry) === group),
 		);
 		const sections = new Map<SearchGroup, HTMLElement>();
 		for (const [index, group] of searchGroups.entries()) {
-			if (!this.matches.some((entry): boolean => destinationGroups[entry.kind] === group)) continue;
+			if (!this.matches.some((entry): boolean => this.groupFor(entry) === group)) continue;
 			const section = document.createElement('div');
 			section.setAttribute('role', 'group');
 			const label = document.createElement('div');
@@ -201,21 +295,25 @@ export class DocumentSearch {
 			sections.set(group, section);
 		}
 		const home = this.destinations.find((entry): boolean => entry.kind === 'page');
+		const currentAddress = pageAddress(location.href);
 		for (const [index, entry] of this.matches.entries()) {
 			const row = document.createElement('a');
 			row.href = new URL(entry.href, document.baseURI).href;
 			row.id = `ex-command-result-${index}`;
 			row.setAttribute('role', 'option');
+			const headingPage =
+				entry.kind === 'heading' ? this.pagesByAddress.get(pageAddress(row.href)) : undefined;
+			const path = headingPage
+				? [...headingPage.ancestors, headingPage.title, ...entry.ancestors]
+				: entry.kind === 'page' || (entry.kind === 'map' && entry.mapKind)
+					? entry.ancestors
+					: [entry.pageTitle, ...entry.ancestors];
 			row.setAttribute(
 				'aria-label',
-				entry.kind !== 'page'
-					? [[entry.pageTitle, ...entry.ancestors, entry.title].join(' › '), entry.description]
-							.filter(Boolean)
-							.join(' ')
-					: [entry.title, entry.description].filter(Boolean).join(' '),
+				[[...path, entry.title].join(' › '), entry.description].filter(Boolean).join(' '),
 			);
 			row.tabIndex = -1;
-			if (entry.kind === 'page' && new URL(row.href).pathname === location.pathname)
+			if (entry.kind === 'page' && pageAddress(row.href) === currentAddress)
 				row.setAttribute('aria-current', 'page');
 			row.append(
 				createPhosphorIcon(entry.icon ?? (entry === home ? 'house' : destinationIcons[entry.kind])),
@@ -224,10 +322,14 @@ export class DocumentSearch {
 			const title = document.createElement('strong');
 			title.textContent = entry.title;
 			copy.append(title);
-			if (entry.kind !== 'page') {
+			if (browsingHierarchy) {
+				row.style.setProperty('--ex-search-page-depth', String(entry.ancestors.length));
+				row.classList.add('ex-command-tree-row');
+			}
+			if (path.length) {
 				const context = document.createElement('span');
 				context.className = 'ex-command-context';
-				context.textContent = [entry.pageTitle, ...entry.ancestors].join(' › ');
+				context.textContent = path.join(' › ');
 				copy.append(context);
 			}
 			if (entry.description) {
@@ -246,7 +348,7 @@ export class DocumentSearch {
 				event.preventDefault();
 				this.activate(entry);
 			});
-			sections.get(destinationGroups[entry.kind])?.append(row);
+			sections.get(this.groupFor(entry))?.append(row);
 		}
 		if (!this.matches.length) {
 			const empty = document.createElement('p');

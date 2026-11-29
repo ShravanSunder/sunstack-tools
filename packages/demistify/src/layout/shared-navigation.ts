@@ -14,33 +14,82 @@ export interface LoadedNavigation {
 	readonly sourceUrl: string;
 }
 
-/** Search preserves the relationship path; selecting a group reveals its expanded Map row. */
+interface MapSearchAncestry {
+	readonly labels: readonly string[];
+	readonly project?: string | undefined;
+	readonly deliverable?: string | undefined;
+}
+
+/** Index full destinations and keep generated result paths to the owning project and deliverable. */
 export function sharedMapDestinations(source: LoadedNavigation): readonly SearchDestination[] {
 	const entries: SearchDestination[] = [];
-	const visit = (
+	const indexedRecords = new Set<string>();
+	function visit(
 		nodes: readonly SharedMapNode[],
 		path: readonly number[],
-		ancestors: readonly string[],
-	): void => {
+		ancestry: MapSearchAncestry,
+	): void {
 		for (const [index, node] of nodes.entries()) {
+			if (node.ref) continue;
 			const position = [...path, index];
+			const recordId = node.id?.startsWith('record:') ? node.id.split(':').at(-1) : undefined;
+			if (recordId) {
+				if (indexedRecords.has(recordId)) continue;
+				indexedRecords.add(recordId);
+			}
+			const localRecordId = recordId?.split('/').at(-1);
+			const milestoneId =
+				node.kind === 'milestone' ? node.id?.replace(/^milestone:/, '') : undefined;
 			entries.push({
 				kind: 'map',
-				title: node.title,
+				mapKind: node.kind,
+				title: localRecordId ? `${localRecordId} · ${node.title}` : node.title,
 				description: node.description,
-				searchContext: node.searchContext,
+				searchContext: [milestoneId, node.searchContext].filter(Boolean).join(' ') || undefined,
 				icon: node.icon,
-				pageTitle: 'Map',
-				ancestors,
+				pageTitle: ancestry.project ?? 'Map',
+				ancestors: node.kind
+					? [ancestry.project, ancestry.deliverable].filter((label) => label !== undefined)
+					: ancestry.labels,
 				href:
 					node.target && !node.children.length
 						? navigationTargetHref(source.navigation, node.target, source.sourceUrl)
 						: `#${encodeURIComponent(sharedMapReference(position, node.id))}`,
 			});
-			visit(node.children, position, [...ancestors, node.title]);
+			const ownsGuides = node.kind === 'group' && node.id?.startsWith('group:guides:');
+			visit(node.children, position, {
+				labels: [...ancestry.labels, node.title],
+				project: node.kind === 'project' || ownsGuides ? node.title : ancestry.project,
+				deliverable:
+					node.kind === 'deliverable' ? node.id?.split('/').at(-1) : ancestry.deliverable,
+			});
 		}
-	};
-	visit(source.navigation.map, [], []);
+	}
+	visit(source.navigation.map, [], { labels: [] });
+	return entries;
+}
+
+export function hierarchicalSearchPages(
+	source: LoadedNavigation,
+): readonly SearchDestination[] | undefined {
+	const { pages } = source.navigation;
+	if (!pages.some((page) => page.parent !== undefined)) return undefined;
+	const entries: SearchDestination[] = [];
+	function visit(parent: string | undefined, ancestors: readonly string[]): void {
+		for (const page of pages) {
+			if (page.parent !== parent) continue;
+			entries.push({
+				kind: 'page',
+				title: page.title,
+				pageTitle: page.title,
+				icon: page.icon,
+				ancestors,
+				href: new URL(page.href, source.sourceUrl).href,
+			});
+			visit(page.id, [...ancestors, page.title]);
+		}
+	}
+	visit(undefined, []);
 	return entries;
 }
 
