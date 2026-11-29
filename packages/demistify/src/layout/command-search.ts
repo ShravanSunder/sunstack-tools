@@ -76,6 +76,7 @@ export class DocumentSearch {
 	private events = new AbortController();
 	private destinations: readonly SearchDestination[] = [];
 	private matches: readonly SearchDestination[] = [];
+	private browsePages: readonly SearchDestination[] = [];
 	private scope: SearchScope = 'all';
 	private selected = 0;
 	private restoreFocus: HTMLElement | undefined;
@@ -172,9 +173,16 @@ export class DocumentSearch {
 
 	private withHierarchy(entries: readonly SearchDestination[]): readonly SearchDestination[] {
 		if (!this.hierarchy) return entries;
-		const pages = new Map(this.hierarchy.map((page) => [pageAddress(page.href), page]));
+		const currentAddress = pageAddress(location.href);
+		const current = entries.find(
+			(entry) => entry.kind === 'page' && pageAddress(entry.href) === currentAddress,
+		);
+		this.browsePages = this.hierarchy.map((page) =>
+			current && pageAddress(page.href) === currentAddress ? { ...page, href: current.href } : page,
+		);
+		const pages = new Map(this.browsePages.map((page) => [pageAddress(page.href), page]));
 		return [
-			...this.hierarchy,
+			...this.browsePages,
 			...entries.flatMap((entry): SearchDestination[] => {
 				if (entry.kind === 'page') return pages.has(pageAddress(entry.href)) ? [] : [entry];
 				if (entry.kind !== 'heading') return [entry];
@@ -259,7 +267,7 @@ export class DocumentSearch {
 			this.hierarchy && this.scope === 'all' && !this.input.value.trim(),
 		);
 		this.matches = browsingHierarchy
-			? (this.hierarchy ?? [])
+			? this.browsePages
 			: searchDocumentDestinations(this.destinations, this.input.value, this.scope);
 		this.results.replaceChildren();
 		const searchGroups = this.hierarchy ? hierarchicalSearchGroups : flatSearchGroups;
@@ -286,15 +294,13 @@ export class DocumentSearch {
 			row.href = new URL(entry.href, document.baseURI).href;
 			row.id = `ex-command-result-${index}`;
 			row.setAttribute('role', 'option');
+			const path =
+				entry.kind === 'page' || (entry.kind === 'map' && entry.mapKind)
+					? entry.ancestors
+					: [entry.pageTitle, ...entry.ancestors];
 			row.setAttribute(
 				'aria-label',
-				entry.kind !== 'page'
-					? [[entry.pageTitle, ...entry.ancestors, entry.title].join(' › '), entry.description]
-							.filter(Boolean)
-							.join(' ')
-					: [[...entry.ancestors, entry.title].join(' › '), entry.description]
-							.filter(Boolean)
-							.join(' '),
+				[[...path, entry.title].join(' › '), entry.description].filter(Boolean).join(' '),
 			);
 			row.tabIndex = -1;
 			if (entry.kind === 'page' && new URL(row.href).pathname === location.pathname)
@@ -310,12 +316,10 @@ export class DocumentSearch {
 				row.style.setProperty('--ex-search-page-depth', String(entry.ancestors.length));
 				row.classList.add('ex-command-tree-row');
 			}
-			if (entry.kind !== 'page' || (this.hierarchy && entry.ancestors.length)) {
+			if (path.length) {
 				const context = document.createElement('span');
 				context.className = 'ex-command-context';
-				context.textContent = (
-					entry.kind === 'page' ? entry.ancestors : [entry.pageTitle, ...entry.ancestors]
-				).join(' › ');
+				context.textContent = path.join(' › ');
 				copy.append(context);
 			}
 			if (entry.description) {
