@@ -35,7 +35,7 @@ export function sharedMapDestinations(source: LoadedNavigation): readonly Search
 				href:
 					node.target && !node.children.length
 						? navigationTargetHref(source.navigation, node.target, source.sourceUrl)
-						: `#${sharedMapReference(position)}`,
+						: `#${encodeURIComponent(sharedMapReference(position, node.id))}`,
 			});
 			visit(node.children, position, [...ancestors, node.title]);
 		}

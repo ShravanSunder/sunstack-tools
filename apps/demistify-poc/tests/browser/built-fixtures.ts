@@ -129,6 +129,74 @@ export async function builtFixtures(): Promise<Plugin> {
 			],
 		}),
 	);
+	const generatedPage = sharedState.replace('./navigation.json', './generated.json');
+	await writeFile(join(snapshot, 'shared-navigation/generated.html'), generatedPage);
+	await writeFile(join(snapshot, 'shared-navigation/generated-fragment.html'), generatedPage);
+	await writeFile(
+		join(snapshot, 'shared-navigation/generated.json'),
+		JSON.stringify({
+			version: 1,
+			pages: [
+				{ id: 'initiative', title: 'Initiative', href: 'generated.html', icon: 'file' },
+				{
+					id: 'project/overview',
+					parent: 'initiative',
+					title: 'Project',
+					href: 'state.html',
+					icon: 'folder',
+				},
+				{
+					id: 'project/specification',
+					parent: 'project/overview',
+					title: 'Specification',
+					href: 'generated-fragment.html',
+					icon: 'file',
+				},
+			],
+			map: [
+				{
+					id: 'initiative',
+					kind: 'initiative',
+					title: 'Initiative',
+					icon: 'folder',
+					target: { page: 'initiative' },
+					children: [
+						{
+							id: 'group:projects',
+							kind: 'group',
+							title: 'Projects',
+							icon: 'folder',
+							children: [
+								{
+									id: 'project:project',
+									kind: 'project',
+									title: 'Project',
+									icon: 'folder',
+									target: { page: 'project/overview' },
+									children: [
+										{
+											id: 'record:project/R1',
+											kind: 'rule',
+											title: 'Stored record',
+											icon: 'file',
+											target: { page: 'project/specification', fragment: 'stored-custody' },
+										},
+										{
+											id: 'record:project/R2',
+											kind: 'rule',
+											title: 'Discardable memory',
+											icon: 'file',
+											target: { page: 'project/specification', fragment: 'disposable-memory' },
+										},
+									],
+								},
+							],
+						},
+					],
+				},
+			],
+		}),
+	);
 	// Exercise the optional Walkthrough launcher beside Map without changing the fixed author input.
 	const storyControls = await readFile(join(snapshot, 'show-me-work/index.html'), 'utf8');
 	await writeFile(

@@ -82,6 +82,31 @@ div.ex-navigation-map-row {
 .ex-navigation-map-empty {
 	color: var(--ink-soft);
 }
+.ex-navigation-map :is(.ex-navigation-map-branch, .ex-navigation-map-ref) {
+	position: relative;
+}
+.ex-navigation-map-branch > .ex-navigation-map-row {
+	padding-inline-start: var(--space-10);
+}
+.ex-navigation-map-ref > .ex-navigation-map-row {
+	padding-inline-end: var(--space-10);
+}
+.ex-navigation-map-row[aria-current] {
+	background: var(--selection-surface);
+}
+.ex-navigation-map :is(.ex-navigation-map-toggle, .ex-navigation-map-reference) {
+	position: absolute;
+	inset-block-start: var(--space-1);
+	inline-size: 28px;
+	block-size: 28px;
+	background: transparent;
+}
+.ex-navigation-map-toggle {
+	inset-inline-start: var(--space-1);
+}
+.ex-navigation-map-reference {
+	inset-inline-end: var(--space-1);
+}
 .ex-navigation-error {
 	color: var(--ink);
 	border-inline-start: 3px solid var(--accent);
