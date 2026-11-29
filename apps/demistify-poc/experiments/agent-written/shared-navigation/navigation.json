@@ -32,6 +32,7 @@
                 "fragment": "stored-custody"
               },
               "title": "Stored custody survives the nap",
+              "searchContext": "Proof of retained ownership",
               "description": "State owner \u00b7 Inspect the durable facts retained between events."
             },
             {

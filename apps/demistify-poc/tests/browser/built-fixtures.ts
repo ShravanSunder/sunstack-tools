@@ -129,17 +129,29 @@ export async function builtFixtures(): Promise<Plugin> {
 			],
 		}),
 	);
-	await writeFile(
-		join(snapshot, 'shared-navigation/generated.html'),
-		sharedState.replace('./navigation.json', './generated.json'),
-	);
+	const generatedPage = sharedState.replace('./navigation.json', './generated.json');
+	await writeFile(join(snapshot, 'shared-navigation/generated.html'), generatedPage);
+	await writeFile(join(snapshot, 'shared-navigation/generated-fragment.html'), generatedPage);
 	await writeFile(
 		join(snapshot, 'shared-navigation/generated.json'),
 		JSON.stringify({
 			version: 1,
 			pages: [
 				{ id: 'initiative', title: 'Initiative', href: 'generated.html', icon: 'file' },
-				{ id: 'project', title: 'Project', href: 'state.html', icon: 'folder' },
+				{
+					id: 'project/overview',
+					parent: 'initiative',
+					title: 'Project',
+					href: 'state.html',
+					icon: 'folder',
+				},
+				{
+					id: 'project/specification',
+					parent: 'project/overview',
+					title: 'Specification',
+					href: 'generated-fragment.html',
+					icon: 'file',
+				},
 			],
 			map: [
 				{
@@ -160,7 +172,23 @@ export async function builtFixtures(): Promise<Plugin> {
 									kind: 'project',
 									title: 'Project',
 									icon: 'folder',
-									target: { page: 'project' },
+									target: { page: 'project/overview' },
+									children: [
+										{
+											id: 'record:project/R1',
+											kind: 'rule',
+											title: 'Stored record',
+											icon: 'file',
+											target: { page: 'project/specification', fragment: 'stored-custody' },
+										},
+										{
+											id: 'record:project/R2',
+											kind: 'rule',
+											title: 'Discardable memory',
+											icon: 'file',
+											target: { page: 'project/specification', fragment: 'disposable-memory' },
+										},
+									],
 								},
 							],
 						},

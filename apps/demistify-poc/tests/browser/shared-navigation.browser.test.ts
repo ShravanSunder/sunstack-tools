@@ -412,6 +412,19 @@ test('Map searches descriptions and Enter opens the matching content', async ():
 	await expect.poll((): string => currentFixture().location.hash).toBe('#stored-custody');
 });
 
+test('Map finds hidden record text and displays only the authored row content', async (): Promise<void> => {
+	const { frame } = await openFixture('shared-navigation', '', 'state.html');
+	await frame.getByRole('button', { name: 'Map', exact: true }).click();
+	await frame
+		.getByRole('searchbox', { name: 'Search groups and requirements' })
+		.fill('proof of retained ownership');
+	const link = frame
+		.getByRole('complementary', { name: 'Map', exact: true })
+		.getByRole('link', { name: 'Stored custody survives the nap', exact: true });
+	await expect.element(link).toBeVisible();
+	await expect.element(link).not.toMatchTextContent(/Proof of retained ownership/);
+});
+
 test('typing navigation shortcut letters in Map search keeps editing ownership', async (): Promise<void> => {
 	const { document: fixture, frame } = await openFixture('shared-navigation', '', 'state.html');
 	await frame.getByRole('button', { name: 'Map', exact: true }).click();
@@ -628,6 +641,25 @@ test.each([
 			.toBeVisible();
 		expect(fixture.querySelector('[aria-label="Page navigation"]')).not.toBeNull();
 		expect(fixture.querySelector('.ex-map-trigger')).toBeNull();
+	},
+);
+
+test.each([
+	{ fragment: '', current: 'Project' },
+	{ fragment: '#disposable-memory', current: 'Discardable memory' },
+])(
+	'Map matches the current fragment or marks its owning project for $fragment',
+	async ({ fragment, current }): Promise<void> => {
+		const { document: fixture, frame } = await openFixture(
+			'shared-navigation',
+			fragment,
+			'generated-fragment.html',
+		);
+		await frame.getByRole('button', { name: 'Map', exact: true }).click();
+		const map = frame.getByRole('complementary', { name: 'Map', exact: true });
+		await expect.element(map.getByRole('link', { name: current, exact: true })).toBeVisible();
+		const active = fixture.querySelectorAll('.ex-navigation-map-row[aria-current="location"]');
+		expect([...active].map((row) => row.getAttribute('aria-label'))).toEqual([current]);
 	},
 );
 

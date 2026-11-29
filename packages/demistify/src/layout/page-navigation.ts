@@ -1,5 +1,7 @@
 import { readIcon } from '../core/head.ts';
 import { createIconButton, createPhosphorIcon } from '../core/icons.ts';
+import { currentHierarchyPage, PageMenuIsland } from './page-menu.ts';
+import type { LoadedNavigation } from './shared-navigation.ts';
 
 export interface DocumentToolbar {
 	readonly element: HTMLElement;
@@ -9,17 +11,22 @@ export interface DocumentToolbar {
 }
 
 /** One native page-link list supplies Pages, Home, current title and breadcrumbs. No fetch needed. */
-export function createDocumentToolbar(pageLinks: readonly HTMLAnchorElement[]): DocumentToolbar {
+export function createDocumentToolbar(
+	pageLinks: readonly HTMLAnchorElement[],
+	sharedSource?: LoadedNavigation,
+): DocumentToolbar {
 	const element = document.createElement('header');
 	element.className = 'ex-document-toolbar';
-	const pagePanel = document.createElement('nav');
+	const hierarchyPage = sharedSource && currentHierarchyPage(sharedSource);
+	const pagePanel = hierarchyPage
+		? document.createElement('ex-page-menu')
+		: document.createElement('nav');
 	pagePanel.className = 'ex-pages-panel';
 	pagePanel.popover = 'auto';
 	pagePanel.setAttribute('aria-label', 'Pages');
 	const pagesButton = createIconButton('files', 'Browse pages', (): void => {});
 	pagesButton.popoverTargetElement = pagePanel;
 	pagesButton.classList.add('ex-pages-trigger');
-	pagesButton.append('Pages');
 	const hint = document.createElement('kbd');
 	hint.className = 'ex-shortcut-hint';
 	hint.textContent = 'P';
@@ -29,7 +36,7 @@ export function createDocumentToolbar(pageLinks: readonly HTMLAnchorElement[]): 
 	homeLink.href = homeSource?.getAttribute('href') ?? location.href;
 	homeLink.append(createPhosphorIcon('house'), 'Home');
 	homeLink.autofocus = true;
-	const links = [
+	const flatLinks = [
 		homeLink,
 		...pageLinks.slice(1).map((source): HTMLAnchorElement => {
 			const link = document.createElement('a');
@@ -41,7 +48,21 @@ export function createDocumentToolbar(pageLinks: readonly HTMLAnchorElement[]): 
 			return link;
 		}),
 	];
-	for (const [index, link] of links.entries()) {
+	const menu =
+		hierarchyPage && sharedSource && pagePanel instanceof PageMenuIsland
+			? pagePanel.render(sharedSource, hierarchyPage)
+			: undefined;
+	const label = document.createElement('span');
+	label.textContent = menu?.label ?? 'Pages';
+	if (menu) {
+		label.className = 'ex-page-menu-label';
+		pagesButton.classList.add('ex-page-menu-trigger');
+		pagesButton.setAttribute('aria-label', `Browse pages: ${menu.label}`);
+		pagesButton.title = `Browse pages: ${menu.label}`;
+	}
+	pagesButton.append(label, hint);
+	const links = menu?.links ?? flatLinks;
+	for (const [index, link] of (menu ? [] : flatLinks).entries()) {
 		if (new URL(link.href).pathname === location.pathname)
 			link.setAttribute('aria-current', 'page');
 		if (index < 9) {
@@ -51,7 +72,7 @@ export function createDocumentToolbar(pageLinks: readonly HTMLAnchorElement[]): 
 			link.append(number);
 		}
 	}
-	pagePanel.append(...links);
+	if (!menu) pagePanel.append(...links);
 	pagePanel.addEventListener('click', (event): void => {
 		if (event.target instanceof Element && event.target.closest('a')) pagePanel.hidePopover();
 	});
@@ -71,7 +92,7 @@ export function createDocumentToolbar(pageLinks: readonly HTMLAnchorElement[]): 
 		if (next !== undefined) {
 			event.preventDefault();
 			links[next]?.focus();
-		} else if (/^[1-9]$/.test(event.key) && links[Number(event.key) - 1]) {
+		} else if (!menu && /^[1-9]$/.test(event.key) && links[Number(event.key) - 1]) {
 			event.preventDefault();
 			links[Number(event.key) - 1]?.click();
 		}
@@ -79,10 +100,17 @@ export function createDocumentToolbar(pageLinks: readonly HTMLAnchorElement[]): 
 	const breadcrumbs = document.createElement('nav');
 	breadcrumbs.className = 'ex-document-breadcrumbs';
 	breadcrumbs.setAttribute('aria-label', 'Breadcrumb');
-	if (homeSource && new URL(homeSource.href).pathname !== location.pathname) {
+	const parent = menu?.parent;
+	const ancestorHref =
+		parent && sharedSource
+			? new URL(parent.href, sharedSource.sourceUrl).href
+			: !menu
+				? homeSource?.href
+				: undefined;
+	if (ancestorHref && new URL(ancestorHref).pathname !== location.pathname) {
 		const ancestor = document.createElement('a');
-		ancestor.href = homeSource.href;
-		ancestor.textContent = homeSource.textContent;
+		ancestor.href = ancestorHref;
+		ancestor.textContent = parent?.title ?? homeSource?.textContent ?? '';
 		const separator = document.createElement('span');
 		separator.textContent = '›';
 		separator.setAttribute('aria-hidden', 'true');

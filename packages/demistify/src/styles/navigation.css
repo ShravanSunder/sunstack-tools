@@ -178,6 +178,25 @@ ex-document :is([id], ex-mermaid, ex-tree, ex-code, ex-pre, ex-gallery) {
 	color: var(--ink-soft);
 	font: 400 13px/1 var(--font-body);
 }
+.ex-page-menu-label {
+	max-inline-size: min(29vw, 28rem);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+ex-page-menu a[data-page-relation='child'] {
+	padding-inline-start: var(--space-8);
+}
+.ex-page-menu-branch {
+	flex: none;
+	inline-size: 1em;
+	color: var(--ink-soft);
+}
+@container reader-toolbar (max-width: 420px) {
+	.ex-page-menu-label {
+		display: none;
+	}
+}
 :is(.ex-pages-trigger, .ex-search-trigger) {
 	display: inline-flex;
 	align-items: center;
