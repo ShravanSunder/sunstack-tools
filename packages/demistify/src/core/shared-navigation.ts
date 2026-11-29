@@ -163,8 +163,8 @@ export type SharedMapNode = z.infer<typeof sharedMapNodeSchema>;
 export type NavigationTarget = z.infer<typeof navigationTargetSchema>;
 
 /** Private row references connect collection search to the live, filtered Map. */
-export function sharedMapReference(path: readonly number[]): string {
-	return `ex-shared-map-${path.join('-')}`;
+export function sharedMapReference(path: readonly number[], id?: string): string {
+	return `ex-shared-map-${id ?? path.join('-')}`;
 }
 
 /** Page paths are resolved beside the shared source, never beside whichever peer is open. */

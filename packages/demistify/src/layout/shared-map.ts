@@ -1,4 +1,4 @@
-import { createPhosphorIcon } from '../core/icons.ts';
+import { createIconButton, createPhosphorIcon } from '../core/icons.ts';
 import {
 	navigationTargetHref,
 	sharedMapReference,
@@ -34,6 +34,52 @@ export function createSharedMap(props: {
 	empty.textContent = 'No matching groups or requirements.';
 	empty.setAttribute('role', 'status');
 	content.append(search, results, empty);
+	const openBranches = new Set<string>();
+	const mapRows = new Map<
+		string,
+		{ readonly rowId: string; readonly ancestors: readonly string[] }
+	>();
+	const here = new URL(location.href);
+	let currentRow: string | undefined;
+	let currentRank = 0;
+	function indexBranches(
+		nodes: readonly SharedMapNode[],
+		path: readonly number[],
+		ancestors: readonly string[],
+	): void {
+		for (const [index, node] of nodes.entries()) {
+			const position = [...path, index];
+			const rowId = sharedMapReference(position, node.id);
+			if (node.id) {
+				mapRows.set(node.id, { rowId, ancestors });
+				if (path.length === 0) openBranches.add(rowId);
+			}
+			if (node.id && node.target && !node.ref) {
+				const url = new URL(navigationTargetHref(navigation, node.target, sourceUrl));
+				const matchesPage = url.origin === here.origin && url.pathname === here.pathname;
+				const rank = matchesPage ? (url.hash === here.hash ? 3 : url.hash ? 1 : 2) : 0;
+				if (rank > currentRank) {
+					currentRank = rank;
+					currentRow = rowId;
+				}
+			}
+			indexBranches(node.children, position, [...ancestors, rowId]);
+		}
+	}
+	indexBranches(navigation.map, [], []);
+	const currentBranch = [...mapRows.values()].find(({ rowId }) => rowId === currentRow);
+	for (const ancestor of currentBranch?.ancestors ?? []) openBranches.add(ancestor);
+	if (currentRow) openBranches.add(currentRow);
+
+	function reveal(entry: {
+		readonly rowId: string;
+		readonly ancestors: readonly string[];
+	}): HTMLElement | undefined {
+		input.value = '';
+		for (const ancestor of entry.ancestors) openBranches.add(ancestor);
+		render();
+		return results.querySelector<HTMLElement>(`#${CSS.escape(entry.rowId)}`) ?? undefined;
+	}
 	const renderNode = (nodeProps: {
 		readonly node: SharedMapNode;
 		readonly query: string;
@@ -41,9 +87,13 @@ export function createSharedMap(props: {
 		readonly path: readonly number[];
 	}): HTMLLIElement | undefined => {
 		const { node, query, parentMatches, path } = nodeProps;
-		const ownMatch = `${node.title} ${node.description}`.toLocaleLowerCase().includes(query);
+		const ownMatch = `${node.title} ${node.description} ${node.id ?? ''}`
+			.toLocaleLowerCase()
+			.includes(query);
 		const matches = parentMatches || !query || ownMatch;
-		const children = node.children.flatMap((child, index): HTMLLIElement[] => {
+		const rowId = sharedMapReference(path, node.id);
+		const branchOpen = Boolean(query) || !node.id || openBranches.has(rowId);
+		const children = (branchOpen ? node.children : []).flatMap((child, index): HTMLLIElement[] => {
 			const item = renderNode({
 				node: child,
 				query,
@@ -56,7 +106,8 @@ export function createSharedMap(props: {
 		const item = document.createElement('li');
 		const row = node.target ? document.createElement('a') : document.createElement('div');
 		row.className = 'ex-navigation-map-row';
-		row.id = sharedMapReference(path);
+		row.id = rowId;
+		if (rowId === currentRow) row.setAttribute('aria-current', 'location');
 		row.tabIndex = node.target ? 0 : -1;
 		row.setAttribute('aria-label', node.title);
 		row.dataset['match'] = String(ownMatch);
@@ -74,8 +125,44 @@ export function createSharedMap(props: {
 		copy.append(title, description);
 		row.append(createPhosphorIcon(node.icon), copy);
 		item.append(row);
-		if (children.length) {
+		if (node.id && node.children.length) {
+			const toggle = createIconButton(
+				branchOpen ? 'caret-down' : 'caret-right',
+				`${branchOpen ? 'Collapse' : 'Expand'} ${node.title}`,
+				(): void => {
+					if (branchOpen) openBranches.delete(rowId);
+					else openBranches.add(rowId);
+					render();
+					results
+						.querySelector<HTMLElement>(`#${CSS.escape(rowId)}-toggle`)
+						?.focus({ preventScroll: true });
+				},
+			);
+			toggle.id = `${rowId}-toggle`;
+			toggle.classList.add('ex-navigation-map-toggle');
+			toggle.setAttribute('aria-expanded', String(branchOpen));
+			toggle.setAttribute('aria-controls', `${rowId}-children`);
+			toggle.disabled = Boolean(query);
+			item.classList.add('ex-navigation-map-branch');
+			item.prepend(toggle);
+		}
+		if (node.ref) {
+			const full = mapRows.get(node.ref);
+			if (full) {
+				const jump = createIconButton(
+					'arrow-bend-up-right',
+					`Reveal full entry for ${node.title}`,
+					(): void => focusMapRow(reveal(full)),
+				);
+				jump.classList.add('ex-navigation-map-reference');
+				item.classList.add('ex-navigation-map-ref');
+				item.append(jump);
+			}
+		}
+		if (children.length || (node.id && node.children.length)) {
 			const list = document.createElement('ul');
+			list.id = `${rowId}-children`;
+			list.hidden = !branchOpen;
 			list.append(...children);
 			item.append(list);
 		}
@@ -141,6 +228,8 @@ export function createSharedMap(props: {
 	render();
 	const map = new MapIsland();
 	map.setNavigationContent(scope, content, (reference): HTMLElement | undefined => {
+		const generated = [...mapRows.values()].find(({ rowId }) => rowId === reference);
+		if (generated) return reveal(generated);
 		if (!/^ex-shared-map-\d+(?:-\d+)*$/.test(reference)) return undefined;
 		input.value = '';
 		render();
