@@ -1,5 +1,11 @@
 # @sunstack/demistify
 
+## 1.46.0
+
+### Minor Changes
+
+- 413bf8a: Show the page tree in empty Cmd-K search. Separate Pages and Headings from typed Map results, group Map results by kind, and show each destination's path.
+
 ## 1.45.0
 
 ### Minor Changes
