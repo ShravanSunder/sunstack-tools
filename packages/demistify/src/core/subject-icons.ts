@@ -36,6 +36,8 @@ export const subjectIcons = [
 	'truck',
 	'chart-line',
 	'rocket',
+	'flag',
+	'arrow-bend-up-right',
 ] as const;
 
 /** Names models often reach for, mapped to the curated icon they mean. */

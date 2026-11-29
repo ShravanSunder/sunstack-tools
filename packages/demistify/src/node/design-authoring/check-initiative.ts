@@ -3,6 +3,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 
 import type { DeliverableView } from '../../core/deliverables-view.ts';
 import { projectDecisions, initiativeViewSchema } from '../../core/initiative-view.ts';
+import { sharedNavigationSchema, type SharedMapNode } from '../../core/shared-navigation.ts';
 import {
 	checkRecordRelationships,
 	generatedViewNotes,
@@ -27,6 +28,7 @@ import {
 } from './design-navigation.ts';
 import { designTypeSource } from './design-type-source.ts';
 import { projectIgnoreDirectory } from './generated-ignore.ts';
+import { buildGeneratedMap, readMapMilestones } from './generated-map.ts';
 import { initiativeWork, projectProgress } from './initiative-order.ts';
 import { checkAuthoringTypes, readDesignItems } from './read-design.ts';
 import {
@@ -525,11 +527,24 @@ export async function buildInitiative(
 		[projectOutput, view],
 		...plans.flatMap((plan) => [...plan.generated]),
 	]);
-	if (navigationRegistry.size > 0)
+	if (navigationRegistry.size > 0) {
+		const guides = new Map<string, readonly SharedMapNode[]>();
+		const projectNavigations = preparedSets.map((set) => {
+			const file = join(set.directory, 'navigation.generated.json');
+			const navigation = sharedNavigationSchema.parse(generated.get(file));
+			guides.set(set.name, navigation.map);
+			return { file, navigation };
+		});
+		const milestones = await readMapMilestones(root, (file) => check.read(file, root));
+		const map = buildGeneratedMap({ root, registry: navigationRegistry, view, milestones, guides });
+		const rootNavigation = rebaseProjectNavigation(root, navigationRegistry);
 		generated.set(
 			join(root, 'navigation.generated.json'),
-			rebaseProjectNavigation(root, navigationRegistry),
+			sharedNavigationSchema.parse({ ...rootNavigation, map }),
 		);
+		for (const { file, navigation } of projectNavigations)
+			generated.set(file, sharedNavigationSchema.parse({ ...navigation, map }));
+	}
 	if (options.write)
 		await writeDesignBuild(
 			outputDirectories,

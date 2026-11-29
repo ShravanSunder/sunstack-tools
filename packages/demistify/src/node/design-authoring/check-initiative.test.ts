@@ -599,7 +599,25 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 			await readFile(join(messages, 'navigation.generated.json'), 'utf8'),
 		);
 		expect(generatedNavigation).toMatchObject({
-			map: [{ target: { page: 'messages/shared', fragment: 'initiative/D2' } }],
+			map: [
+				{
+					id: 'initiative',
+					children: expect.arrayContaining([
+						expect.objectContaining({
+							id: 'group:guides',
+							children: [
+								expect.objectContaining({
+									children: [
+										expect.objectContaining({
+											target: { page: 'messages/shared', fragment: 'initiative/D2' },
+										}),
+									],
+								}),
+							],
+						}),
+					]),
+				},
+			],
 			walkthroughs: [{ home: 'messages/home', steps: [{ target: { page: 'messages/shared' } }] }],
 			pages: [
 				{ id: 'sessions/home', href: '../2026-11-sessions%23archive/index.html' },
@@ -614,6 +632,47 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 				{ id: 'sessions/home', href: 'projects/2026-11-sessions%23archive/index.html' },
 				{ id: 'messages/home', href: 'projects/2026-11-messages/index.html' },
 				{ id: 'messages/shared', href: 'shared/index.html' },
+			],
+		});
+		await writeFile(
+			join(root, 'milestones.ts'),
+			"export default [{ id: 'M1', title: 'Milestone one', core: ['sessions/DEL-01'] }] as const;",
+		);
+		const sessionHome = join(sessions, 'index.html');
+		await writeFile(
+			sessionHome,
+			(await readFile(sessionHome, 'utf8')).replace(
+				'</ex-document>',
+				'<p id="ms_M1">Milestone one</p></ex-document>',
+			),
+		);
+		await check();
+		expect(
+			JSON.parse(await readFile(join(root, 'navigation.generated.json'), 'utf8')),
+		).toMatchObject({
+			map: [
+				{
+					children: expect.arrayContaining([
+						expect.objectContaining({
+							id: 'group:milestones',
+							children: [
+								expect.objectContaining({
+									id: 'milestone:M1',
+									children: [
+										expect.objectContaining({
+											children: [
+												expect.objectContaining({
+													ref: 'deliverable:sessions/DEL-01',
+													children: [],
+												}),
+											],
+										}),
+									],
+								}),
+							],
+						}),
+					]),
+				},
 			],
 		});
 		const sharedPage = join(shared, 'index.html');

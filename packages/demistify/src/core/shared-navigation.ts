@@ -32,7 +32,27 @@ export const navigationTargetSchema = z.strictObject({
 	fragment: z.string().min(1).optional(),
 });
 
+export const mapKindSchema = z.enum([
+	'initiative',
+	'milestone',
+	'project',
+	'deliverable',
+	'need',
+	'rule',
+	'realization',
+	'check',
+	'decision',
+	'assumption',
+	'issue',
+	'group',
+	'guide',
+]);
+
 export const sharedMapNodeSchema = z.strictObject({
+	id: z.string().min(1).optional(),
+	kind: mapKindSchema.optional(),
+	ref: z.string().min(1).optional(),
+	status: z.enum(['Not started', 'In progress', 'Blocked', 'Done']).optional(),
 	title: z.string().min(1),
 	description: z.string().min(1),
 	icon: navigationIcon,
@@ -106,11 +126,27 @@ export const sharedNavigationSchema = z
 			if (!pageIds.has(target.page))
 				context.addIssue({ code: 'custom', message: `Unknown page id: ${target.page}` });
 		};
+		const mapIds = new Map<string, SharedMapNode>();
+		const references: SharedMapNode[] = [];
 		const checkNode = (node: z.infer<typeof sharedMapNodeSchema>): void => {
 			if (node.target) checkTarget(node.target);
+			if (node.id) {
+				if (mapIds.has(node.id))
+					context.addIssue({ code: 'custom', message: `Duplicate Map node id: ${node.id}` });
+				mapIds.set(node.id, node);
+			}
+			if (node.ref) references.push(node);
 			for (const child of node.children) checkNode(child);
 		};
 		for (const node of navigation.map) checkNode(node);
+		for (const node of references) {
+			const target = node.ref && mapIds.get(node.ref);
+			if (!target || target.ref || node.children.length)
+				context.addIssue({
+					code: 'custom',
+					message: `Invalid Map reference: ${node.id} to ${node.ref}`,
+				});
+		}
 		const routeIds = new Set<string>();
 		for (const route of navigation.walkthroughs) {
 			if (routeIds.has(route.id))
