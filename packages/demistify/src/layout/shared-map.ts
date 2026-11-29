@@ -56,7 +56,10 @@ export function createSharedMap(props: {
 			}
 			if (node.id && node.target && !node.ref) {
 				const url = new URL(navigationTargetHref(navigation, node.target, sourceUrl));
-				const matchesPage = url.origin === here.origin && url.pathname === here.pathname;
+				const matchesPage =
+					url.origin === here.origin &&
+					url.pathname.replace(/\/index\.html$/, '/') ===
+						here.pathname.replace(/\/index\.html$/, '/');
 				const rank = matchesPage ? (url.hash === here.hash ? 3 : url.hash ? 1 : 2) : 0;
 				if (rank > currentRank) {
 					currentRank = rank;
@@ -228,12 +231,17 @@ export function createSharedMap(props: {
 			event.key === 'ArrowRight' ||
 			(event.key === 'Enter' && !(event.target instanceof HTMLAnchorElement))
 		) {
+			const row = rows[current];
+			if (!row) return;
 			event.preventDefault();
-			focusMapRow(
-				rows[current]?.parentElement?.querySelector<HTMLElement>(
-					':scope > ul .ex-navigation-map-row',
-				) ?? undefined,
-			);
+			let children = row.parentElement?.querySelector<HTMLUListElement>(':scope > ul');
+			if (children?.hidden) {
+				openBranches.add(row.id);
+				render();
+				children =
+					results.querySelector<HTMLUListElement>(`#${CSS.escape(row.id)}-children`) ?? undefined;
+			}
+			focusMapRow(children?.querySelector<HTMLElement>('.ex-navigation-map-row') ?? undefined);
 		}
 	});
 	render();
