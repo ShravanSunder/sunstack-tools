@@ -203,7 +203,12 @@ pub(super) async fn build_run_evidence(
         }
     };
     if let Some(capture) = scope.revision_dependencies.take() {
-        let paths = targets.values().flatten().cloned().collect::<BTreeSet<_>>();
+        // Full runs use current targets. An empty extension still verifies the first capture.
+        let paths = if full {
+            BTreeSet::new()
+        } else {
+            targets.values().flatten().cloned().collect()
+        };
         let limits = capture.limits().clone();
         match capture
             .extend_with_dependencies(paths, cancellation.clone())

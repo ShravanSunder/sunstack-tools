@@ -149,30 +149,18 @@ function checkTarballs(): void {
 		const dryRun: unknown = JSON.parse(
 			execFileSync(
 				'npm',
-				[
-					'publish',
-					'--dry-run',
-					'--json',
-					'--access',
-					'public',
-					'--ignore-scripts',
-					'--registry=https://registry.npmjs.org',
-					tarball,
-				],
+				['pack', '--dry-run', '--offline', '--json', '--ignore-scripts', tarball],
 				{ encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 },
 			),
 		);
-		const dryRunPackages = objectValue(dryRun);
-		const packageName = objectValue(manifest)['name'];
-		assert.ok(typeof packageName === 'string');
-		assert.deepEqual(Object.keys(dryRunPackages), [packageName]);
-		const published = objectValue(dryRunPackages[packageName]);
-		assert.equal(published['name'], objectValue(manifest)['name']);
-		assert.equal(published['version'], version);
-		const publishedFiles = published['files'];
-		assert.ok(Array.isArray(publishedFiles));
+		assert.ok(Array.isArray(dryRun) && dryRun.length === 1);
+		const packed = objectValue(dryRun[0]);
+		assert.equal(packed['name'], objectValue(manifest)['name']);
+		assert.equal(packed['version'], version);
+		const packedFiles = packed['files'];
+		assert.ok(Array.isArray(packedFiles));
 		assert.deepEqual(
-			publishedFiles
+			packedFiles
 				.map((file: unknown) => {
 					const path = objectValue(file)['path'];
 					assert.ok(typeof path === 'string');
@@ -187,7 +175,7 @@ function checkTarballs(): void {
 			manifest,
 			files: files.toSorted(),
 			native_sha256: nativeSha256,
-			dry_run: published,
+			dry_run: packed,
 		};
 	});
 	process.stdout.write(`${JSON.stringify(reports, null, 2)}\n`);

@@ -31,6 +31,19 @@ impl Preparation {
         if let Some(capture) = self.snapshot.repository_views.get(&key) {
             return capture.clone();
         }
+        // A complete full capture already contains every changed file version.
+        if view == RepositoryView::ChangedOnly
+            && let Some(Ok(capture)) = self
+                .snapshot
+                .repository_views
+                .get(&(repository.clone(), RepositoryView::ChangeSelection))
+            && matches!(
+                capture.coverage,
+                DiscoveryCoverage::CompleteWithinDeclaredScope { .. }
+            )
+        {
+            return Ok(capture.clone());
+        }
         let binding = self
             .input
             .repositories

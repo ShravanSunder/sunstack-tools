@@ -150,6 +150,30 @@ async fn change_scope_limits_name_the_setting_value_and_stopped_path() {
 }
 
 #[tokio::test]
+async fn since_config_widening_reads_linked_targets_from_current_files_only() {
+    let root = limit_fixture(
+        json!({"targets":{"from":"target","regex":"`([^`]+)`","resolve":"path","opening_chars":10}}),
+        mechanical_graph(json!({"tool":"file_exists","field":"targets"})),
+    );
+    std::fs::write(root.path().join("docs/one.md"), "Open `../guide.md`.\n").unwrap();
+    let guide = root.path().join("guide.md");
+    std::fs::write(&guide, "a".repeat(4096)).unwrap();
+    super::case_runs::commit_tree(root.path());
+    std::fs::write(&guide, "Current guide.\n").unwrap();
+    let config_path = root.path().join("skill-rules.config.json");
+    let mut config = read(&config_path);
+    config["limits"] = json!({"max_file_bytes": 2048});
+    save(&config_path, &config);
+
+    let report = invoke(root.path(), &["--since", "HEAD", "--format", "json"], 0).await;
+
+    assert_eq!(report["scope"]["widened"]["kind"], "config_changed");
+    assert_eq!(report["status"]["kind"], "clean");
+    assert_eq!(report["incomplete"], json!([]));
+    assert_eq!(report["usage"]["checked_files_acquired"], 2);
+}
+
+#[tokio::test]
 async fn since_prepares_one_checked_file_beside_more_context_than_the_acquisition_cap() {
     // Arrange: unchanged repository context is outside the one configured checked document.
     let root = limit_fixture(

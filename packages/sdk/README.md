@@ -489,7 +489,7 @@ available. This workflow accepts no npm token. After bootstrap, configure
 [publishing trust](https://docs.npmjs.com/trusted-publishers) and run the first
 OIDC release within npm's two-day configuration validation window.
 
-PR CI runs `npm publish --dry-run` on all four candidate tarballs, verifies the
+PR CI runs `npm pack --dry-run --offline` on all four candidate tarballs, verifies the
 exact file lists, native library headers, platform metadata and same-version
 optional dependencies, and saves `package-checks.json` in the `sdk-candidate`
 artifact. A failed addon build or candidate install blocks publication. npm

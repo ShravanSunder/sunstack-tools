@@ -67,6 +67,67 @@ async fn changed_units_spend_file_budget_on_diffs_and_refuse_a_cutoff() {
 }
 
 #[tokio::test]
+async fn direct_diff_reuses_complete_change_capture_from_related_units() {
+    let fixture = GitFixture::new();
+    fixture.write("seed.ts", "function seed() { return 0; }");
+    fixture.stage("seed.ts");
+    let base = fixture.commit(1000);
+    fixture.write("seed.ts", "function seed() { return 1; }");
+    fixture.stage("seed.ts");
+    let head = fixture.commit(2000);
+    let mut input = plan(
+        vec![fixture.binding(ChangeScope::RevisionDiff {
+            base_revision: base.to_string(),
+            head: RevisionHead::Commit {
+                revision: head.to_string(),
+            },
+        })],
+        related(RelationDirection::Callees),
+        EvidenceRequirement::Required,
+    );
+    let EvidenceSelection::RelatedUnits {
+        minimum_related_units,
+        ..
+    } = &mut input.declarations[0].select
+    else {
+        unreachable!()
+    };
+    *minimum_related_units = 0;
+    // Two immutable blob versions and one worktree context read exhaust this budget.
+    input.limits.max_files = 3.try_into().unwrap();
+    input.declarations.push(EvidenceDeclaration {
+        id: DeclarationId::new("direct_diff").unwrap(),
+        input: SourceName::new("changes").unwrap(),
+        requirement: EvidenceRequirement::Required,
+        select: EvidenceSelection::ChangedUnits {
+            languages: vec![SourceLanguage::Typescript],
+            unit_kinds: vec![UnitKindFilter::Function],
+            source_sides: SourceSides::AfterOnly,
+        },
+        max_items: None,
+        max_bytes: None,
+    });
+
+    let result = prepare_evidence(
+        input,
+        AdapterRegistry::builtins().unwrap(),
+        CancellationToken::new(),
+    )
+    .await;
+
+    assert!(
+        matches!(&result, EvidencePlanOutcome::Prepared { selections, change_selections, measurements, .. }
+            if measurements.files_read == 3
+                && matches!(&selections[0].readiness, SelectionReadiness::Ready { .. })
+                && matches!(&selections[1].readiness, SelectionReadiness::Ready {
+                    content: SelectionContent::ChangedUnits { units }, ..
+                } if units.len() == 1 && units[0].unit.key.path == std::path::Path::new("seed.ts"))
+                && matches!(&change_selections[0].coverage, DiscoveryCoverage::CompleteWithinDeclaredScope { .. })),
+        "the complete diff must survive and supply the direct selector: {result:?}"
+    );
+}
+
+#[tokio::test]
 async fn public_required_groups_refuse_real_acquisition_and_graph_cutoffs() {
     let fixture = GitFixture::new();
     fixture.write("seed.ts", "function seed() { return 0; }");
