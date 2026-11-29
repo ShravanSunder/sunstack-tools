@@ -73,6 +73,24 @@ it('keeps page and walkthrough browsing separate, with stable source order', ():
 	).toEqual(['architecture.html#review', 'screens.html#checkout']);
 });
 
+it('matches generated Map context without a displayed description', (): void => {
+	const records = documentSearchIndexSchema.parse([
+		{
+			kind: 'map',
+			title: 'R4 · One identity',
+			pageTitle: 'Sessions',
+			ancestors: ['Rules'],
+			href: 'specification.html#R4',
+			searchContext: 'A bound record keeps its address after the end.',
+		},
+	]);
+
+	const matches = searchDocumentDestinations(records, 'bound record', 'all');
+
+	expect(matches.map(({ href }) => href)).toEqual(['specification.html#R4']);
+	expect(matches[0]?.description).toBeUndefined();
+});
+
 it('rejects malformed or executable destination data instead of enabling a search result', (): void => {
 	expect(
 		documentSearchIndexSchema.safeParse([{ ...entries[0], href: 'javascript:alert(1)' }]).success,

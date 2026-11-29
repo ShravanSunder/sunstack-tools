@@ -28,6 +28,7 @@ const authoredMapNode = sharedMapNodeSchema
 	.pick({ title: true, description: true, icon: true })
 	.extend({
 		title: nonEmptyText.optional(),
+		description: nonEmptyText,
 		target: authoredNavigationTarget.optional(),
 		get children(): z.ZodDefault<z.ZodArray<typeof authoredMapNode>> {
 			return z.array(authoredMapNode).default([]);

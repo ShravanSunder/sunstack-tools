@@ -41,7 +41,10 @@ export function createSharedMap(props: {
 		readonly path: readonly number[];
 	}): HTMLLIElement | undefined => {
 		const { node, query, parentMatches, path } = nodeProps;
-		const ownMatch = `${node.title} ${node.description}`.toLocaleLowerCase().includes(query);
+		const ownMatch = [node.title, node.description, node.searchContext, node.id]
+			.join(' ')
+			.toLocaleLowerCase()
+			.includes(query);
 		const matches = parentMatches || !query || ownMatch;
 		const children = node.children.flatMap((child, index): HTMLLIElement[] => {
 			const item = renderNode({
@@ -66,12 +69,22 @@ export function createSharedMap(props: {
 		const title = document.createElement('span');
 		title.className = 'ex-navigation-map-title';
 		title.textContent = node.title;
-		const description = document.createElement('span');
-		description.className = 'ex-navigation-map-description';
-		description.id = `${row.id}-description`;
-		description.textContent = node.description;
-		row.setAttribute('aria-describedby', description.id);
-		copy.append(title, description);
+		if (node.count !== undefined) {
+			const count = document.createElement('span');
+			count.className = 'ex-navigation-map-count';
+			count.textContent = ` (${node.count})`;
+			title.append(count);
+			row.setAttribute('aria-label', title.textContent ?? node.title);
+		}
+		copy.append(title);
+		if (node.description) {
+			const description = document.createElement('span');
+			description.className = 'ex-navigation-map-description';
+			description.id = `${row.id}-description`;
+			description.textContent = node.description;
+			row.setAttribute('aria-describedby', description.id);
+			copy.append(description);
+		}
 		row.append(createPhosphorIcon(node.icon), copy);
 		item.append(row);
 		if (children.length) {

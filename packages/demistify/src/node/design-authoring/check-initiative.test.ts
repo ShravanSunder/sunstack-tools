@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import { deliverablesViewSchema } from '../../core/deliverables-view.ts';
 import { designRecordViewSchema } from '../../core/design-record-view.ts';
+import { sharedNavigationSchema } from '../../core/shared-navigation.ts';
 
 const run = promisify(execFile);
 const cli = fileURLToPath(new URL('../../../bin/demistify.ts', import.meta.url));
@@ -549,6 +550,8 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 				.replace(
 					'"mapGroups":[]',
 					`"mapGroups":[{ title: 'Owner call', description: 'Open the shared question.',
+						icon: 'file', target: { record: 'initiative/D2' } },
+						{ title: 'Owner call', description: 'Read the question in context.',
 						icon: 'file', target: { record: 'initiative/D2' } }],
 					walkthroughs: [{ id: 'owner-call', title: 'Owner call', description: 'Open the shared question.',
 						steps: [{ target: { record: 'initiative/D2' }, narration: 'Open the shared question.' }] }]`,
@@ -595,11 +598,25 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 			/unknown design record initiative\/DX/,
 		);
 		await writeFile(messagesDesign, typedDesign);
-		const generatedNavigation: unknown = JSON.parse(
-			await readFile(join(messages, 'navigation.generated.json'), 'utf8'),
+		const generatedNavigation = sharedNavigationSchema.parse(
+			JSON.parse(await readFile(join(messages, 'navigation.generated.json'), 'utf8')),
 		);
+		const guides = generatedNavigation.map[0]?.children.find(({ id }) => id === 'group:guides');
+		const authoredGuides = guides?.children[0]?.children ?? [];
+		expect(authoredGuides[0]?.target).toEqual({
+			page: 'messages/shared',
+			fragment: 'initiative/D2',
+		});
+		expect(authoredGuides).toHaveLength(2);
+		expect(new Set(authoredGuides.map(({ id }) => id)).size).toBe(2);
+		expect(authoredGuides[0]?.description).toBe('Open the shared question.');
+		const projects = generatedNavigation.map[0]?.children.find(({ id }) => id === 'group:projects');
+		expect(projects?.count).toBe(2);
+		expect(projects?.children.map(({ description }) => description)).toEqual([
+			undefined,
+			undefined,
+		]);
 		expect(generatedNavigation).toMatchObject({
-			map: [{ target: { page: 'messages/shared', fragment: 'initiative/D2' } }],
 			walkthroughs: [{ home: 'messages/home', steps: [{ target: { page: 'messages/shared' } }] }],
 			pages: [
 				{ id: 'sessions/home', href: '../2026-11-sessions%23archive/index.html' },
@@ -615,6 +632,28 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 				{ id: 'messages/home', href: 'projects/2026-11-messages/index.html' },
 				{ id: 'messages/shared', href: 'shared/index.html' },
 			],
+		});
+		await writeFile(
+			join(root, 'milestones.ts'),
+			"export default [{ id: 'M1', title: 'Milestone one', prerequisites: [], core: ['sessions/DEL-01'] }, { id: 'M0', title: 'Another milestone', prerequisites: ['M1'], core: ['messages/DEL-01'] }] as const;",
+		);
+		const sessionHome = join(sessions, 'index.html');
+		await writeFile(
+			sessionHome,
+			(await readFile(sessionHome, 'utf8')).replace(
+				'</ex-document>',
+				'<p id="ms_M1">Milestone one</p></ex-document>',
+			),
+		);
+		await check();
+		const withMilestones = sharedNavigationSchema.parse(
+			JSON.parse(await readFile(join(root, 'navigation.generated.json'), 'utf8')),
+		);
+		const milestones = withMilestones.map[0]?.children.find(({ id }) => id === 'group:milestones');
+		expect(milestones?.children.map(({ id }) => id)).toEqual(['milestone:M1', 'milestone:M0']);
+		expect(milestones?.children[0]?.children[0]?.children[0]).toMatchObject({
+			ref: 'deliverable:sessions/DEL-01',
+			children: [],
 		});
 		const sharedPage = join(shared, 'index.html');
 		const sharedMarkup = await readFile(sharedPage, 'utf8');

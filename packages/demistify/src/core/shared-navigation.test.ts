@@ -106,7 +106,7 @@ test('shared navigation rejects dangling targets in both Map and Walkthroughs', 
 	expect(sharedNavigationSchema.safeParse({ ...collection, walkthroughs }).success).toBe(false);
 });
 
-test('Map nodes require title and description and reject the replaced label-only shape', (): void => {
+test('Map nodes accept a title without prose and reject the replaced label-only shape', (): void => {
 	expect(
 		sharedNavigationSchema.safeParse({ ...collection, map: [{ label: 'Old label', icon: 'user' }] })
 			.success,
@@ -114,9 +114,9 @@ test('Map nodes require title and description and reject the replaced label-only
 	expect(
 		sharedNavigationSchema.safeParse({
 			...collection,
-			map: [{ title: 'Missing context', icon: 'user' }],
+			map: [{ title: 'Rule name', icon: 'user' }],
 		}).success,
-	).toBe(false);
+	).toBe(true);
 });
 
 test('shared identities, icons and link protocols cannot silently become ambiguous', (): void => {
