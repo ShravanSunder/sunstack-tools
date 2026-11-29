@@ -89,6 +89,7 @@ it('matches generated Map context without a displayed description', (): void => 
 
 	expect(matches.map(({ href }) => href)).toEqual(['specification.html#R4']);
 	expect(matches[0]?.description).toBeUndefined();
+	expect(searchDocumentDestinations(records, 'sessions rules', 'all')).toEqual([]);
 });
 
 it('rejects malformed or executable destination data instead of enabling a search result', (): void => {

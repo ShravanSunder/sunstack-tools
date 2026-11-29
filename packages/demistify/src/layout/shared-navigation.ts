@@ -14,37 +14,57 @@ export interface LoadedNavigation {
 	readonly sourceUrl: string;
 }
 
-/** Search preserves the relationship path; selecting a group reveals its expanded Map row. */
+interface MapSearchAncestry {
+	readonly labels: readonly string[];
+	readonly project?: string | undefined;
+	readonly deliverable?: string | undefined;
+}
+
+/** Index full destinations and keep generated result paths to the owning project and deliverable. */
 export function sharedMapDestinations(source: LoadedNavigation): readonly SearchDestination[] {
 	const entries: SearchDestination[] = [];
-	const visit = (
+	const indexedRecords = new Set<string>();
+	function visit(
 		nodes: readonly SharedMapNode[],
 		path: readonly number[],
-		ancestors: readonly string[],
-		ownerTitle: string,
-	): void => {
+		ancestry: MapSearchAncestry,
+	): void {
 		for (const [index, node] of nodes.entries()) {
+			if (node.ref) continue;
 			const position = [...path, index];
-			const nodeOwner = node.kind === 'project' ? node.title : ownerTitle;
-			const record = node.id?.startsWith('record:') ? node.id.split('/').at(-1) : undefined;
+			const recordId = node.id?.startsWith('record:') ? node.id.split(':').at(-1) : undefined;
+			if (recordId) {
+				if (indexedRecords.has(recordId)) continue;
+				indexedRecords.add(recordId);
+			}
+			const localRecordId = recordId?.split('/').at(-1);
+			const milestoneId =
+				node.kind === 'milestone' ? node.id?.replace(/^milestone:/, '') : undefined;
 			entries.push({
 				kind: 'map',
 				mapKind: node.kind,
-				title: record ? `${record} · ${node.title}` : node.title,
+				title: localRecordId ? `${localRecordId} · ${node.title}` : node.title,
 				description: node.description,
-				searchContext: node.searchContext,
+				searchContext: [milestoneId, node.searchContext].filter(Boolean).join(' ') || undefined,
 				icon: node.icon,
-				pageTitle: nodeOwner,
-				ancestors,
+				pageTitle: ancestry.project ?? 'Map',
+				ancestors: node.kind
+					? [ancestry.project, ancestry.deliverable].filter((label) => label !== undefined)
+					: ancestry.labels,
 				href:
 					node.target && !node.children.length
 						? navigationTargetHref(source.navigation, node.target, source.sourceUrl)
 						: `#${encodeURIComponent(sharedMapReference(position, node.id))}`,
 			});
-			visit(node.children, position, [...ancestors, node.title], nodeOwner);
+			visit(node.children, position, {
+				labels: [...ancestry.labels, node.title],
+				project: node.kind === 'project' ? node.title : ancestry.project,
+				deliverable:
+					node.kind === 'deliverable' ? node.id?.split('/').at(-1) : ancestry.deliverable,
+			});
 		}
-	};
-	visit(source.navigation.map, [], [], 'Map');
+	}
+	visit(source.navigation.map, [], { labels: [] });
 	return entries;
 }
 
