@@ -78,6 +78,18 @@ test('shared targets resolve beside the JSON and encode literal fragment charact
 	expect(href).toBe('https://example.test/design/pages/work.html#saved%2520state');
 });
 
+test('page kinds are metadata when a registry has no parents', (): void => {
+	expect(
+		sharedNavigationSchema.safeParse({
+			version: 1,
+			pages: [
+				{ id: 'home', title: 'Home', href: 'index.html', icon: 'file', kind: 'home' },
+				{ id: 'rules', title: 'Rules', href: 'rules.html', icon: 'file', kind: 'specification' },
+			],
+		}).success,
+	).toBe(true);
+});
+
 test('shared navigation rejects dangling targets in both Map and Walkthroughs', (): void => {
 	const map = [
 		{
