@@ -1,5 +1,11 @@
 # @sunstack/demistify
 
+## 1.42.0
+
+### Minor Changes
+
+- 214be9d: Generate hierarchical page registries for initiatives and standalone design projects. Initiative navigation files share one ordered registry with links resolved from each file, and hierarchical registries reject invalid parents, cycles, roots and duplicate IDs.
+
 ## 1.41.4
 
 ### Patch Changes
