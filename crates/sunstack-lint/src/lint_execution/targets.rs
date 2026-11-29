@@ -42,11 +42,39 @@ pub fn relative_path(base: &Path, path: &Path) -> PathBuf {
     relative
 }
 
-fn matches(patterns: &[GlobPattern], file: &Path) -> bool {
-    patterns.iter().any(|pattern| {
-        globset::Glob::new(pattern.as_str()).is_ok_and(|glob| glob.compile_matcher().is_match(file))
-    })
+pub(super) struct CheckedPathGlobs {
+    files: Vec<globset::GlobMatcher>,
+    ignored: Vec<globset::GlobMatcher>,
 }
+
+impl CheckedPathGlobs {
+    pub(super) fn new(check: &CheckedFiles) -> Self {
+        fn compile(patterns: &[GlobPattern]) -> Vec<globset::GlobMatcher> {
+            patterns
+                .iter()
+                .filter_map(|pattern| globset::Glob::new(pattern.as_str()).ok())
+                .map(|glob| glob.compile_matcher())
+                .collect()
+        }
+        Self {
+            files: compile(&check.files),
+            ignored: compile(&check.ignore),
+        }
+    }
+
+    fn includes(&self, path: &Path) -> bool {
+        self.files.iter().any(|pattern| pattern.is_match(path))
+    }
+
+    fn excludes(&self, path: &Path) -> bool {
+        self.ignored.iter().any(|pattern| pattern.is_match(path))
+    }
+
+    pub(super) fn checks(&self, path: &Path) -> bool {
+        self.includes(path) && !self.excludes(path)
+    }
+}
+
 /// Select checked files: under an explicit root, or the config directory's Git workdir.
 pub(crate) fn select_targets(
     check: &CheckedFiles,
@@ -124,6 +152,7 @@ pub(crate) fn select_targets_in_root(
         })
         .collect::<Result<Vec<_>, _>>()?;
     let named = |file: &Path| paths.is_empty() || paths.iter().any(|path| file.starts_with(path));
+    let check = CheckedPathGlobs::new(check);
     let mut files = BTreeSet::new();
     let mut ignored = BTreeSet::new();
     for entry in ignore::WalkBuilder::new(root)
@@ -146,8 +175,8 @@ pub(crate) fn select_targets_in_root(
             continue;
         }
         let file = relative_path(root, entry.path());
-        if matches(&check.files, &file) {
-            if matches(&check.ignore, &file) {
+        if check.includes(&file) {
+            if check.excludes(&file) {
                 ignored.insert(file);
             } else {
                 files.insert(file);
@@ -177,7 +206,7 @@ pub(crate) fn select_targets_in_root(
                     let file = file.to_path_buf();
                     if root.join(&file).is_file()
                         && named(&root.join(&file))
-                        && matches(&check.files, &file)
+                        && check.includes(&file)
                     {
                         ignored.insert(file);
                     }

@@ -225,6 +225,9 @@ pub enum EvidenceSelection {
         source_sides: crate::SourceSides,
         directions: Vec<crate::RelationDirection>,
         requested_hops: NonZeroUsize,
+        // Decode the shared wire form so admission can diagnose the unsupported grouping.
+        #[cfg_attr(feature = "typescript", specta(type = crate::DeclarationChunkSettings))]
+        #[schemars(with = "crate::DeclarationChunkSettings")]
         chunk_settings: crate::ChunkSettings,
         minimum_related_units: usize,
     },

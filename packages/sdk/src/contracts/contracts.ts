@@ -486,6 +486,17 @@ export type DecisionRunOutcome =
 
 export type DecisionStepWire = MechanicalStepWire | AskBinaryWire | AskChoiceWire | CombineStepWire;
 
+/**  The grouping admitted by a related-unit evidence declaration. */
+export type DeclarationChunkGrouping = 'single_group';
+
+/**  Authored settings for a related-unit declaration. Native queries also support per-seed groups. */
+export type DeclarationChunkSettings = {
+	grouping: DeclarationChunkGrouping;
+	seed_content: UnitContent;
+	related_content: UnitContent;
+	max_chunk_bytes: bigint;
+};
+
 export type DeclarationId = string;
 
 /**  Where an executable definition value came from. */
@@ -1056,7 +1067,7 @@ export type EvidenceSelection =
 			source_sides: SourceSides;
 			directions: RelationDirection[];
 			requested_hops: bigint;
-			chunk_settings: ChunkSettings;
+			chunk_settings: DeclarationChunkSettings;
 			minimum_related_units: bigint;
 	  } & {
 			assistant_messages?: never;

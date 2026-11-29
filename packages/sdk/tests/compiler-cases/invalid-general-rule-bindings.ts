@@ -1,7 +1,19 @@
-import type { BoundRuleInvocation } from '../../src/rules.ts';
+import type { BoundRuleInvocation, EvidencePlanInput } from '../../src/rules.ts';
 import { AdapterRegistry, conversation, document } from '../../src/rules.ts';
 
 type SourceContract = { readonly changed: { readonly kind: 'document' } };
+type RelatedDeclaration = Extract<
+	EvidencePlanInput['declarations'][number]['select'],
+	{ kind: 'related_units' }
+>;
+export const invalidGrouping: RelatedDeclaration['chunk_settings'] = {
+	// expect TS2322
+	grouping: 'per_seed',
+	seed_content: { kind: 'whole_unit' },
+	related_content: { kind: 'whole_unit' },
+	max_chunk_bytes: 1000n,
+};
+
 export const unknownName: BoundRuleInvocation<SourceContract> = {
 	inputs: {
 		// expect TS2353

@@ -155,8 +155,8 @@ jobs:
           mkdir -p candidate
           node packages/sdk/scripts/pack-candidate.ts --out "$PWD/candidate" "${args[@]}" > candidate/manifest.json
           cat candidate/manifest.json
-      - name: Dry-run all four public packages and validate their contents
-        id: publish-dry-run
+      - name: Validate the four candidate tarballs offline
+        id: package-checks
         background: true
         run: node packages/sdk/scripts/check-packages.ts --tarballs "$PWD/candidate" > candidate/package-checks.json
       - name: Wait for package checks

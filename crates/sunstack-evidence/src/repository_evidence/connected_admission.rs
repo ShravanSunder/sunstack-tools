@@ -119,16 +119,21 @@ pub(crate) fn admit_connected_selection(selection: &EvidenceSelection) -> Eviden
         } if !nonempty_unique(languages) || !nonempty_unique(unit_kinds) => {
             return Err(EvidenceCode::InvalidSelector.into());
         }
+        EvidenceSelection::RelatedUnits { chunk_settings, .. }
+            if chunk_settings.grouping != ChunkGrouping::SingleGroup =>
+        {
+            let mut error = EvidenceError::from(EvidenceCode::InvalidContextGroup);
+            error.field_path = vec!["chunk_settings".into(), "grouping".into()];
+            return Err(error);
+        }
         EvidenceSelection::RelatedUnits {
             languages,
             unit_kinds,
             directions,
-            chunk_settings,
             ..
         } if !nonempty_unique(languages)
             || !nonempty_unique(unit_kinds)
             || !nonempty_unique(directions)
-            || chunk_settings.grouping != ChunkGrouping::SingleGroup
             || unit_kinds.iter().any(|kind| {
                 matches!(kind, UnitKindFilter::Paragraph | UnitKindFilter::Section)
             }) =>

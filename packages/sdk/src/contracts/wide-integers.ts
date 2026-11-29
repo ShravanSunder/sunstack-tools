@@ -1411,6 +1411,26 @@ export const wideIntegerDefinitions = {
 			],
 		},
 	},
+	DeclarationChunkSettings: {
+		generics: [],
+		shape: {
+			object: {
+				grouping: {
+					arguments: {},
+					ref: 'DeclarationChunkGrouping',
+				},
+				max_chunk_bytes: 'bigint',
+				related_content: {
+					arguments: {},
+					ref: 'UnitContent',
+				},
+				seed_content: {
+					arguments: {},
+					ref: 'UnitContent',
+				},
+			},
+		},
+	},
 	DefinitionOrigin: {
 		generics: [],
 		shape: {
@@ -2435,7 +2455,7 @@ export const wideIntegerDefinitions = {
 					object: {
 						chunk_settings: {
 							arguments: {},
-							ref: 'ChunkSettings',
+							ref: 'DeclarationChunkSettings',
 						},
 						directions: {
 							list: {

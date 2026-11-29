@@ -37,6 +37,10 @@ impl FrozenCheckedSource {
             acquired: BTreeSet::new(),
         }
     }
+
+    pub fn extend_frozen(&mut self, frozen: BTreeMap<PathBuf, String>) {
+        self.frozen.extend(frozen);
+    }
 }
 fn normalized_relative(path: &Path) -> Option<PathBuf> {
     let mut result = PathBuf::new();

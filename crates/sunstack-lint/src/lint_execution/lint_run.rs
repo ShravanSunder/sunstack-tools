@@ -293,9 +293,7 @@ async fn execute_definitions(
             ControlFlow::Break(report) => return Ok(report),
         };
     let (state, mut scope) =
-        match super::run_scope::select_run_scope(state, cwd, &bundle, &checked.inputs, model_work)
-            .await
-        {
+        match super::run_scope::select_run_scope(state, cwd, &bundle, &checked, model_work).await {
             ControlFlow::Continue(scoped) => scoped,
             ControlFlow::Break(end) => return end,
         };

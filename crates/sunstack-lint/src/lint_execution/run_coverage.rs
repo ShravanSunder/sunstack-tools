@@ -31,9 +31,9 @@ pub(super) fn pick_run_pieces(
     crate::lint_reporting::outcome::project_evidence_failures(&catalog, &mut report);
     let (picked, _) = pick_pieces(
         &catalog.pieces,
-        &scope.1,
-        scope.3,
-        &scope.0.root,
+        &scope.changes,
+        scope.full,
+        &scope.selection.root,
         &folder_plan.dependencies,
     );
     let picked = picked

@@ -142,10 +142,12 @@ impl Diagnostic {
                 "Provide a supported syntax relationship and complete source bindings.",
                 RetryAdvice::RepairRequest,
             ),
-            DiscoveryLimit
-            | RequiredGroupIncomplete
-            | MissingRelatedContext
-            | InvalidContextGroup => (
+            InvalidContextGroup => (
+                DiagnosticOrigin::Selection,
+                "Supply supported languages, unit kinds, directions and chunk settings. Related-unit declarations require single_group.",
+                RetryAdvice::RepairConfiguration,
+            ),
+            DiscoveryLimit | RequiredGroupIncomplete | MissingRelatedContext => (
                 DiagnosticOrigin::Selection,
                 "Supply all required context within explicit discovery and chunk bounds.",
                 RetryAdvice::RepairConfiguration,

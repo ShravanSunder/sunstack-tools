@@ -475,33 +475,31 @@ async fn no_key_sends_no_request_provider_failure_is_incomplete_and_real_signals
 }
 
 #[tokio::test]
-async fn since_skips_equal_binary_and_checks_exact_changed_markdown() {
+async fn since_checks_changed_markdown_beside_oversized_unrelated_assets() {
     let root = tempfile::tempdir().unwrap();
-    fixture::write(root.path());
-    std::fs::write(root.path().join("asset.png"), b"\x89PNG\r\n\x1a\n").unwrap();
+    let mut config = fixture::write(root.path());
+    config["limits"] = json!({"max_file_bytes": 65_536});
+    fixture::config_file(root.path(), &config);
+    let asset = vec![0x89; 96 * 1024];
+    let tracked_asset = root.path().join("tracked.png");
+    std::fs::write(&tracked_asset, &asset).unwrap();
     fixture::commit(root.path(), "baseline with binary");
+    std::fs::write(root.path().join("untracked.png"), &asset).unwrap();
     std::fs::write(
         root.path().join("docs/one.md"),
         "---\ndescription: Different wrong opening\n---\n\n# One\n",
     )
     .unwrap();
-    let output = report(root.path(), &["--since", "HEAD"], 1).await;
-    assert_eq!(output["counts"]["error"], 1);
-    assert_eq!(output["findings"].as_array().unwrap().len(), 1);
-    assert_eq!(output["findings"][0]["rule"], "description");
-    assert_eq!(output["findings"][0]["file"], "docs/one.md");
-    // The repository-wide scope must still refuse changed invalid content,
-    // even though this asset is outside the checked Markdown globs.
-    std::fs::write(root.path().join("asset.png"), b"now changed text").unwrap();
-    let refused = report(root.path(), &["--since", "HEAD"], 2).await;
-    assert!(
-        refused["diagnostics"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|diagnostic| diagnostic["message"]
-                .as_str()
-                .unwrap()
-                .contains("UnsupportedEncoding"))
-    );
+
+    for tracked_file_changed in [false, true] {
+        if tracked_file_changed {
+            std::fs::write(&tracked_asset, vec![0x90; asset.len()]).unwrap();
+        }
+        let output = report(root.path(), &["--since", "HEAD"], 1).await;
+        assert_eq!(output["counts"]["error"], 1);
+        assert_eq!(output["findings"].as_array().unwrap().len(), 1);
+        assert_eq!(output["findings"][0]["rule"], "description");
+        assert_eq!(output["findings"][0]["file"], "docs/one.md");
+        assert_eq!(output["incomplete"], json!([]));
+    }
 }

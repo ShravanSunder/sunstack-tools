@@ -7,6 +7,35 @@ use support::*;
 use tokio_util::sync::CancellationToken;
 
 #[tokio::test]
+async fn declared_related_units_name_the_unsupported_grouping_field() {
+    let fixture = GitFixture::new();
+    let mut select = related(RelationDirection::Callers);
+    if let EvidenceSelection::RelatedUnits { chunk_settings, .. } = &mut select {
+        chunk_settings.grouping = ChunkGrouping::PerSeed;
+    }
+    let input = plan(
+        vec![fixture.binding(ChangeScope::Uncommitted {
+            layers: vec![DirtyLayer::Untracked],
+        })],
+        select,
+        EvidenceRequirement::Required,
+    );
+    let outcome = prepare_evidence(
+        input,
+        AdapterRegistry::builtins().unwrap(),
+        CancellationToken::new(),
+    )
+    .await;
+    assert!(
+        matches!(outcome, EvidencePlanOutcome::Refused { diagnostics }
+        if diagnostics.items[0].code == EvidenceCode::InvalidContextGroup
+            && diagnostics.items[0].location == (DiagnosticLocation::Field {
+                field_path: vec!["chunk_settings".into(), "grouping".into()],
+            }))
+    );
+}
+
+#[tokio::test]
 async fn public_connected_admission_refuses_duplicate_keys_and_canonical_roots() {
     let first = GitFixture::new();
     first.write("source.ts", "function chosen() {}");
