@@ -631,6 +631,28 @@ test.each([
 	},
 );
 
+test.each(['{ArrowRight}', '{Enter}'])(
+	'keyboard %s opens a closed generated Map branch and focuses its first child',
+	async (key): Promise<void> => {
+		const { document: fixture, frame } = await openFixture(
+			'shared-navigation',
+			'',
+			'generated.html',
+		);
+		await frame.getByRole('button', { name: 'Map', exact: true }).click();
+		const map = frame.getByRole('complementary', { name: 'Map', exact: true });
+		await expect.element(map.getByRole('button', { name: 'Expand Projects' })).toBeVisible();
+		await expect
+			.element(map.getByRole('link', { name: 'Project', exact: true }))
+			.not.toBeInTheDocument();
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+		expect(fixture.activeElement?.getAttribute('aria-label')).toBe('Projects');
+		await userEvent.keyboard(key);
+		await expect.element(map.getByRole('button', { name: 'Collapse Projects' })).toBeVisible();
+		expect(fixture.activeElement?.getAttribute('aria-label')).toBe('Project');
+	},
+);
+
 test('a peer page reads Pages, expanded Map and Walkthroughs from the shared JSON', async (): Promise<void> => {
 	const { document: fixture, frame } = await openFixture('shared-navigation', '', 'state.html');
 	await frame.getByRole('button', { name: 'Browse pages', exact: true }).click();

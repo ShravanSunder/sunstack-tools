@@ -129,6 +129,46 @@ export async function builtFixtures(): Promise<Plugin> {
 			],
 		}),
 	);
+	await writeFile(
+		join(snapshot, 'shared-navigation/generated.html'),
+		sharedState.replace('./navigation.json', './generated.json'),
+	);
+	await writeFile(
+		join(snapshot, 'shared-navigation/generated.json'),
+		JSON.stringify({
+			version: 1,
+			pages: [
+				{ id: 'initiative', title: 'Initiative', href: 'generated.html', icon: 'file' },
+				{ id: 'project', title: 'Project', href: 'state.html', icon: 'folder' },
+			],
+			map: [
+				{
+					id: 'initiative',
+					kind: 'initiative',
+					title: 'Initiative',
+					icon: 'folder',
+					target: { page: 'initiative' },
+					children: [
+						{
+							id: 'group:projects',
+							kind: 'group',
+							title: 'Projects',
+							icon: 'folder',
+							children: [
+								{
+									id: 'project:project',
+									kind: 'project',
+									title: 'Project',
+									icon: 'folder',
+									target: { page: 'project' },
+								},
+							],
+						},
+					],
+				},
+			],
+		}),
+	);
 	// Exercise the optional Walkthrough launcher beside Map without changing the fixed author input.
 	const storyControls = await readFile(join(snapshot, 'show-me-work/index.html'), 'utf8');
 	await writeFile(
