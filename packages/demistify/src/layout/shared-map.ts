@@ -181,6 +181,7 @@ export function createSharedMap(props: {
 	input.addEventListener('input', render);
 	content.addEventListener('keydown', (event: KeyboardEvent): void => {
 		if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+		if (event.key === 'Enter' && event.target instanceof HTMLButtonElement) return;
 		const rows = Array.from(results.querySelectorAll<HTMLElement>('.ex-navigation-map-row'));
 		const current = rows.findIndex((row): boolean => row === document.activeElement);
 		if (event.target === input) {
