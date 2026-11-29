@@ -635,7 +635,7 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 		});
 		await writeFile(
 			join(root, 'milestones.ts'),
-			"export default [{ id: 'M1', title: 'Milestone one', order: 1, deliverables: ['sessions/DEL-01'] }] as const;",
+			"export default [{ id: 'M1', title: 'Milestone one', prerequisites: [], core: ['sessions/DEL-01'] }, { id: 'M0', title: 'Another milestone', prerequisites: ['M1'], core: ['messages/DEL-01'] }] as const;",
 		);
 		const sessionHome = join(sessions, 'index.html');
 		await writeFile(
@@ -650,7 +650,7 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 			JSON.parse(await readFile(join(root, 'navigation.generated.json'), 'utf8')),
 		);
 		const milestones = withMilestones.map[0]?.children.find(({ id }) => id === 'group:milestones');
-		expect(milestones?.children[0]?.id).toBe('milestone:M1');
+		expect(milestones?.children.map(({ id }) => id)).toEqual(['milestone:M1', 'milestone:M0']);
 		expect(milestones?.children[0]?.children[0]?.children[0]).toMatchObject({
 			ref: 'deliverable:sessions/DEL-01',
 			children: [],
