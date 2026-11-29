@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 
 import typescript from 'typescript';
@@ -107,15 +108,21 @@ function reference(parent: string, original: MapNode): MapNode {
 	};
 }
 
-function guideNode(node: SharedMapNode, parent: string): MapNode {
-	const address = node.target ? `:${node.target.page}:${node.target.fragment ?? ''}` : '';
-	const id = `guide:${parent}:${encodeURIComponent(node.title)}${address}`;
-	return {
-		...node,
-		id,
-		kind: 'guide',
-		children: node.children.map((child) => guideNode(child, id)),
-	};
+function guideNodes(nodes: readonly SharedMapNode[], parent: string): MapNode[] {
+	const occurrences = new Map<string, number>();
+	return nodes.map((node) => {
+		const signature = JSON.stringify([
+			node.title,
+			node.description,
+			node.target?.page,
+			node.target?.fragment,
+		]);
+		const hash = createHash('sha256').update(signature).digest('hex').slice(0, 20);
+		const count = (occurrences.get(hash) ?? 0) + 1;
+		occurrences.set(hash, count);
+		const id = `guide:${parent}:${hash}${count > 1 ? `:${count}` : ''}`;
+		return { ...node, id, kind: 'guide', children: guideNodes(node.children, id) };
+	});
 }
 
 export function buildGeneratedMap({
@@ -322,7 +329,7 @@ export function buildGeneratedMap({
 						group(
 							`guides:${project}`,
 							view.projects[project]?.title ?? project,
-							(guides.get(project) ?? []).map((guide) => guideNode(guide, project)),
+							guideNodes(guides.get(project) ?? [], project),
 						),
 					),
 				),

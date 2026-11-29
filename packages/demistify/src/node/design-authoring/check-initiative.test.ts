@@ -550,6 +550,8 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 				.replace(
 					'"mapGroups":[]',
 					`"mapGroups":[{ title: 'Owner call', description: 'Open the shared question.',
+						icon: 'file', target: { record: 'initiative/D2' } },
+						{ title: 'Owner call', description: 'Read the question in context.',
 						icon: 'file', target: { record: 'initiative/D2' } }],
 					walkthroughs: [{ id: 'owner-call', title: 'Owner call', description: 'Open the shared question.',
 						steps: [{ target: { record: 'initiative/D2' }, narration: 'Open the shared question.' }] }]`,
@@ -600,10 +602,13 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 			JSON.parse(await readFile(join(messages, 'navigation.generated.json'), 'utf8')),
 		);
 		const guides = generatedNavigation.map[0]?.children.find(({ id }) => id === 'group:guides');
-		expect(guides?.children[0]?.children[0]?.target).toEqual({
+		const authoredGuides = guides?.children[0]?.children ?? [];
+		expect(authoredGuides[0]?.target).toEqual({
 			page: 'messages/shared',
 			fragment: 'initiative/D2',
 		});
+		expect(authoredGuides).toHaveLength(2);
+		expect(new Set(authoredGuides.map(({ id }) => id)).size).toBe(2);
 		expect(generatedNavigation).toMatchObject({
 			walkthroughs: [{ home: 'messages/home', steps: [{ target: { page: 'messages/shared' } }] }],
 			pages: [
