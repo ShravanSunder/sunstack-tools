@@ -32,6 +32,7 @@ import { DocumentIsland, GridIsland, installDocumentBehavior } from './layout/do
 import { FlowIsland } from './layout/flow.ts';
 import { LayersElement } from './layout/layers.ts';
 import { HeadingNavigation } from './layout/navigation.ts';
+import { PageMenuIsland } from './layout/page-menu.ts';
 import { installRoutes, RouteElement, StepElement } from './layout/route.ts';
 import { placeSectionItems, SectionItemIsland } from './layout/section-items.ts';
 import { installArrowTracing } from './layout/trace.ts';
@@ -82,6 +83,7 @@ const islands = [
 	['ex-presentation', RouteElement],
 	['ex-step', StepElement],
 	['ex-document', DocumentIsland],
+	['ex-page-menu', PageMenuIsland],
 	['ex-nav', HeadingNavigation],
 	['ex-layers', LayersElement],
 ] satisfies readonly (readonly [string, CustomElementConstructor])[];

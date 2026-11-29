@@ -93,7 +93,7 @@ export const sharedNavigationSchema = z
 				context.addIssue({ code: 'custom', message: `Duplicate page id: ${page.id}` });
 			pageIds.add(page.id);
 		}
-		if (navigation.pages.some((page) => page.parent !== undefined || page.kind !== undefined)) {
+		if (navigation.pages.some((page) => page.parent !== undefined)) {
 			const roots = navigation.pages.filter((page) => page.parent === undefined);
 			if (roots.length !== 1 || roots[0] !== navigation.pages[0]) {
 				context.addIssue({
