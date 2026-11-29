@@ -18,7 +18,12 @@ import {
 	type DeliveryViews,
 } from './delivery-model.ts';
 import { declaredDesignPagePath, resolveDesignLink } from './design-location.ts';
-import { compileDesignNavigation } from './design-navigation.ts';
+import {
+	compileDesignNavigation,
+	rebaseProjectNavigation,
+	type LocatedNavigationPage,
+	type NavigationRegistry,
+} from './design-navigation.ts';
 import {
 	commitDesignOutputs,
 	generatedJsonIsCurrent,
@@ -155,7 +160,7 @@ export interface LoadedDesign {
 
 interface PreparedDesign {
 	readonly firstPage: { readonly href: string; readonly title: string };
-	readonly pages: readonly { file: string; owned: boolean }[];
+	readonly pages: readonly (LocatedNavigationPage & { readonly owned: boolean })[];
 	readonly plan: (delivery: DeliveryViews, scope: PlanDesignScope) => Promise<DesignPlan>;
 }
 
@@ -164,6 +169,7 @@ interface PlanDesignScope {
 	readonly preparedPages: ReadonlyMap<string, string>;
 	readonly namespace?: string;
 	readonly projectSource?: { readonly file: string; readonly text: string };
+	readonly navigationRegistry?: NavigationRegistry;
 }
 
 interface DesignPlan {
@@ -424,7 +430,7 @@ export async function openDesignCheck(siteRoot: string): Promise<DesignCheck> {
 				const owned =
 					containsPath(setDirectory, file) &&
 					containsPath(setDirectory, await resolveSiteFile(file));
-				return { id: page.id, href: page.href, title: page.title, file, owned };
+				return { ...page, file, owned };
 			}),
 		);
 		const filesByPage = new Map(pages.map(({ id, file }) => [id, file]));
@@ -445,9 +451,9 @@ export async function openDesignCheck(siteRoot: string): Promise<DesignCheck> {
 		await checkRecordSources(design.records, designFile);
 		async function plan(
 			delivery: DeliveryViews,
-			{ projection, preparedPages, namespace, projectSource }: PlanDesignScope,
+			{ projection, preparedPages, namespace, projectSource, navigationRegistry }: PlanDesignScope,
 		): Promise<DesignPlan> {
-			const navigation = compileDesignNavigation(
+			const projectNavigation = compileDesignNavigation(
 				design,
 				{ source: label(designFile), records: projection.records, namespace },
 				(id) => {
@@ -462,11 +468,14 @@ export async function openDesignCheck(siteRoot: string): Promise<DesignCheck> {
 				},
 			);
 			await Promise.all([
-				...navigation.map.map(checkMapNode),
-				...navigation.walkthroughs.flatMap((route) =>
+				...projectNavigation.map.map(checkMapNode),
+				...projectNavigation.walkthroughs.flatMap((route) =>
 					route.steps.flatMap((step) => (step.target ? [checkNavigationTarget(step.target)] : [])),
 				),
 			]);
+			const navigation = navigationRegistry
+				? rebaseProjectNavigation(setDirectory, navigationRegistry, projectNavigation, filesByPage)
+				: projectNavigation;
 			const deliverables = deliverablesViewSchema.parse({
 				version: 2,
 				deliverables: delivery.deliverables,
@@ -540,17 +549,24 @@ export async function openDesignCheck(siteRoot: string): Promise<DesignCheck> {
 							if (target) await checkDestination(target.file, target.fragment);
 						}),
 					);
+					// The shared navigation checker passes decoded filenames to readSource.
+					const navigationFiles = new Map(
+						navigation.pages.flatMap(({ href }) => {
+							const target = resolveLink(href, navigationFile);
+							return target ? [[relative(dirname(file), target.file), target.file]] : [];
+						}),
+					);
 					const findings = await checkHtml(preparedPages.get(file) ?? (await readSiteFile(file)), {
 						readSource: async (path) => {
-							const target = resolveLink(path, file);
-							if (!target) return undefined;
-							if (target.file === navigationFile) return navigationText;
-							if (target.file === deliverablesFile) return deliverablesText;
-							if (target.file === projectOverviewFile) return projectOverviewText;
-							if (target.file === projectSource?.file) return projectSource.text;
+							const sourceFile = navigationFiles.get(path) ?? resolveLink(path, file)?.file;
+							if (!sourceFile) return undefined;
+							if (sourceFile === navigationFile) return navigationText;
+							if (sourceFile === deliverablesFile) return deliverablesText;
+							if (sourceFile === projectOverviewFile) return projectOverviewText;
+							if (sourceFile === projectSource?.file) return projectSource.text;
 							return (
-								preparedPages.get(target.file) ??
-								readSiteFile(target.file).catch((error: unknown): undefined => {
+								preparedPages.get(sourceFile) ??
+								readSiteFile(sourceFile).catch((error: unknown): undefined => {
 									if (!missing(error)) throw error;
 									return undefined;
 								})
@@ -588,7 +604,7 @@ export async function openDesignCheck(siteRoot: string): Promise<DesignCheck> {
 			]);
 			const result = [
 				details,
-				`Checked ${ownedPages.size} authored page(s), ${pages.length} navigation page(s), and ${design.records.length} design record(s).`,
+				`Checked ${ownedPages.size} authored page(s), ${navigation.pages.length} navigation page(s), and ${design.records.length} design record(s).`,
 				...Object.values(delivery.deliverables).map((item): string =>
 					[
 						`${item.id} · ${item.state} · ${item.title}`,

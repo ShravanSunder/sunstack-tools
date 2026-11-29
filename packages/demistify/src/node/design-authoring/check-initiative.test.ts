@@ -597,7 +597,21 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 			await readFile(join(messages, 'navigation.generated.json'), 'utf8'),
 		);
 		expect(generatedNavigation).toMatchObject({
-			map: [{ target: { page: 'shared', fragment: 'initiative/D2' } }],
+			map: [{ target: { page: 'messages/shared', fragment: 'initiative/D2' } }],
+			pages: [
+				{ id: 'sessions/home', href: '../2026-11-sessions%23archive/index.html' },
+				{ id: 'messages/home', href: 'index.html', parent: 'sessions/home' },
+				{ id: 'messages/shared', href: '../../shared/index.html', parent: 'messages/home' },
+			],
+		});
+		expect(
+			JSON.parse(await readFile(join(root, 'navigation.generated.json'), 'utf8')),
+		).toMatchObject({
+			pages: [
+				{ id: 'sessions/home', href: 'projects/2026-11-sessions%23archive/index.html' },
+				{ id: 'messages/home', href: 'projects/2026-11-messages/index.html' },
+				{ id: 'messages/shared', href: 'shared/index.html' },
+			],
 		});
 		const sharedPage = join(shared, 'index.html');
 		const sharedMarkup = await readFile(sharedPage, 'utf8');

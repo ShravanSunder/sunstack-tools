@@ -4,7 +4,9 @@ const declarations = `// Authoring types for Demistify design, decision and assu
 type SubjectIcon = ${subjectIcons.map((icon): string => JSON.stringify(icon)).join(' | ')};
 type Target = { page: string; fragment?: string };
 type NavigationTarget<TRecordId extends string> = Target | { record: TRecordId };
-type Page = { id: string; title: string; href: string; icon: SubjectIcon };
+type PageKind = 'home' | 'overview' | 'requirements' | 'specification' | 'program-design'
+  | 'verification-design' | 'decisions' | 'work-log' | 'page';
+type Page = { id: string; title: string; href: string; icon: SubjectIcon; parent?: string; kind?: PageKind };
 type MapNode<TRecordId extends string> = {
   title?: string;
   description: string;

@@ -32,6 +32,42 @@ const collection = {
 	],
 };
 
+test('hierarchical navigation accepts qualified targets and rejects invalid parent graphs', (): void => {
+	const home = { id: 'home', title: 'Initiative', href: 'index.html', icon: 'file', kind: 'home' };
+	const project = {
+		id: 'sessions/overview',
+		title: 'Sessions',
+		href: 'sessions/index.html',
+		icon: 'folder',
+		parent: 'home',
+	};
+	const page = {
+		id: 'sessions/program-design',
+		title: 'Program design',
+		href: 'sessions/program.html',
+		icon: 'file',
+		parent: project.id,
+	};
+	const parse = (pages: unknown): ReturnType<typeof sharedNavigationSchema.safeParse> =>
+		sharedNavigationSchema.safeParse({
+			version: 1,
+			pages,
+			map: [
+				{ title: 'Program design', description: 'Design', icon: 'file', target: { page: page.id } },
+			],
+		});
+
+	expect(parse([home, project, page]).success).toBe(true);
+	expect(parse([home, { ...project, parent: 'missing' }, page]).error?.message).toContain(
+		'Unknown page parent',
+	);
+	expect(parse([home, { ...project, parent: page.id }, page]).error?.message).toContain('Cycle');
+	expect(parse([home, { ...project, parent: undefined }, page]).error?.message).toContain(
+		'exactly one root',
+	);
+	expect(parse([home, project, page, page]).error?.message).toContain('Duplicate page id');
+});
+
 test('shared targets resolve beside the JSON and encode literal fragment characters once', (): void => {
 	const navigation = sharedNavigationSchema.parse(collection);
 	const href = navigationTargetHref(
