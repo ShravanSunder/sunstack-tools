@@ -422,7 +422,7 @@ test('Map finds hidden record text and displays only the authored row content', 
 		.getByRole('complementary', { name: 'Map', exact: true })
 		.getByRole('link', { name: 'Stored custody survives the nap', exact: true });
 	await expect.element(link).toBeVisible();
-	await expect.element(link).not.toHaveTextContent('Proof of retained ownership');
+	await expect.element(link).not.toMatchTextContent(/Proof of retained ownership/);
 });
 
 test('typing navigation shortcut letters in Map search keeps editing ownership', async (): Promise<void> => {
