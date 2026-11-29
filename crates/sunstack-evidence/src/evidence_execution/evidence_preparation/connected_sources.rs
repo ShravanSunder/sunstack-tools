@@ -4,6 +4,7 @@ use crate::repository_evidence::repository_capture::CachedAcquisition;
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum RepositoryView {
     ChangeSelection,
+    ChangedOnly,
     Context,
 }
 
@@ -72,14 +73,17 @@ impl Preparation {
                 .saturating_sub(self.discovery_history_commits),
         };
         let request = ChangeCaptureRequest {
-            context: ContextCapture::Full,
+            context: match view {
+                RepositoryView::ChangedOnly => ContextCapture::ChangedOnly,
+                RepositoryView::ChangeSelection | RepositoryView::Context => ContextCapture::Full,
+            },
             binding: binding.clone(),
             limits,
             anchor_utc: self.anchor_utc,
         };
         let started = Instant::now();
         let result = match view {
-            RepositoryView::ChangeSelection => {
+            RepositoryView::ChangeSelection | RepositoryView::ChangedOnly => {
                 crate::repository_evidence::change_selection::capture_change_selection_cached(
                     request,
                     cached,
@@ -102,6 +106,10 @@ impl Preparation {
         self.total_read += progress.consumed_bytes();
         self.discovery_history_commits += progress.consumed_history_commits();
         let result = result.map(Arc::new);
+        // Do not overwrite the direct diff report with a context capture.
+        let report_changes = view == RepositoryView::ChangedOnly
+            || (view == RepositoryView::ChangeSelection
+                && !self.snapshot.change_selections.contains_key(repository));
         if let Ok(capture) = &result {
             self.captures.extend(capture.acquisitions.clone());
             // The existing document cache remains the authority for current bytes.
@@ -127,12 +135,12 @@ impl Preparation {
                         });
                 }
             }
-            if view == RepositoryView::ChangeSelection {
+            if report_changes {
                 self.snapshot
                     .change_selections
                     .insert(repository.clone(), report_change_selection(capture)?);
             }
-        } else if view == RepositoryView::ChangeSelection {
+        } else if report_changes {
             self.snapshot.change_selections.insert(
                 repository.clone(),
                 ResolvedChangeSelection {
@@ -208,10 +216,13 @@ impl Preparation {
                 .related_select(&query, chunk_settings, *minimum_related_units, declaration)
                 .await;
         }
-        let view = if binding.change_scope.has_change_selection() {
-            RepositoryView::ChangeSelection
-        } else {
-            RepositoryView::Context
+        let view = match &binding.change_scope {
+            ChangeScope::RevisionDiff {
+                head: RevisionHead::Commit { .. },
+                ..
+            } => RepositoryView::ChangedOnly,
+            scope if scope.has_change_selection() => RepositoryView::ChangeSelection,
+            _ => RepositoryView::Context,
         };
         let capture = self.repository_capture(repository, view).await?;
         let limits = self.discovery_limits()?;
@@ -230,6 +241,26 @@ impl Preparation {
         self.measurements.files_parsed += selected.files_parsed;
         self.measurements.bytes_scanned += selected.bytes_scanned;
         let coverage = add_cutoffs(capture.coverage.clone(), selected.cutoffs);
+        match &coverage {
+            DiscoveryCoverage::Limited { cutoffs, .. } => {
+                let mut diagnostics = DiagnosticList::default();
+                for cutoff in cutoffs {
+                    let mut diagnostic = Diagnostic::new(EvidenceCode::DiscoveryLimit);
+                    diagnostic.path = cutoff.path.clone();
+                    diagnostics.push(diagnostic);
+                }
+                if diagnostics.items.is_empty() {
+                    diagnostics.push(Diagnostic::new(EvidenceCode::DiscoveryLimit));
+                }
+                return Ok(SelectionReadiness::Refused { diagnostics });
+            }
+            DiscoveryCoverage::Unavailable { diagnostics } => {
+                return Ok(SelectionReadiness::Refused {
+                    diagnostics: diagnostics.clone(),
+                });
+            }
+            DiscoveryCoverage::CompleteWithinDeclaredScope { .. } => {}
+        }
         self.admit_connected(selected.content, coverage, vec![capture], declaration)
     }
     pub(super) fn admit_connected(

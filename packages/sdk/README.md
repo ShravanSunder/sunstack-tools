@@ -42,6 +42,15 @@ not check them. Run `tsc --noEmit` (TypeScript 7) to check a consumer.
 
 Import `@sunstack/sdk/rules` to admit a rule set, inspect native evidence, preview exact model requests, or evaluate a document or conversation in one call. Use `codex_rollout_jsonl` for Codex and `claude_code_jsonl` for Claude Code. The packaged recipe includes both a TypeScript document and a Codex rollout. [General rules example](examples/general-rules.md)
 
+Commit-to-commit selectors budget source reads on the diff. If a required selector
+hits a discovery limit, `inspectEvidence` returns `incomplete`, with a refusal
+diagnostic and any available Git coverage in `change_selections`. A completed
+selection can still contain zero matches. Optional selectors report the
+refusal on the selection itself.
+
+Use `chunk_settings.grouping: 'single_group'` in a `related_units` evidence
+declaration. Native `related_units` queries also accept `per_seed`.
+
 ## Author a configuration in TypeScript
 
 Every definition is a typed value: rulebook Markdown, marker-linked rule entries,

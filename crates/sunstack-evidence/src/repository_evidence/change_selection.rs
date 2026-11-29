@@ -1,9 +1,15 @@
 use crate::repository_evidence::repository_capture::{
-    CachedAcquisition, PairCapture, RepositoryCapture,
+    CachedAcquisition, ChangePathFilter, PairCapture, RepositoryCapture,
 };
 use crate::repository_evidence::repository_catalogue::CaptureView;
 use crate::*;
 use chrono::{DateTime, Utc};
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::Duration,
+};
 use tokio_util::sync::CancellationToken;
 /// Whether unchanged repository text is retained for connected-evidence context.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -33,20 +39,111 @@ pub(crate) async fn capture_change_selection_cached(
     cached: CachedAcquisition,
     cancellation: CancellationToken,
 ) -> EvidenceResult<CapturedChangeSelection> {
-    let capture_cancellation = cancellation.clone();
-    let capture = tokio::task::spawn_blocking(move || {
-        capture_blocking(request, cached, capture_cancellation)
-    })
-    .await
-    .map_err(|_| EvidenceCode::SourceUnavailable)??;
+    let (capture, _, _) = capture_stage(request, cached, None, cancellation.clone()).await?;
     verify_change_capture(&capture, cancellation).await?;
     Ok(capture)
 }
+
+/// Capture checked paths first, then capture the dependencies resolved from them.
+/// Both stages use one base commit, snapshot identity, and discovery budget.
+pub struct ScopedRevisionCapture {
+    pub selection: CapturedChangeSelection,
+    request: ChangeCaptureRequest,
+    remaining: CachedAcquisition,
+    checked_path: ChangePathFilter,
+    capture_time: Duration,
+}
+
+impl ScopedRevisionCapture {
+    pub async fn start(
+        mut request: ChangeCaptureRequest,
+        checked_path: impl Fn(&Path) -> bool + Send + Sync + 'static,
+        cancellation: CancellationToken,
+    ) -> EvidenceResult<Self> {
+        let cached = CachedAcquisition::fresh(&request.limits);
+        let checked_path: ChangePathFilter = Arc::new(checked_path);
+        let (selection, remaining, capture_time) = capture_stage(
+            request.clone(),
+            cached,
+            Some((checked_path.clone(), Duration::ZERO)),
+            cancellation.clone(),
+        )
+        .await?;
+        let [member] = selection.members.as_slice() else {
+            return Err(EvidenceCode::InvalidRepositoryBinding.into());
+        };
+        let ChangeMemberBasis::RevisionDiff {
+            base,
+            head: SourceRevision::Worktree { .. },
+        } = &member.basis
+        else {
+            return Err(EvidenceCode::InvalidRepositoryBinding.into());
+        };
+        request.binding.change_scope = ChangeScope::RevisionDiff {
+            base_revision: base.as_str().to_owned(),
+            head: RevisionHead::Worktree {},
+        };
+        verify_change_capture(&selection, cancellation).await?;
+        Ok(Self {
+            selection,
+            request,
+            remaining,
+            checked_path,
+            capture_time,
+        })
+    }
+
+    pub fn limits(&self) -> &DiscoveryLimits {
+        &self.request.limits
+    }
+
+    pub async fn extend_with_dependencies(
+        self,
+        mut paths: BTreeSet<PathBuf>,
+        cancellation: CancellationToken,
+    ) -> EvidenceResult<Option<CapturedChangeSelection>> {
+        paths.retain(|path| !(self.checked_path)(path));
+        if paths.is_empty() {
+            verify_change_capture(&self.selection, cancellation).await?;
+            return Ok(None);
+        }
+        let (mut dependencies, _, _) = capture_stage(
+            self.request,
+            self.remaining,
+            Some((
+                Arc::new(move |path| paths.contains(path)),
+                self.capture_time,
+            )),
+            cancellation.clone(),
+        )
+        .await?;
+        dependencies
+            .mutable_files
+            .extend(self.selection.mutable_files);
+        verify_change_capture(&dependencies, cancellation).await?;
+        Ok(Some(dependencies))
+    }
+}
+
+async fn capture_stage(
+    request: ChangeCaptureRequest,
+    cached: CachedAcquisition,
+    path_filter: Option<(ChangePathFilter, Duration)>,
+    cancellation: CancellationToken,
+) -> EvidenceResult<(CapturedChangeSelection, CachedAcquisition, Duration)> {
+    tokio::task::spawn_blocking(move || {
+        capture_blocking(request, cached, path_filter, cancellation)
+    })
+    .await
+    .map_err(|_| EvidenceCode::SourceUnavailable)?
+}
+
 fn capture_blocking(
     mut request: ChangeCaptureRequest,
     cached: CachedAcquisition,
+    path_filter: Option<(ChangePathFilter, Duration)>,
     cancellation: CancellationToken,
-) -> EvidenceResult<CapturedChangeSelection> {
+) -> EvidenceResult<(CapturedChangeSelection, CachedAcquisition, Duration)> {
     request.binding.change_scope.validate()?;
     if !request.binding.change_scope.has_change_selection() {
         return Err(EvidenceCode::NoChangeSelection.into());
@@ -68,6 +165,9 @@ fn capture_blocking(
     }
     let mut capture = RepositoryCapture::new(&repository, &request, cancellation)?;
     capture.reuse_captures(cached);
+    if let Some((filter, capture_time)) = path_filter {
+        capture.restrict_paths(filter, capture_time);
+    }
     let mut members = Vec::new();
     let scopes = match &request.binding.change_scope {
         ChangeScope::Union { members } => members.clone(),
@@ -82,7 +182,9 @@ fn capture_blocking(
         }
     }
     let coverage = capture.coverage();
-    Ok(CapturedChangeSelection {
+    let remaining = capture.remaining_acquisition();
+    let capture_time = capture.capture_time();
+    let selection = CapturedChangeSelection {
         repository: request.binding.key,
         anchor_utc: request.anchor_utc,
         scope: request.binding.change_scope,
@@ -94,7 +196,8 @@ fn capture_blocking(
         mutable_files: capture.mutable_files,
         acquisitions: capture.acquisitions,
         scope_diagnostics: capture.scope_diagnostics,
-    })
+    };
+    Ok((selection, remaining, capture_time))
 }
 fn resolve_scope(
     capture: &mut RepositoryCapture<'_>,

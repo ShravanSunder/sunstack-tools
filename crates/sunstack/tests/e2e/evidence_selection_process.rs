@@ -329,6 +329,7 @@ async fn deleting_only_parent_relative_target_selects_loader_and_keeps_missing_t
         let path = root.path().join("skill-rules.config.json");
         let mut config = read(&path);
         config["check"]["files"] = json!(["skills/loader/SKILL.md"]);
+        config["limits"] = json!({"max_file_bytes": 65_536});
         config["evidence"]["kinds"]["load"]["within"] = serde_json::json!(["workflow_section"]);
         let mut server = controlled::ControlledServer::start().await;
         config["decision_model"]["endpoint"] = json!(server.endpoint);
@@ -336,6 +337,7 @@ async fn deleting_only_parent_relative_target_selects_loader_and_keeps_missing_t
         git(root.path(), &["init", "--quiet"]);
         git(root.path(), &["add", "."]);
         git(root.path(), &["commit", "--quiet", "-m", "baseline"]);
+        std::fs::write(root.path().join("unrelated.png"), vec![0x89; 96 * 1024]).unwrap();
         if deleted {
             std::fs::remove_file(&target).unwrap();
         } else {

@@ -2,7 +2,7 @@ use super::backend_factory::backend_selection;
 use super::{
     filter_folders::FilterFolderPlan,
     lint_run::{RunEnd, RunState, failed, invalid},
-    run_scope::ScopeInputs,
+    run_scope::{ScopeInputs, take_scope_changes},
     stopped_stages::{RunStage, RunStageStopped},
 };
 use crate::{
@@ -41,8 +41,8 @@ pub(super) async fn build_run_evidence(
     let preparing = state.preparing;
     let recorded_selections = std::mem::take(&mut state.recorded_selections);
     let mut report = state.report;
-    let (selection, changes, frozen, full) = scope;
-    let full = *full;
+    let selection = &mut scope.selection;
+    let full = scope.full;
     let mut files = std::mem::take(&mut selection.files);
     if files.len() > report.limits.max_files as usize {
         files.truncate(report.limits.max_files as usize);
@@ -70,21 +70,12 @@ pub(super) async fn build_run_evidence(
             Err(_) => return ControlFlow::Break(Ok(failed(report, "checked source unavailable"))),
         },
     };
-    let mut source = FrozenCheckedSource::new(std::mem::take(frozen), fallback);
+    let mut source = FrozenCheckedSource::new(std::mem::take(&mut scope.frozen), fallback);
     let checked_files = files
         .iter()
         .cloned()
         .collect::<std::collections::BTreeSet<_>>();
-    let folder_plan = if request.evidence_listing.is_none() {
-        super::filter_folders::resolve_filter_folders(
-            &checked.filters,
-            &checked.assembly.rules,
-            &files,
-            request.case_selection.as_deref(),
-        )
-    } else {
-        super::filter_folders::FilterFolderPlan::default()
-    };
+    let folder_plan = std::mem::take(&mut scope.folder_plan);
     let kinds = bundle.settings.kinds.clone();
     let limits = PieceBuildLimits {
         max_files: report.limits.max_files as usize,
@@ -185,7 +176,6 @@ pub(super) async fn build_run_evidence(
             CapturedByteRange::Unacquired => {}
         }
     }
-    let scope_changes = changes.clone();
     let repository_root = selection.root.clone();
     let dependencies = folder_plan.dependencies.clone();
     let acquired_before_stage = source.checked_files_acquired();
@@ -194,15 +184,14 @@ pub(super) async fn build_run_evidence(
         for (file, inputs) in dependencies {
             targets.entry(file).or_default().extend(inputs);
         }
-        let files = selection_files_for_changes(&scope_files, &targets, &scope_changes, full);
-        (build, source, files)
+        (build, source, targets)
     })
     .await;
-    let selection_files = match prepared {
-        Ok((next_build, next_source, files)) => {
+    let targets = match prepared {
+        Ok((next_build, next_source, targets)) => {
             build = next_build;
             source = next_source;
-            files
+            targets
         }
         Err(_) => {
             return ControlFlow::Break(Err(RunStageStopped::with_settled_requests(
@@ -213,6 +202,44 @@ pub(super) async fn build_run_evidence(
             )));
         }
     };
+    if let Some(capture) = scope.revision_dependencies.take() {
+        let paths = targets.values().flatten().cloned().collect::<BTreeSet<_>>();
+        let limits = capture.limits().clone();
+        match capture
+            .extend_with_dependencies(paths, cancellation.clone())
+            .await
+        {
+            Ok(Some(mut capture))
+                if matches!(
+                    capture.coverage,
+                    DiscoveryCoverage::CompleteWithinDeclaredScope { .. }
+                ) =>
+            {
+                let mut frozen = BTreeMap::new();
+                take_scope_changes(&mut capture, &mut scope.changes, &mut frozen);
+                source.extend_frozen(frozen);
+            }
+            Ok(Some(capture)) => {
+                report.usage.checked_files_acquired = source.checked_files_acquired();
+                return ControlFlow::Break(Ok(super::scope_diagnostics::incomplete_capture(
+                    report,
+                    &selection.root,
+                    &capture.coverage,
+                    &limits,
+                )));
+            }
+            Ok(None) => {}
+            Err(error) => {
+                report.usage.checked_files_acquired = source.checked_files_acquired();
+                return ControlFlow::Break(Ok(super::scope_diagnostics::capture_refusal(
+                    report,
+                    &selection.root,
+                    error,
+                )));
+            }
+        }
+    }
+    let selection_files = selection_files_for_changes(&scope_files, &targets, &scope.changes, full);
     let mut chosen = ChosenCandidates::default();
     let mut catalog = loop {
         let acquired_before_stage = source.checked_files_acquired();
@@ -365,7 +392,7 @@ pub(super) async fn build_run_evidence(
     };
     let (demanded, _) = pick_pieces(
         &catalog.pieces,
-        changes,
+        &scope.changes,
         full,
         &selection.root,
         &folder_plan.dependencies,

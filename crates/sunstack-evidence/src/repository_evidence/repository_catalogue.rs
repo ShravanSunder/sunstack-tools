@@ -83,7 +83,7 @@ impl RepositoryCapture<'_> {
                             return TreeWalkResult::Abort;
                         };
                         let path = PathBuf::from(format!("{prefix}{name}"));
-                        match path_is_allowed(&self.binding, &path) {
+                        match self.includes_path(&path) {
                             Ok(true) => {
                                 entries.insert(path, ReadTarget::Blob(entry.id()));
                             }
@@ -133,7 +133,8 @@ impl RepositoryCapture<'_> {
                     })?;
                     identity_bytes.extend_from_slice(&entry.path);
                     identity_bytes.extend_from_slice(entry.id.as_bytes());
-                    if path_is_allowed(&self.binding, std::path::Path::new(path))
+                    if self
+                        .includes_path(std::path::Path::new(path))
                         .map_err(|error| error.at_path(&path_hint))?
                     {
                         entries.insert(path.into(), ReadTarget::Blob(entry.id));
@@ -190,12 +191,15 @@ impl RepositoryCapture<'_> {
                     let path = entry.path().strip_prefix(&self.binding.root).map_err(|_| {
                         EvidenceError::from(EvidenceCode::PathOutsideRoot).at_path(entry.path())
                     })?;
-                    if path_is_allowed(&self.binding, path).map_err(|error| error.at_path(path))? {
+                    if self
+                        .includes_path(path)
+                        .map_err(|error| error.at_path(path))?
+                    {
                         entries.insert(path.into(), ReadTarget::Worktree);
                     }
                 }
                 for path in self.cached_worktree_paths() {
-                    if path_is_allowed(&self.binding, &path)? {
+                    if self.includes_path(&path)? {
                         entries.insert(path, ReadTarget::Worktree);
                     }
                 }

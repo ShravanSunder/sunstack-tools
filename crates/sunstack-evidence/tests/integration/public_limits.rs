@@ -7,6 +7,66 @@ use support::*;
 use tokio_util::sync::CancellationToken;
 
 #[tokio::test]
+async fn changed_units_spend_file_budget_on_diffs_and_refuse_a_cutoff() {
+    let fixture = GitFixture::new();
+    fixture.write("a.ts", "function unchanged() {}");
+    fixture.write("z.ts", "function before() {}");
+    fixture.stage("a.ts");
+    fixture.stage("z.ts");
+    let base = fixture.commit(1000);
+    fixture.write("z.ts", "function changed() {}");
+    fixture.stage("z.ts");
+    let head = fixture.commit(2000);
+    let plan_for = |revision, max_files| {
+        let scope = ChangeScope::RevisionDiff {
+            base_revision: base.to_string(),
+            head: RevisionHead::Commit { revision },
+        };
+        let mut input = plan(
+            vec![fixture.binding(scope)],
+            EvidenceSelection::ChangedUnits {
+                languages: vec![SourceLanguage::Typescript],
+                unit_kinds: vec![UnitKindFilter::Function],
+                source_sides: SourceSides::AfterOnly,
+            },
+            EvidenceRequirement::Required,
+        );
+        input.limits.max_files = max_files;
+        input
+    };
+    let prepare = |input| {
+        prepare_evidence(
+            input,
+            AdapterRegistry::builtins().unwrap(),
+            CancellationToken::new(),
+        )
+    };
+    let full = prepare(plan_for(head.to_string(), 2.try_into().unwrap())).await;
+    assert!(
+        matches!(full, EvidencePlanOutcome::Prepared { selections, measurements, .. }
+        if measurements.files_read == 2
+            && matches!(&selections[0].readiness, SelectionReadiness::Ready {
+                content: SelectionContent::ChangedUnits { units }, ..
+            } if units.len() == 1 && units[0].unit.key.path == std::path::Path::new("z.ts")))
+    );
+    let truncated = prepare(plan_for(head.to_string(), 1.try_into().unwrap())).await;
+    assert!(
+        matches!(truncated, EvidencePlanOutcome::Incomplete { selections, change_selections, .. }
+        if matches!(&selections[0].readiness, SelectionReadiness::Refused { diagnostics }
+            if diagnostics.items[0].code == EvidenceCode::DiscoveryLimit
+                && diagnostics.items[0].path.as_deref() == Some(std::path::Path::new("z.ts")))
+            && matches!(&change_selections[0].coverage, DiscoveryCoverage::Limited { .. }))
+    );
+    let empty = prepare(plan_for(base.to_string(), 1.try_into().unwrap())).await;
+    assert!(
+        matches!(empty, EvidencePlanOutcome::Prepared { selections, .. }
+        if matches!(&selections[0].readiness, SelectionReadiness::Ready {
+            content: SelectionContent::ChangedUnits { units }, ..
+        } if units.is_empty()))
+    );
+}
+
+#[tokio::test]
 async fn public_required_groups_refuse_real_acquisition_and_graph_cutoffs() {
     let fixture = GitFixture::new();
     fixture.write("seed.ts", "function seed() { return 0; }");
@@ -270,19 +330,19 @@ async fn public_history_budget_is_shared_across_repository_selections() {
         CancellationToken::new(),
     )
     .await;
-    let EvidencePlanOutcome::Prepared {
+    let EvidencePlanOutcome::Incomplete {
         selections,
         change_selections,
         ..
     } = outcome
     else {
-        panic!("simple evidence can expose limited coverage: {outcome:?}");
+        panic!("required evidence with a history cutoff must be incomplete: {outcome:?}");
     };
     assert!(
         matches!(&selections[0].readiness, SelectionReadiness::Ready { content: SelectionContent::Matches { matches }, .. } if matches.len() == 1)
     );
     assert!(
-        matches!(&selections[1].readiness, SelectionReadiness::Ready { content: SelectionContent::Matches { matches }, .. } if matches.is_empty())
+        matches!(&selections[1].readiness, SelectionReadiness::Refused { diagnostics } if diagnostics.items[0].code == EvidenceCode::DiscoveryLimit)
     );
     let second_report = change_selections
         .iter()

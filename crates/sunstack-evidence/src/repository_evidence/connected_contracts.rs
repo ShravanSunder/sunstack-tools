@@ -144,6 +144,25 @@ pub struct ChunkSettings {
     pub related_content: UnitContent,
     pub max_chunk_bytes: NonZeroUsize,
 }
+
+/// The grouping admitted by a related-unit evidence declaration.
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum DeclarationChunkGrouping {
+    SingleGroup,
+}
+
+/// Authored settings for a related-unit declaration. Native queries also support per-seed groups.
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DeclarationChunkSettings {
+    pub grouping: DeclarationChunkGrouping,
+    pub seed_content: UnitContent,
+    pub related_content: UnitContent,
+    pub max_chunk_bytes: NonZeroUsize,
+}
 #[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
