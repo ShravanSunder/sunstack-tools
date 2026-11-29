@@ -1,5 +1,11 @@
 # @sunstack/demistify
 
+## 1.45.0
+
+### Minor Changes
+
+- c27b39e: Open the current path in generated Maps and make other branches collapsible. Reference rows can reveal their full entry, and search finds entries inside closed branches.
+
 ## 1.44.0
 
 ### Minor Changes
