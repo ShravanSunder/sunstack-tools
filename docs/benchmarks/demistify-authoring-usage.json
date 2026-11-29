@@ -1,0 +1,56 @@
+{
+  "sourceTokenizer": "js-tiktoken@1.0.21 / o200k_base",
+  "cohorts": [
+    {
+      "fixture": "project-overview",
+      "date": "2026-11-29",
+      "libraryVersion": "1.46.0",
+      "build": "Local preview with navigation changes",
+      "sourceBase": "71b63daac6e659ab01a1cd95abdc6c55e6359d11",
+      "initialInputs": {
+        "projectData": {
+          "bytes": 4357,
+          "tokens": 1170,
+          "sha256": "da6fe61ffa79281684f68adf680d9a359a8ad49eefcfd0acb5dee418fd6d7c1c"
+        },
+        "guide": {
+          "bytes": 5482,
+          "tokens": 1386,
+          "sha256": "7b8138cdd0062e0ac3a29a3a2fae5dce182adc8c54a47ad2ff1bc8a165903cba"
+        }
+      },
+      "runs": [
+        {
+          "model": "Terra",
+          "modelId": "gpt-6.1-terra",
+          "effort": "high",
+          "harness": "Codex native",
+          "stages": [
+            {
+              "stage": "First handback",
+              "readerSourceBytes": 6933,
+              "readerSourceTokens": 1962,
+              "uncachedInputTokens": 53283,
+              "cachedInputTokens": 292480,
+              "outputTokens": 3266,
+              "reasoningOutputTokens": 209
+            },
+            {
+              "stage": "After one correction",
+              "readerSourceBytes": 7045,
+              "readerSourceTokens": 1989,
+              "uncachedInputTokens": 57242,
+              "cachedInputTokens": 635776,
+              "outputTokens": 4208,
+              "reasoningOutputTokens": 262
+            }
+          ],
+          "checks": {
+            "firstHandback": "Static check passed. Browser confirmed milestone membership, dependency edges, sidebar and plan link. The last walkthrough step did not reveal its tab, and project acceptance progress was missing.",
+            "afterCorrection": "Zero static errors or warnings. Four walkthrough stops and the directory reveal passed in Chrome at 1800 and 390 CSS px."
+          }
+        }
+      ]
+    }
+  ]
+}
