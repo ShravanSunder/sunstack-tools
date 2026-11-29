@@ -132,6 +132,11 @@ export async function builtFixtures(): Promise<Plugin> {
 	const generatedPage = sharedState.replace('./navigation.json', './generated.json');
 	await writeFile(join(snapshot, 'shared-navigation/generated.html'), generatedPage);
 	await writeFile(join(snapshot, 'shared-navigation/generated-fragment.html'), generatedPage);
+	await mkdir(join(snapshot, 'shared-navigation/generated-directory'));
+	await writeFile(
+		join(snapshot, 'shared-navigation/generated-directory/index.html'),
+		generatedPage.replace('./generated.json', '../generated.json'),
+	);
 	await writeFile(
 		join(snapshot, 'shared-navigation/generated.json'),
 		JSON.stringify({
@@ -150,6 +155,13 @@ export async function builtFixtures(): Promise<Plugin> {
 					parent: 'project/overview',
 					title: 'Specification',
 					href: 'generated-fragment.html',
+					icon: 'file',
+				},
+				{
+					id: 'project/directory-page',
+					parent: 'project/overview',
+					title: 'Directory page',
+					href: 'generated-directory/index.html',
 					icon: 'file',
 				},
 			],
@@ -187,6 +199,29 @@ export async function builtFixtures(): Promise<Plugin> {
 											title: 'Discardable memory',
 											icon: 'file',
 											target: { page: 'project/specification', fragment: 'disposable-memory' },
+										},
+									],
+								},
+							],
+						},
+						{
+							id: 'group:guides',
+							kind: 'group',
+							title: 'Guides',
+							icon: 'folder',
+							children: [
+								{
+									id: 'group:guides:project',
+									kind: 'group',
+									title: 'Project',
+									icon: 'folder',
+									children: [
+										{
+											id: 'guide:project:recovery',
+											kind: 'guide',
+											title: 'Retain the recovery checklist',
+											icon: 'file',
+											target: { page: 'project/specification', fragment: 'custody-evidence' },
 										},
 									],
 								},

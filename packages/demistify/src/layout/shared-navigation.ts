@@ -56,9 +56,10 @@ export function sharedMapDestinations(source: LoadedNavigation): readonly Search
 						? navigationTargetHref(source.navigation, node.target, source.sourceUrl)
 						: `#${encodeURIComponent(sharedMapReference(position, node.id))}`,
 			});
+			const ownsGuides = node.kind === 'group' && node.id?.startsWith('group:guides:');
 			visit(node.children, position, {
 				labels: [...ancestry.labels, node.title],
-				project: node.kind === 'project' ? node.title : ancestry.project,
+				project: node.kind === 'project' || ownsGuides ? node.title : ancestry.project,
 				deliverable:
 					node.kind === 'deliverable' ? node.id?.split('/').at(-1) : ancestry.deliverable,
 			});

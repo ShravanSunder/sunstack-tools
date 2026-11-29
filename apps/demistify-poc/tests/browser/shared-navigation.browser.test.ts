@@ -279,6 +279,38 @@ test('Map group search preserves the current Walkthrough address and live page',
 		.toBeVisible();
 });
 
+test('Cmd-K keeps the live directory URL when opening the current page', async (): Promise<void> => {
+	const { document: fixture, frame } = await openFixture(
+		'shared-navigation',
+		'',
+		'generated-directory/index.html',
+	);
+	await expect.element(frame.getByRole('button', { name: 'Map', exact: true })).toBeVisible();
+	const liveAddress = new URL('./?proof=kept', fixture.location.href).href;
+	fixture.defaultView?.history.replaceState(null, '', liveAddress);
+	await frame.getByRole('button', { name: 'Search documents', exact: true }).click();
+	const dialog = frame.getByRole('dialog', { name: 'Search documents', exact: true });
+	const entry = dialog.getByRole('option', { name: /Directory page/ });
+	await expect.element(entry).toHaveAttribute('href', liveAddress);
+	await expect.element(entry).toHaveAttribute('aria-current', 'page');
+	await entry.click();
+	await expect
+		.poll(() => fixture.querySelector<HTMLDialogElement>('.ex-command-dialog')?.open)
+		.toBe(false);
+	expect(currentFixture()).toBe(fixture);
+	expect(fixture.location.href).toBe(liveAddress);
+});
+
+test('Cmd-K shows the owning project for a generated Guide match', async (): Promise<void> => {
+	const { frame } = await openFixture('shared-navigation', '', 'generated.html');
+	await expect.element(frame.getByRole('button', { name: 'Map', exact: true })).toBeVisible();
+	await frame.getByRole('button', { name: 'Search documents', exact: true }).click();
+	const dialog = frame.getByRole('dialog', { name: 'Search documents', exact: true });
+	await dialog.getByRole('combobox').fill('recovery checklist');
+	const entry = dialog.getByRole('option', { name: /Retain the recovery checklist/ });
+	await expect.element(entry).toHaveAccessibleName('Project › Retain the recovery checklist');
+});
+
 test('current and peer page search results keep their authored subject icons', async (): Promise<void> => {
 	const { document: fixture, frame } = await openFixture('shared-navigation', '', 'state.html');
 	await frame.getByRole('button', { name: 'Search documents', exact: true }).click();

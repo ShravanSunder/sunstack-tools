@@ -173,12 +173,11 @@ export class DocumentSearch {
 
 	private withHierarchy(entries: readonly SearchDestination[]): readonly SearchDestination[] {
 		if (!this.hierarchy) return entries;
-		const currentAddress = pageAddress(location.href);
-		const current = entries.find(
-			(entry) => entry.kind === 'page' && pageAddress(entry.href) === currentAddress,
-		);
+		const current = new URL(location.href);
+		current.hash = '';
+		const currentAddress = pageAddress(current.href);
 		this.browsePages = this.hierarchy.map((page) =>
-			current && pageAddress(page.href) === currentAddress ? { ...page, href: current.href } : page,
+			pageAddress(page.href) === currentAddress ? { ...page, href: current.href } : page,
 		);
 		const pages = new Map(this.browsePages.map((page) => [pageAddress(page.href), page]));
 		return [
@@ -289,6 +288,7 @@ export class DocumentSearch {
 			sections.set(group, section);
 		}
 		const home = this.destinations.find((entry): boolean => entry.kind === 'page');
+		const currentAddress = pageAddress(location.href);
 		for (const [index, entry] of this.matches.entries()) {
 			const row = document.createElement('a');
 			row.href = new URL(entry.href, document.baseURI).href;
@@ -303,7 +303,7 @@ export class DocumentSearch {
 				[[...path, entry.title].join(' › '), entry.description].filter(Boolean).join(' '),
 			);
 			row.tabIndex = -1;
-			if (entry.kind === 'page' && new URL(row.href).pathname === location.pathname)
+			if (entry.kind === 'page' && pageAddress(row.href) === currentAddress)
 				row.setAttribute('aria-current', 'page');
 			row.append(
 				createPhosphorIcon(entry.icon ?? (entry === home ? 'house' : destinationIcons[entry.kind])),
