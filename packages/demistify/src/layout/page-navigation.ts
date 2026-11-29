@@ -100,10 +100,17 @@ export function createDocumentToolbar(
 	const breadcrumbs = document.createElement('nav');
 	breadcrumbs.className = 'ex-document-breadcrumbs';
 	breadcrumbs.setAttribute('aria-label', 'Breadcrumb');
-	if (homeSource && new URL(homeSource.href).pathname !== location.pathname) {
+	const parent = menu?.parent;
+	const ancestorHref =
+		parent && sharedSource
+			? new URL(parent.href, sharedSource.sourceUrl).href
+			: !menu
+				? homeSource?.href
+				: undefined;
+	if (ancestorHref && new URL(ancestorHref).pathname !== location.pathname) {
 		const ancestor = document.createElement('a');
-		ancestor.href = homeSource.href;
-		ancestor.textContent = homeSource.textContent;
+		ancestor.href = ancestorHref;
+		ancestor.textContent = parent?.title ?? homeSource?.textContent ?? '';
 		const separator = document.createElement('span');
 		separator.textContent = '›';
 		separator.setAttribute('aria-hidden', 'true');
