@@ -644,6 +644,25 @@ test.each([
 	},
 );
 
+test.each([
+	{ fragment: '', current: 'Project' },
+	{ fragment: '#disposable-memory', current: 'Discardable memory' },
+])(
+	'Map matches the current fragment or marks its owning project for $fragment',
+	async ({ fragment, current }): Promise<void> => {
+		const { document: fixture, frame } = await openFixture(
+			'shared-navigation',
+			fragment,
+			'generated-fragment.html',
+		);
+		await frame.getByRole('button', { name: 'Map', exact: true }).click();
+		const map = frame.getByRole('complementary', { name: 'Map', exact: true });
+		await expect.element(map.getByRole('link', { name: current, exact: true })).toBeVisible();
+		const active = fixture.querySelectorAll('.ex-navigation-map-row[aria-current="location"]');
+		expect([...active].map((row) => row.getAttribute('aria-label'))).toEqual([current]);
+	},
+);
+
 test.each(['{ArrowRight}', '{Enter}'])(
 	'keyboard %s opens a closed generated Map branch and focuses its first child',
 	async (key): Promise<void> => {

@@ -12,6 +12,10 @@ function focusMapRow(row: HTMLElement | undefined): void {
 	row?.scrollIntoView({ block: 'nearest' });
 }
 
+function mapPageAddress(address: URL): string {
+	return address.origin + address.pathname.replace(/\/index\.html$/, '/');
+}
+
 /** Shared Maps show relationships in full; the page outline remains independent. */
 export function createSharedMap(props: {
 	readonly scope: HTMLElement;
@@ -40,6 +44,7 @@ export function createSharedMap(props: {
 		{ readonly rowId: string; readonly ancestors: readonly string[] }
 	>();
 	const here = new URL(location.href);
+	const herePage = mapPageAddress(here);
 	let currentRow: string | undefined;
 	let currentRank = 0;
 	function indexBranches(
@@ -56,11 +61,8 @@ export function createSharedMap(props: {
 			}
 			if (node.id && node.target && !node.ref) {
 				const url = new URL(navigationTargetHref(navigation, node.target, sourceUrl));
-				const matchesPage =
-					url.origin === here.origin &&
-					url.pathname.replace(/\/index\.html$/, '/') ===
-						here.pathname.replace(/\/index\.html$/, '/');
-				const rank = matchesPage ? (url.hash === here.hash ? 3 : url.hash ? 1 : 2) : 0;
+				const matchesPage = mapPageAddress(url) === herePage;
+				const rank = matchesPage ? (url.hash === here.hash ? 2 : url.hash ? 0 : 1) : 0;
 				if (rank > currentRank) {
 					currentRank = rank;
 					currentRow = rowId;
@@ -70,6 +72,14 @@ export function createSharedMap(props: {
 		}
 	}
 	indexBranches(navigation.map, [], []);
+	if (!currentRow) {
+		const currentPage = navigation.pages.find(
+			(page) => mapPageAddress(new URL(page.href, sourceUrl)) === herePage,
+		);
+		const [project, pageId] = currentPage?.id.split('/') ?? [];
+		// A qualified page can sit under its project even when the map links to specific records only.
+		if (project && pageId) currentRow = mapRows.get(`project:${project}`)?.rowId;
+	}
 	const currentBranch = [...mapRows.values()].find(({ rowId }) => rowId === currentRow);
 	for (const ancestor of currentBranch?.ancestors ?? []) openBranches.add(ancestor);
 	if (currentRow) openBranches.add(currentRow);
