@@ -323,7 +323,7 @@ test('Cmd-K shows a heading path without searching its collection title', async 
 	expect(
 		[...fixture.querySelectorAll('.ex-command-group-title')].map((label) => label.textContent),
 	).not.toContain('Headings');
-	await query.fill('stored custody survives the nap');
+	await query.fill('project stored custody survives the nap');
 	const match = dialog
 		.getByRole('group', { name: 'Headings' })
 		.getByRole('option', { name: /Stored custody survives the nap/ });

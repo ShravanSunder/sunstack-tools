@@ -186,6 +186,18 @@ export class DocumentSearch {
 			...this.browsePages,
 			...entries.flatMap((entry): SearchDestination[] => {
 				if (entry.kind === 'page') return pages.has(pageAddress(entry.href)) ? [] : [entry];
+				if (entry.kind === 'heading') {
+					const page = pages.get(pageAddress(entry.href));
+					if (!page?.ancestors.length) return [entry];
+					return [
+						{
+							...entry,
+							searchContext: [...page.ancestors.slice(1), page.title, entry.searchContext].join(
+								' ',
+							),
+						},
+					];
+				}
 				if (entry.kind !== 'map') return [entry];
 				const destination = new URL(entry.href, document.baseURI);
 				if (pageAddress(destination.href) !== currentAddress || destination.search) return [entry];
