@@ -200,6 +200,13 @@ export async function builtFixtures(): Promise<Plugin> {
 											icon: 'file',
 											target: { page: 'project/specification', fragment: 'disposable-memory' },
 										},
+										{
+											id: 'record:project/R3',
+											kind: 'rule',
+											title: 'Directory record',
+											icon: 'file',
+											target: { page: 'project/directory-page', fragment: 'stored-custody' },
+										},
 									],
 								},
 							],

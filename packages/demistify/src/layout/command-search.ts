@@ -77,6 +77,7 @@ export class DocumentSearch {
 	private destinations: readonly SearchDestination[] = [];
 	private matches: readonly SearchDestination[] = [];
 	private browsePages: readonly SearchDestination[] = [];
+	private pagesByAddress: ReadonlyMap<string, SearchDestination> = new Map();
 	private scope: SearchScope = 'all';
 	private selected = 0;
 	private restoreFocus: HTMLElement | undefined;
@@ -180,21 +181,15 @@ export class DocumentSearch {
 			pageAddress(page.href) === currentAddress ? { ...page, href: current.href } : page,
 		);
 		const pages = new Map(this.browsePages.map((page) => [pageAddress(page.href), page]));
+		this.pagesByAddress = pages;
 		return [
 			...this.browsePages,
 			...entries.flatMap((entry): SearchDestination[] => {
 				if (entry.kind === 'page') return pages.has(pageAddress(entry.href)) ? [] : [entry];
-				if (entry.kind !== 'heading') return [entry];
-				const page = pages.get(pageAddress(entry.href));
-				if (!page) return [entry];
-				const [root, ...ancestry] = page.ancestors;
-				return [
-					{
-						...entry,
-						pageTitle: root ?? page.title,
-						ancestors: [...ancestry, ...(root ? [page.title] : []), ...entry.ancestors],
-					},
-				];
+				if (entry.kind !== 'map') return [entry];
+				const destination = new URL(entry.href, document.baseURI);
+				if (pageAddress(destination.href) !== currentAddress || destination.search) return [entry];
+				return [{ ...entry, href: `${current.href}${destination.hash}` }];
 			}),
 		];
 	}
@@ -294,8 +289,11 @@ export class DocumentSearch {
 			row.href = new URL(entry.href, document.baseURI).href;
 			row.id = `ex-command-result-${index}`;
 			row.setAttribute('role', 'option');
-			const path =
-				entry.kind === 'page' || (entry.kind === 'map' && entry.mapKind)
+			const headingPage =
+				entry.kind === 'heading' ? this.pagesByAddress.get(pageAddress(row.href)) : undefined;
+			const path = headingPage
+				? [...headingPage.ancestors, headingPage.title, ...entry.ancestors]
+				: entry.kind === 'page' || (entry.kind === 'map' && entry.mapKind)
 					? entry.ancestors
 					: [entry.pageTitle, ...entry.ancestors];
 			row.setAttribute(

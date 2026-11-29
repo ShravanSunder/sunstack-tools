@@ -279,7 +279,7 @@ test('Map group search preserves the current Walkthrough address and live page',
 		.toBeVisible();
 });
 
-test('Cmd-K keeps the live directory URL when opening the current page', async (): Promise<void> => {
+test('Cmd-K keeps the live directory URL for the current page and its Map records', async (): Promise<void> => {
 	const { document: fixture, frame } = await openFixture(
 		'shared-navigation',
 		'',
@@ -299,6 +299,37 @@ test('Cmd-K keeps the live directory URL when opening the current page', async (
 		.toBe(false);
 	expect(currentFixture()).toBe(fixture);
 	expect(fixture.location.href).toBe(liveAddress);
+
+	await frame.getByRole('button', { name: 'Search documents', exact: true }).click();
+	await dialog.getByRole('combobox').fill('directory record');
+	const record = dialog.getByRole('option', { name: /Directory record/ });
+	await expect.element(record).toHaveAttribute('href', `${liveAddress}#stored-custody`);
+	await record.click();
+	await expect.poll(() => currentFixture().location.href).toBe(`${liveAddress}#stored-custody`);
+	expect(currentFixture()).toBe(fixture);
+});
+
+test('Cmd-K shows a heading path without searching its collection title', async (): Promise<void> => {
+	const { document: fixture, frame } = await openFixture(
+		'shared-navigation',
+		'',
+		'generated-fragment.html',
+	);
+	await expect.element(frame.getByRole('button', { name: 'Map', exact: true })).toBeVisible();
+	await frame.getByRole('button', { name: 'Search documents', exact: true }).click();
+	const dialog = frame.getByRole('dialog', { name: 'Search documents', exact: true });
+	const query = dialog.getByRole('combobox');
+	await query.fill('initiative');
+	expect(
+		[...fixture.querySelectorAll('.ex-command-group-title')].map((label) => label.textContent),
+	).not.toContain('Headings');
+	await query.fill('stored custody survives the nap');
+	const match = dialog
+		.getByRole('group', { name: 'Headings' })
+		.getByRole('option', { name: /Stored custody survives the nap/ });
+	await expect
+		.element(match)
+		.toHaveAccessibleName('Initiative › Project › Specification › Stored custody survives the nap');
 });
 
 test('Cmd-K shows the owning project for a generated Guide match', async (): Promise<void> => {
