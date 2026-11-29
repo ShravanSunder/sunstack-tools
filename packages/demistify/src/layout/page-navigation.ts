@@ -57,6 +57,8 @@ export function createDocumentToolbar(
 	if (menu) {
 		label.className = 'ex-page-menu-label';
 		pagesButton.classList.add('ex-page-menu-trigger');
+		pagesButton.setAttribute('aria-label', `Browse pages: ${menu.label}`);
+		pagesButton.title = `Browse pages: ${menu.label}`;
 	}
 	pagesButton.append(label, hint);
 	const links = menu?.links ?? flatLinks;
