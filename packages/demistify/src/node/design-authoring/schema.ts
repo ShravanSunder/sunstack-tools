@@ -33,7 +33,7 @@ const authoredMapNode = sharedMapNodeSchema
 			return z.array(authoredMapNode).default([]);
 		},
 	});
-const authoredWalkthrough = sharedWalkthroughSchema.extend({
+const authoredWalkthrough = sharedWalkthroughSchema.omit({ home: true }).extend({
 	steps: z.array(sharedWalkthroughStepSchema.extend({ target: authoredNavigationTarget })).min(1),
 });
 export type AuthoredNavigationTarget = z.infer<typeof authoredNavigationTarget>;

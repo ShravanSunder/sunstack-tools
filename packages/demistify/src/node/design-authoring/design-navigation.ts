@@ -145,6 +145,7 @@ export function rebaseProjectNavigation(
 	navigation?: SharedNavigation,
 	localPages: ReadonlyMap<string, string> = new Map(),
 ): SharedNavigation {
+	const home = navigation?.pages[0];
 	function targetId(target: NavigationTarget): NavigationTarget {
 		const file = localPages.get(target.page);
 		const canonical = file && registry.get(file);
@@ -165,6 +166,7 @@ export function rebaseProjectNavigation(
 		walkthroughs:
 			navigation?.walkthroughs.map((route) => ({
 				...route,
+				...(home && { home: targetId({ page: route.home ?? home.id }).page }),
 				steps: route.steps.map((step) => ({
 					...step,
 					...(step.target && { target: targetId(step.target) }),

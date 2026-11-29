@@ -52,6 +52,7 @@ export const sharedWalkthroughSchema = z.strictObject({
 	id: navigationId,
 	title: z.string().min(1),
 	description: z.string().min(1),
+	home: navigationPageId.optional(),
 	steps: z.array(sharedWalkthroughStepSchema).min(1),
 });
 
@@ -115,6 +116,7 @@ export const sharedNavigationSchema = z
 			if (routeIds.has(route.id))
 				context.addIssue({ code: 'custom', message: `Duplicate walkthrough id: ${route.id}` });
 			routeIds.add(route.id);
+			if (route.home) checkTarget({ page: route.home });
 			for (const step of route.steps) if (step.target) checkTarget(step.target);
 		}
 	});
