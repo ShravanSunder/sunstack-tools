@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { mapKindSchema } from './map-kind.ts';
 import { subjectIcons } from './subject-icons.ts';
 
 function navigableHref(value: string): boolean {
@@ -15,6 +16,7 @@ function navigableHref(value: string): boolean {
 /** The authoring index and browser share one destination shape; document content owns its labels. */
 export const searchDestinationSchema = z.strictObject({
 	kind: z.enum(['page', 'heading', 'walkthrough', 'journey', 'map']),
+	mapKind: mapKindSchema.optional(),
 	icon: z.enum(subjectIcons).optional(),
 	title: z.string().min(1),
 	pageTitle: z.string().min(1),

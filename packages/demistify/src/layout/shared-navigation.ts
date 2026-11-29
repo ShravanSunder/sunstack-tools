@@ -21,25 +21,53 @@ export function sharedMapDestinations(source: LoadedNavigation): readonly Search
 		nodes: readonly SharedMapNode[],
 		path: readonly number[],
 		ancestors: readonly string[],
+		ownerTitle: string,
 	): void => {
 		for (const [index, node] of nodes.entries()) {
 			const position = [...path, index];
+			const nodeOwner = node.kind === 'project' ? node.title : ownerTitle;
+			const record = node.id?.startsWith('record:') ? node.id.split('/').at(-1) : undefined;
 			entries.push({
 				kind: 'map',
-				title: node.title,
+				mapKind: node.kind,
+				title: record ? `${record} · ${node.title}` : node.title,
 				description: node.description,
 				icon: node.icon,
-				pageTitle: 'Map',
+				pageTitle: nodeOwner,
 				ancestors,
 				href:
 					node.target && !node.children.length
 						? navigationTargetHref(source.navigation, node.target, source.sourceUrl)
 						: `#${encodeURIComponent(sharedMapReference(position, node.id))}`,
 			});
-			visit(node.children, position, [...ancestors, node.title]);
+			visit(node.children, position, [...ancestors, node.title], nodeOwner);
 		}
 	};
-	visit(source.navigation.map, [], []);
+	visit(source.navigation.map, [], [], 'Map');
+	return entries;
+}
+
+export function hierarchicalSearchPages(
+	source: LoadedNavigation,
+): readonly SearchDestination[] | undefined {
+	const { pages } = source.navigation;
+	if (!pages.some((page) => page.parent !== undefined)) return undefined;
+	const entries: SearchDestination[] = [];
+	function visit(parent: string | undefined, ancestors: readonly string[]): void {
+		for (const page of pages) {
+			if (page.parent !== parent) continue;
+			entries.push({
+				kind: 'page',
+				title: page.title,
+				pageTitle: page.title,
+				icon: page.icon,
+				ancestors,
+				href: new URL(page.href, source.sourceUrl).href,
+			});
+			visit(page.id, [...ancestors, page.title]);
+		}
+	}
+	visit(undefined, []);
 	return entries;
 }
 

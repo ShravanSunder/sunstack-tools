@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { searchDestinationSchema } from './document-search.ts';
+import { mapKindSchema } from './map-kind.ts';
 import { subjectIcons } from './subject-icons.ts';
 
 const navigationId = z.string().regex(/^[A-Za-z][A-Za-z0-9-]*$/);
@@ -31,22 +32,6 @@ export const navigationTargetSchema = z.strictObject({
 	page: navigationPageId,
 	fragment: z.string().min(1).optional(),
 });
-
-export const mapKindSchema = z.enum([
-	'initiative',
-	'milestone',
-	'project',
-	'deliverable',
-	'need',
-	'rule',
-	'realization',
-	'check',
-	'decision',
-	'assumption',
-	'issue',
-	'group',
-	'guide',
-]);
 
 export const sharedMapNodeSchema = z.strictObject({
 	id: z.string().min(1).optional(),

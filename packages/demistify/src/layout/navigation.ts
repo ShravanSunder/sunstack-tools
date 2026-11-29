@@ -10,6 +10,7 @@ import {
 	loadSharedNavigation,
 	mountSharedNavigation,
 	sharedPageLinks,
+	hierarchicalSearchPages,
 	sharedMapDestinations,
 	sharedWalkthroughDestinations,
 	type LoadedNavigation,
@@ -184,13 +185,15 @@ export class HeadingNavigation extends HTMLElement {
 			...this.pageLinks,
 			...this.querySelectorAll<HTMLAnchorElement>('[slot="presentations"] a[href]'),
 		];
-		this.documentSearch = new DocumentSearch(() =>
-			collectSearchDestinations({
-				contentRoot: this.contentRoot ?? document.body,
-				links: searchLinks,
-				indexed,
-				pageTitle: this.pageName(),
-			}),
+		this.documentSearch = new DocumentSearch(
+			() =>
+				collectSearchDestinations({
+					contentRoot: this.contentRoot ?? document.body,
+					links: searchLinks,
+					indexed,
+					pageTitle: this.pageName(),
+				}),
+			this.sharedSource ? hierarchicalSearchPages(this.sharedSource) : undefined,
 		);
 		this.documentSearch.connect();
 		if (
