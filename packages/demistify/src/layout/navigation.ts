@@ -209,7 +209,7 @@ export class HeadingNavigation extends HTMLElement {
 			this.presentationsButton.append(hint);
 			this.unregisterPresentations = registerReaderControl('walkthrough', this.presentationsButton);
 		}
-		this.documentToolbar = createDocumentToolbar(this.pageLinks);
+		this.documentToolbar = createDocumentToolbar(this.pageLinks, this.sharedSource);
 		this.unregisterPages = registerReaderControl('pages', this.documentToolbar.pagesButton);
 		this.unregisterToolbar = registerReaderToolbar(this.documentToolbar.element);
 		const navigationPanel = document.createElement('nav');
