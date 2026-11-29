@@ -609,6 +609,13 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 		});
 		expect(authoredGuides).toHaveLength(2);
 		expect(new Set(authoredGuides.map(({ id }) => id)).size).toBe(2);
+		expect(authoredGuides[0]?.description).toBe('Open the shared question.');
+		const projects = generatedNavigation.map[0]?.children.find(({ id }) => id === 'group:projects');
+		expect(projects?.count).toBe(2);
+		expect(projects?.children.map(({ description }) => description)).toEqual([
+			undefined,
+			undefined,
+		]);
 		expect(generatedNavigation).toMatchObject({
 			walkthroughs: [{ home: 'messages/home', steps: [{ target: { page: 'messages/shared' } }] }],
 			pages: [

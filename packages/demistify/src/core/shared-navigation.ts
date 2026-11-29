@@ -54,7 +54,9 @@ export const sharedMapNodeSchema = z.strictObject({
 	ref: z.string().min(1).optional(),
 	status: z.enum(['Not started', 'In progress', 'Blocked', 'Done']).optional(),
 	title: z.string().min(1),
-	description: z.string().min(1),
+	description: z.string().min(1).optional(),
+	searchContext: z.string().min(1).optional(),
+	count: z.number().int().nonnegative().optional(),
 	icon: navigationIcon,
 	target: navigationTargetSchema.optional(),
 	get children(): z.ZodDefault<z.ZodArray<typeof sharedMapNodeSchema>> {
