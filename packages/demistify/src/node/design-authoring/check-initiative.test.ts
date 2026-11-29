@@ -623,7 +623,7 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 		});
 		await writeFile(
 			join(root, 'milestones.ts'),
-			"export default [{ id: 'M1', title: 'Milestone one', core: ['sessions/DEL-01'] }] as const;",
+			"export default [{ id: 'M1', title: 'Milestone one', order: 1, deliverables: ['sessions/DEL-01'] }] as const;",
 		);
 		const sessionHome = join(sessions, 'index.html');
 		await writeFile(

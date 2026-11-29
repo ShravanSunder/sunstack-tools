@@ -12,7 +12,8 @@ const milestoneList = z.array(
 	z.object({
 		id: z.string().min(1),
 		title: z.string().min(1),
-		core: z.array(z.string().regex(/^[A-Za-z][A-Za-z0-9-]*\/DEL-[A-Za-z0-9-]+$/)),
+		order: z.number().int().nonnegative(),
+		deliverables: z.array(z.string().regex(/^[A-Za-z][A-Za-z0-9-]*\/DEL-[A-Za-z0-9-]+$/)),
 	}),
 );
 type Milestone = z.infer<typeof milestoneList>[number];
@@ -46,6 +47,7 @@ interface MapInputs {
 	readonly registry: NavigationRegistry;
 	readonly view: InitiativeView;
 	readonly milestones: readonly Milestone[];
+	readonly homeFragments: ReadonlySet<string>;
 	readonly guides: ReadonlyMap<string, readonly SharedMapNode[]>;
 }
 type MapNode = SharedMapNode & {
@@ -121,6 +123,7 @@ export function buildGeneratedMap({
 	registry,
 	view,
 	milestones,
+	homeFragments,
 	guides,
 }: MapInputs): SharedMapNode[] {
 	const home = registry.values().next().value;
@@ -174,45 +177,48 @@ export function buildGeneratedMap({
 		mapDeliverables.set(deliverable.id, node);
 	}
 
-	const milestoneNodes: MapNode[] = milestones.map((milestone) => {
-		const id = `milestone:${milestone.id}`;
-		for (const deliverableId of milestone.core)
-			if (view.deliverables[deliverableId]?.kind !== 'core')
-				throw new Error(
-					`Milestone ${milestone.id} references unknown core deliverable ${deliverableId}.`,
-				);
-		const node: MapNode = {
-			id,
-			kind: 'milestone',
-			title: milestone.title,
-			description: 'Browse the milestone deliverables.',
-			icon: 'flag',
-			target: { page: home.id, fragment: `ms_${milestone.id}` },
-			children: [],
-		};
-		node.children.push(
-			...view.order.flatMap((project) =>
-				group(
-					`${id}:${project}`,
-					view.projects[project]?.title ?? project,
-					deliverables.flatMap((deliverable) => {
-						if (
-							!deliverable.id.startsWith(`${project}/`) ||
-							!milestone.core.includes(deliverable.id)
-						)
-							return [];
-						const full = mapDeliverables.get(deliverable.id);
-						if (!full) return [];
-						const memberships = milestonesByDeliverable.get(deliverable.id) ?? [];
-						memberships.push(node);
-						milestonesByDeliverable.set(deliverable.id, memberships);
-						return [reference(id, full)];
-					}),
+	const milestoneNodes: MapNode[] = milestones
+		.toSorted((first, second) => first.order - second.order)
+		.map((milestone) => {
+			const id = `milestone:${milestone.id}`;
+			const fragment = `ms_${milestone.id}`;
+			for (const deliverableId of milestone.deliverables)
+				if (!view.deliverables[deliverableId])
+					throw new Error(
+						`Milestone ${milestone.id} references unknown deliverable ${deliverableId}.`,
+					);
+			const node: MapNode = {
+				id,
+				kind: 'milestone',
+				title: milestone.title,
+				description: 'Browse the milestone deliverables.',
+				icon: 'flag',
+				target: { page: home.id, ...(homeFragments.has(fragment) && { fragment }) },
+				children: [],
+			};
+			node.children.push(
+				...view.order.flatMap((project) =>
+					group(
+						`${id}:${project}`,
+						view.projects[project]?.title ?? project,
+						deliverables.flatMap((deliverable) => {
+							if (
+								!deliverable.id.startsWith(`${project}/`) ||
+								!milestone.deliverables.includes(deliverable.id)
+							)
+								return [];
+							const full = mapDeliverables.get(deliverable.id);
+							if (!full) return [];
+							const memberships = milestonesByDeliverable.get(deliverable.id) ?? [];
+							memberships.push(node);
+							milestonesByDeliverable.set(deliverable.id, memberships);
+							return [reference(id, full)];
+						}),
+					),
 				),
-			),
-		);
-		return node;
-	});
+			);
+			return node;
+		});
 
 	for (const deliverable of deliverables) {
 		if (deliverable.kind !== 'core') continue;

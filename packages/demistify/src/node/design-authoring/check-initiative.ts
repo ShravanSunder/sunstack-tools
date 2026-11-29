@@ -4,6 +4,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import type { DeliverableView } from '../../core/deliverables-view.ts';
 import { projectDecisions, initiativeViewSchema } from '../../core/initiative-view.ts';
 import { sharedNavigationSchema, type SharedMapNode } from '../../core/shared-navigation.ts';
+import { documentFragmentIds } from '../check.ts';
 import {
 	checkRecordRelationships,
 	generatedViewNotes,
@@ -536,7 +537,19 @@ export async function buildInitiative(
 			return { file, navigation };
 		});
 		const milestones = await readMapMilestones(root, (file) => check.read(file, root));
-		const map = buildGeneratedMap({ root, registry: navigationRegistry, view, milestones, guides });
+		const homeFile = navigationRegistry.keys().next().value;
+		const homeFragments =
+			milestones.length && homeFile
+				? await documentFragmentIds(await check.read(homeFile, root))
+				: new Set<string>();
+		const map = buildGeneratedMap({
+			root,
+			registry: navigationRegistry,
+			view,
+			milestones,
+			homeFragments,
+			guides,
+		});
 		const rootNavigation = rebaseProjectNavigation(root, navigationRegistry);
 		generated.set(
 			join(root, 'navigation.generated.json'),
