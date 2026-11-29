@@ -1,5 +1,11 @@
 # @sunstack/demistify
 
+## 1.44.0
+
+### Minor Changes
+
+- 8d16b3f: Generate a design Map from the initiative's checked projects, deliverables, records, and optional milestone list. Map nodes have stable IDs, kinds, and references, and authored topics remain available under Guides.
+
 ## 1.43.0
 
 ### Minor Changes
