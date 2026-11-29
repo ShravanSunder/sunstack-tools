@@ -32,6 +32,7 @@ export function sharedMapDestinations(source: LoadedNavigation): readonly Search
 				mapKind: node.kind,
 				title: record ? `${record} · ${node.title}` : node.title,
 				description: node.description,
+				searchContext: node.searchContext,
 				icon: node.icon,
 				pageTitle: nodeOwner,
 				ancestors,

@@ -23,6 +23,7 @@ export const searchDestinationSchema = z.strictObject({
 	ancestors: z.array(z.string().min(1)).readonly(),
 	href: z.string().min(1).refine(navigableHref, 'Search destinations must be document links.'),
 	description: z.string().optional(),
+	searchContext: z.string().optional(),
 });
 export const documentSearchIndexSchema = z.array(searchDestinationSchema).readonly();
 export type SearchDestination = z.infer<typeof searchDestinationSchema>;
@@ -52,7 +53,7 @@ export function searchDocumentDestinations(
 				return [];
 			const title = searchWords(entry.title);
 			const context = searchWords(
-				[entry.pageTitle, ...entry.ancestors, entry.description].join(' '),
+				[entry.pageTitle, ...entry.ancestors, entry.description, entry.searchContext].join(' '),
 			);
 			if (!terms.every((term): boolean => `${title} ${context}`.includes(term))) return [];
 			const rank = !normalized

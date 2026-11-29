@@ -54,6 +54,10 @@
 .ex-navigation-map-title {
 	font-weight: 550;
 }
+.ex-navigation-map-count {
+	color: var(--ink-soft);
+	font-weight: 400;
+}
 .ex-navigation-map-description {
 	margin-top: 3px;
 	color: var(--ink-soft);
