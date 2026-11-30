@@ -744,10 +744,12 @@ test('generated Map folder labels and linked branch chevrons fold in place', asy
 	await expect.element(project).toBeVisible();
 	const leaf = requiredElement(fixture, '[id="ex-shared-map-record:project/R1"]').parentElement;
 	expect(leaf?.querySelector(':scope > button')).toBeNull();
-	await map.getByRole('button', { name: 'Collapse Project', exact: true }).click();
-	await expect
-		.element(map.getByRole('button', { name: 'Expand Project', exact: true }))
-		.toBeVisible();
+	const projectToggle = fixtureLocator(
+		frame,
+		requiredElement(fixture, '[id="ex-shared-map-project:project-toggle"]'),
+	);
+	await projectToggle.click();
+	await expect.element(projectToggle).toHaveAttribute('aria-label', 'Expand Project');
 	expect(currentFixture()).toBe(fixture);
 	expect(requiredElement(fixture, '.ex-navigation-map li').parentElement).toBe(rootList);
 });
