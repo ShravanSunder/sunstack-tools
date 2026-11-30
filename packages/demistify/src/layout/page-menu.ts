@@ -4,7 +4,6 @@ import type { LoadedNavigation } from './shared-navigation.ts';
 
 interface PageMenuContent {
 	readonly label: string;
-	readonly parent: NavigationPage | undefined;
 	readonly links: readonly HTMLAnchorElement[];
 }
 
@@ -53,6 +52,6 @@ export class PageMenuIsland extends HTMLElement {
 			if (sibling.id === current.id) links.push(...children.map((page) => link(page, 'child')));
 		}
 		this.replaceChildren(...links);
-		return { label: parent ? `${parent.title} › ${current.title}` : current.title, parent, links };
+		return { label: current.title, links };
 	}
 }

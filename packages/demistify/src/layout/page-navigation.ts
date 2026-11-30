@@ -10,7 +10,7 @@ export interface DocumentToolbar {
 	readonly updateTitle: (title: string) => void;
 }
 
-/** One native page-link list supplies Pages, Home, current title and breadcrumbs. No fetch needed. */
+/** Build the document toolbar from the current page and its registered neighbors. */
 export function createDocumentToolbar(
 	pageLinks: readonly HTMLAnchorElement[],
 	sharedSource?: LoadedNavigation,
@@ -97,36 +97,38 @@ export function createDocumentToolbar(
 			links[Number(event.key) - 1]?.click();
 		}
 	});
-	const breadcrumbs = document.createElement('nav');
-	breadcrumbs.className = 'ex-document-breadcrumbs';
-	breadcrumbs.setAttribute('aria-label', 'Breadcrumb');
-	const parent = menu?.parent;
-	const ancestorHref =
-		parent && sharedSource
-			? new URL(parent.href, sharedSource.sourceUrl).href
-			: !menu
-				? homeSource?.href
-				: undefined;
-	if (ancestorHref && new URL(ancestorHref).pathname !== location.pathname) {
-		const ancestor = document.createElement('a');
-		ancestor.href = ancestorHref;
-		ancestor.textContent = parent?.title ?? homeSource?.textContent ?? '';
-		const separator = document.createElement('span');
-		separator.textContent = '›';
-		separator.setAttribute('aria-hidden', 'true');
-		breadcrumbs.append(ancestor, separator);
-	}
-	const current = document.createElement('strong');
-	current.setAttribute('aria-current', 'page');
-	breadcrumbs.append(current);
-	element.append(pagesButton, breadcrumbs);
+	element.append(pagesButton);
+	const flatTitle = menu ? undefined : appendFlatBreadcrumbs(element, homeSource);
 	document.body.append(element, pagePanel);
 	return {
 		element,
 		pagesButton,
 		pagePanel,
 		updateTitle: (title: string): void => {
-			current.textContent = title;
+			if (flatTitle) flatTitle.textContent = title;
 		},
 	};
+}
+
+function appendFlatBreadcrumbs(
+	toolbar: HTMLElement,
+	home: HTMLAnchorElement | undefined,
+): HTMLElement {
+	const breadcrumbs = document.createElement('nav');
+	breadcrumbs.className = 'ex-document-breadcrumbs';
+	breadcrumbs.setAttribute('aria-label', 'Breadcrumb');
+	if (home && new URL(home.href).pathname !== location.pathname) {
+		const ancestor = document.createElement('a');
+		ancestor.href = home.href;
+		ancestor.textContent = home.textContent ?? '';
+		const separator = document.createElement('span');
+		separator.textContent = '›';
+		separator.setAttribute('aria-hidden', 'true');
+		breadcrumbs.append(ancestor, separator);
+	}
+	const title = document.createElement('strong');
+	title.setAttribute('aria-current', 'page');
+	breadcrumbs.append(title);
+	toolbar.append(breadcrumbs);
+	return title;
 }

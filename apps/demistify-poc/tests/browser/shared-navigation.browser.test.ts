@@ -746,6 +746,39 @@ test.each([
 	},
 );
 
+test('hierarchical Pages opens the same dropdown by shortcut and click', async (): Promise<void> => {
+	const { document: fixture, frame } = await openFixture(
+		'shared-navigation',
+		'',
+		'generated-fragment.html',
+	);
+	const trigger = frame.getByRole('button', { name: 'Browse pages: Specification', exact: true });
+	await expect.element(trigger).toBeVisible();
+	expect(fixture.querySelector('.ex-document-breadcrumbs')).toBeNull();
+
+	await trigger.click();
+	const menu = requiredElement(fixture, 'ex-page-menu:popover-open');
+	const links = [...menu.querySelectorAll('a')];
+	expect(links.map((link) => [link.textContent, link.dataset['pageRelation']])).toEqual([
+		['Project', 'parent'],
+		['Specification', 'sibling'],
+		['Directory page', 'sibling'],
+	]);
+	const selection = requiredElement(menu, 'a[aria-current="page"]');
+	expect(selection.textContent).toBe('Specification');
+	const openingBounds = menu.getBoundingClientRect();
+	await userEvent.keyboard('{Escape}');
+	expect(menu.matches(':popover-open')).toBe(false);
+
+	await userEvent.keyboard('p');
+	expect(menu.matches(':popover-open')).toBe(true);
+	expect(menu.getBoundingClientRect().x).toBe(openingBounds.x);
+	expect(menu.getBoundingClientRect().y).toBe(openingBounds.y);
+	await userEvent.keyboard('{ArrowDown}');
+	expect(fixture.activeElement?.textContent).toBe('Directory page');
+	expect(selection.getAttribute('aria-current')).toBe('page');
+});
+
 test('generated Map folder labels and linked branch chevrons fold in place', async (): Promise<void> => {
 	const { document: fixture, frame } = await openFixture('shared-navigation', '', 'generated.html');
 	await frame.getByRole('button', { name: 'Map', exact: true }).click();
