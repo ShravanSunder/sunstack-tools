@@ -1,11 +1,14 @@
+import { parseDeliverablesView, type DeliverablesView } from '../core/deliverables-view.ts';
+import { createIconButton } from '../core/icons.ts';
 import { reportIssue } from '../core/issues.ts';
 import {
 	parseProjectOverviewView,
 	type ProjectOverviewView,
 } from '../core/project-overview-view.ts';
 import { registerReviewSource, type ReviewSourceResult } from '../core/review-document.ts';
-import { deliveryState, linkTo } from './deliverables.ts';
+import { deliveryDetails, deliveryState, implementationTasks, linkTo } from './deliverables.ts';
 import { glossaryTerm } from './glossary.ts';
+import { openOverviewDetails } from './overview-details.ts';
 
 const decisionStatus = {
 	Open: { tone: 'question', explanation: 'Waiting for you to decide.' },
@@ -48,7 +51,14 @@ function appendList(
 	section.append(list);
 }
 
-function renderDeliverables(section: HTMLElement, view: ProjectOverviewView, source: URL): void {
+type InspectDelivery = (id: string, title: string) => void;
+
+function renderDeliverables(
+	section: HTMLElement,
+	view: ProjectOverviewView,
+	source: URL,
+	inspectDelivery: InspectDelivery,
+): void {
 	const core = view.deliverables.filter((item) => item.kind === 'core');
 	const later = view.deliverables.filter((item) => item.kind === 'later');
 	if (core.length) {
@@ -64,13 +74,19 @@ function renderDeliverables(section: HTMLElement, view: ProjectOverviewView, sou
 		grid.setAttribute('cols', '2');
 		for (const item of core) {
 			const card = document.createElement('ex-card');
-			card.setAttribute('title', `${item.id.split('/').at(-1)} · ${item.title}`);
+			const title = `${item.id.split('/').at(-1)} · ${item.title}`;
+			card.setAttribute('title', title);
+			card.setAttribute('zoom', 'none');
 			card.setAttribute('tone', item.state === 'accepted' ? 'done' : 'note');
 			const status = paragraph('');
 			status.append(deliveryState(item.state));
 			const plan = paragraph('');
 			plan.append(
 				linkTo(source, item.destination.page, 'Open deliverable', item.destination.fragment),
+				' ',
+				createIconButton('sidebar-simple', `Open details for ${title}`, (): void =>
+					inspectDelivery(item.id, title),
+				),
 			);
 			card.append(status, plan);
 			grid.append(card);
@@ -142,9 +158,10 @@ function renderProjectOverview(
 	view: ProjectOverviewView,
 	source: URL,
 	historyLink: HTMLAnchorElement | null,
+	inspectDelivery: InspectDelivery,
 ): HTMLElement {
 	const content = document.createElement('div');
-	renderDeliverables(appendSection(content, 'Deliverable progress'), view, source);
+	renderDeliverables(appendSection(content, 'Deliverable progress'), view, source, inspectDelivery);
 	appendTable(
 		appendSection(content, 'Design'),
 		['Document'],
@@ -181,6 +198,41 @@ export class ProjectOverviewIsland extends HTMLElement {
 		registerReviewSource(this, this.rendered);
 	}
 
+	private deliveryView: Promise<DeliverablesView> | undefined;
+
+	private inspectDelivery(source: URL, id: string, title: string): void {
+		const content = document.createElement('div');
+		const status = paragraph('Loading delivery details…');
+		status.setAttribute('role', 'status');
+		content.append(status);
+		openOverviewDetails(title, content);
+		this.deliveryView ??= fetch(source)
+			.then(async (response): Promise<DeliverablesView> => {
+				if (!response.ok) throw new Error(`HTTP ${response.status} loading delivery details.`);
+				return parseDeliverablesView(await response.text());
+			})
+			.catch((error: unknown): never => {
+				this.deliveryView = undefined;
+				throw error;
+			});
+		void this.deliveryView.then(
+			(view): void => {
+				const item = view.deliverables[id];
+				if (item?.kind !== 'core') {
+					status.textContent = 'Delivery details are unavailable.';
+					return;
+				}
+				const tasks = implementationTasks(item);
+				const evidence = deliveryDetails(item, source);
+				content.replaceChildren(...(tasks ? [tasks, evidence] : [evidence]));
+			},
+			(): void => {
+				status.textContent =
+					'Delivery details are unavailable. Open the deliverable to read its plan.';
+			},
+		);
+	}
+
 	private async load(): Promise<ReviewSourceResult> {
 		this.setAttribute('aria-busy', 'true');
 		try {
@@ -193,8 +245,11 @@ export class ProjectOverviewIsland extends HTMLElement {
 			const historyLink = this.querySelector<HTMLAnchorElement>(
 				':scope > a[slot="decision-history"]',
 			);
+			const deliverySource = new URL('./deliverables.generated.json', source);
 			this.replaceChildren(
-				renderProjectOverview(parseProjectOverviewView(text), source, historyLink),
+				renderProjectOverview(parseProjectOverviewView(text), source, historyLink, (id, title) =>
+					this.inspectDelivery(deliverySource, id, title),
+				),
 			);
 			this.dispatchEvent(new CustomEvent('island-ready', { bubbles: true }));
 			return { kind: 'loaded', source: text };

@@ -16,7 +16,7 @@ import {
 } from '../core/initiative-view.ts';
 import { reportIssue } from '../core/issues.ts';
 import { registerReviewSource, type ReviewSourceResult } from '../core/review-document.ts';
-import { deliveryDetails, deliveryState, linkTo } from './deliverables.ts';
+import { deliveryDetails, deliveryState, implementationTasks, linkTo } from './deliverables.ts';
 import { openDrawer } from './drawer.ts';
 import { explainRecord, glossaryTerm } from './glossary.ts';
 
@@ -157,6 +157,8 @@ function renderDelivery(
 			);
 		}
 	}
+	const tasks = implementationTasks(delivery);
+	if (tasks) details.firstElementChild?.after(tasks);
 	if (context.hasChildNodes()) details.firstElementChild?.after(context);
 	parent.append(details);
 }

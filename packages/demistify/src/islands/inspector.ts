@@ -190,14 +190,8 @@ function takeContent(
 	addButton('magnifying-glass-minus', 'Zoom out', (): void => updateScale(scale - 0.25));
 	header.append(magnification);
 	addButton('magnifying-glass-plus', 'Zoom in', (): void => updateScale(scale + 0.25));
-	if (readableWidth > 0) {
-		const readLabels = document.createElement('button');
-		readLabels.type = 'button';
-		readLabels.className = 'ex-inspect-read-labels';
-		readLabels.textContent = 'Read labels';
-		readLabels.addEventListener('click', (): void => updateScale(readableScale()));
-		header.append(readLabels);
-	}
+	if (readableWidth > 0)
+		addButton('text-aa', 'Read labels', (): void => updateScale(readableScale()));
 	addButton('arrow-counter-clockwise', 'Reset zoom', (): void => {
 		updateScale(1);
 		body.scrollTo({ left: 0, top: 0 });

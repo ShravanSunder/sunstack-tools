@@ -28,10 +28,11 @@
 	margin: 0;
 	padding: 0;
 }
+.ex-navigation-map li {
+	margin: 0;
+}
 .ex-navigation-map li > ul {
-	margin-inline-start: var(--space-2);
-	padding-inline-start: var(--space-2);
-	border-inline-start: 1px solid var(--rule);
+	margin-inline-start: var(--space-4);
 }
 .ex-navigation-map-row {
 	display: flex;
@@ -52,6 +53,12 @@
 	display: block;
 }
 .ex-navigation-map-title {
+	font-weight: 400;
+}
+:is(.ex-navigation-map-results > ul, .ex-navigation-map-results > ul > li > ul)
+	> li
+	> .ex-navigation-map-row
+	.ex-navigation-map-title {
 	font-weight: 550;
 }
 .ex-navigation-map-count {
@@ -68,9 +75,6 @@
 	min-width: 0;
 	overflow-wrap: anywhere;
 }
-div.ex-navigation-map-row {
-	font-weight: 650;
-}
 .ex-navigation-map-row:is(:hover, :focus) {
 	color: var(--accent);
 	background: color-mix(in srgb, var(--accent) 8%, transparent);
@@ -82,30 +86,50 @@ div.ex-navigation-map-row {
 .ex-navigation-map-empty {
 	color: var(--ink-soft);
 }
-.ex-navigation-map :is(.ex-navigation-map-branch, .ex-navigation-map-ref) {
+.ex-navigation-map-branch {
 	position: relative;
 }
-.ex-navigation-map-branch > .ex-navigation-map-row {
-	padding-inline-start: var(--space-10);
+.ex-navigation-map ul:has(> .ex-navigation-map-branch) > li > .ex-navigation-map-row {
+	padding-inline-start: var(--space-8);
 }
-.ex-navigation-map-ref > .ex-navigation-map-row {
-	padding-inline-end: var(--space-10);
+.ex-navigation-map-branch:has(> .ex-navigation-map-toggle:enabled) > div.ex-navigation-map-row {
+	cursor: pointer;
+}
+a.ex-navigation-map-row {
+	color: var(--link-color);
+}
+a.ex-navigation-map-row:is(:hover, :focus-visible) .ex-navigation-map-title {
+	text-decoration: underline;
+	text-underline-offset: 0.14em;
 }
 .ex-navigation-map-row[aria-current] {
 	background: var(--selection-surface);
 }
-.ex-navigation-map :is(.ex-navigation-map-toggle, .ex-navigation-map-reference) {
-	position: absolute;
-	inset-block-start: var(--space-1);
-	inline-size: 28px;
-	block-size: 28px;
+.ex-navigation-map[data-search-active]
+	.ex-navigation-map-row[data-match='false']:not(:hover, :focus-visible) {
+	color: var(--ink);
 	background: transparent;
 }
-.ex-navigation-map-toggle {
-	inset-inline-start: var(--space-1);
+.ex-navigation-map[data-search-active]
+	.ex-navigation-map-row[data-match='false']
+	.ex-navigation-map-title {
+	font-weight: 400;
 }
-.ex-navigation-map-reference {
-	inset-inline-end: var(--space-1);
+.ex-navigation-map[data-search-active] .ex-navigation-map-row[data-match='false'] .ph {
+	color: var(--ink-soft);
+}
+.ex-navigation-map-toggle {
+	position: absolute;
+	z-index: 1;
+	inset-block-start: var(--space-1);
+	inset-inline-start: var(--space-1);
+	inline-size: 24px;
+	block-size: 24px;
+	border: 0;
+	background: transparent;
+}
+.ex-navigation-map-toggle .ph {
+	font-size: var(--text-sm);
 }
 .ex-navigation-error {
 	color: var(--ink);

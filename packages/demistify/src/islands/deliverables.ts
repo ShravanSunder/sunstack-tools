@@ -55,11 +55,30 @@ export function linkTo(
 	return link;
 }
 
+export function implementationTasks(item: CoreDeliverableView): HTMLElement | undefined {
+	const issues = item.implementation.issues;
+	if (!issues.length) return undefined;
+	const section = document.createElement('section');
+	const heading = document.createElement('h3');
+	heading.textContent = 'Implementation tasks';
+	const list = document.createElement('ul');
+	for (const issue of issues) {
+		const row = document.createElement('li');
+		row.append(
+			`${issue.title} · `,
+			glossaryTerm(issue.state === 'closed' ? 'Closed' : 'Open', issueStateGlossary[issue.state]),
+		);
+		list.append(row);
+	}
+	section.append(heading, list);
+	return section;
+}
+
 export function deliveryDetails(
 	item: CoreDeliverableView,
 	source: URL,
 	showAssignments = true,
-): HTMLElement {
+): HTMLDetailsElement {
 	const details = document.createElement('details');
 	const summary = document.createElement('summary');
 	summary.textContent = 'Checks and evidence';
@@ -83,10 +102,6 @@ export function deliveryDetails(
 	}
 	if (item.implementation.candidate) add(`Candidate: ${item.implementation.candidate}`);
 	if (item.verification.build) add(`Verification build: ${item.verification.build}`);
-	for (const issue of item.implementation.issues)
-		add(`${issue.title} · `).append(
-			glossaryTerm(issue.state === 'closed' ? 'Closed' : 'Open', issueStateGlossary[issue.state]),
-		);
 	for (const check of item.verification.checks) {
 		const reason = 'reason' in check ? check.reason : undefined;
 		const entry = add(check.id);
@@ -206,7 +221,10 @@ export class DeliverablesIsland extends HTMLElement {
 				paragraph.textContent = reason;
 				state.append(paragraph);
 			}
-			row.insertCell().append(deliveryDetails(item, source));
+			const details = deliveryDetails(item, source);
+			const tasks = implementationTasks(item);
+			if (tasks) details.firstElementChild?.after(tasks);
+			row.insertCell().append(details);
 		}
 		wrapper.append(table);
 		this.replaceChildren(wrapper);

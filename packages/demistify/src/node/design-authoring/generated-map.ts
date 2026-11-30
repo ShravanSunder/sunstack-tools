@@ -5,6 +5,7 @@ import typescript from 'typescript';
 import { z } from 'zod';
 
 import type { InitiativeView, ProjectRecord } from '../../core/initiative-view.ts';
+import { deliveryMapGroupTitles } from '../../core/map-kind.ts';
 import type { NavigationTarget, SharedMapNode } from '../../core/shared-navigation.ts';
 import type { NavigationRegistry } from './design-navigation.ts';
 import { readLiteral } from './read-design.ts';
@@ -136,7 +137,6 @@ export function buildGeneratedMap({
 	if (!home) return [];
 	const records = new Map(view.records.map((record) => [record.id, record]));
 	const deliverables = Object.values(view.deliverables);
-	const milestonesByDeliverable = new Map<string, MapNode[]>();
 	const mapDeliverables = new Map<string, MapNode>();
 
 	function target(destination: Destination | undefined): NavigationTarget | undefined {
@@ -185,11 +185,6 @@ export function buildGeneratedMap({
 	const milestoneNodes: MapNode[] = milestones.map((milestone) => {
 		const id = `milestone:${milestone.id}`;
 		const fragment = `ms_${milestone.id}`;
-		for (const deliverableId of milestone.core)
-			if (!view.deliverables[deliverableId])
-				throw new Error(
-					`Milestone ${milestone.id} references unknown deliverable ${deliverableId}.`,
-				);
 		const node: MapNode = {
 			id,
 			kind: 'milestone',
@@ -198,27 +193,14 @@ export function buildGeneratedMap({
 			target: { page: home.id, ...(homeFragments.has(fragment) && { fragment }) },
 			children: [],
 		};
-		node.children.push(
-			...view.order.flatMap((project) =>
-				group(
-					`${id}:${project}`,
-					view.projects[project]?.title ?? project,
-					deliverables.flatMap((deliverable) => {
-						if (
-							!deliverable.id.startsWith(`${project}/`) ||
-							!milestone.core.includes(deliverable.id)
-						)
-							return [];
-						const full = mapDeliverables.get(deliverable.id);
-						if (!full) return [];
-						const memberships = milestonesByDeliverable.get(deliverable.id) ?? [];
-						memberships.push(node);
-						milestonesByDeliverable.set(deliverable.id, memberships);
-						return [reference(id, full)];
-					}),
-				),
-			),
-		);
+		for (const deliverableId of new Set(milestone.core)) {
+			const full = mapDeliverables.get(deliverableId);
+			if (!full)
+				throw new Error(
+					`Milestone ${milestone.id} references unknown deliverable ${deliverableId}.`,
+				);
+			node.children.push(reference(id, full));
+		}
 		return node;
 	});
 
@@ -238,52 +220,31 @@ export function buildGeneratedMap({
 		full.children.push(
 			...group(
 				`${id}:needs`,
-				'Needs',
+				deliveryMapGroupTitles.needs,
 				[...needs].flatMap((need) =>
 					mapRecord(id, { id: need, label: records.get(need)?.title ?? need }),
 				),
 			),
 			...group(
 				`${id}:rules`,
-				'Rules',
+				deliveryMapGroupTitles.rules,
 				links.rules.flatMap((link) => mapRecord(id, link)),
 			),
 			...group(
 				`${id}:realizations`,
-				'Realizations',
+				deliveryMapGroupTitles.realizations,
 				links.designItems.flatMap((link) => mapRecord(id, link)),
 			),
 			...group(
 				`${id}:checks`,
-				'Checks',
+				deliveryMapGroupTitles.checks,
 				links.verificationChecks.flatMap((link) => mapRecord(id, link)),
 			),
 			...group(
 				`${id}:governance`,
-				'Decided by',
+				deliveryMapGroupTitles.governance,
 				links.governingItems.flatMap((link) => mapRecord(id, link)),
 			),
-			...group(
-				`${id}:work`,
-				'Work',
-				deliverable.implementation.issues.map((issue) => ({
-					id: `issue:${deliverable.id}/${issue.id}`,
-					kind: 'issue',
-					title: issue.title,
-					icon: 'bug',
-					target: full.target,
-					children: [],
-				})),
-			),
-			...group(`${id}:links`, 'Links', [
-				...deliverable.blockedBy.flatMap((prerequisite) => {
-					const prerequisiteNode = mapDeliverables.get(prerequisite);
-					return prerequisiteNode ? [reference(id, prerequisiteNode)] : [];
-				}),
-				...(milestonesByDeliverable.get(deliverable.id) ?? []).map((milestone) =>
-					reference(id, milestone),
-				),
-			]),
 		);
 	}
 

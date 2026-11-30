@@ -1140,6 +1140,23 @@ test.each([1400, 390])(
 		const overview = fixtureLocator(frame, owner);
 		await expect.element(overview.getByText('1/2', { exact: true })).toBeVisible();
 		expect(owner.querySelectorAll('ex-card')).toHaveLength(2);
+		const deliveryTrigger = overview.getByRole('button', {
+			name: 'Open details for DEL-01 · Save the completed result',
+		});
+		await deliveryTrigger.click();
+		const delivery = frame.getByRole(width === 390 ? 'dialog' : 'complementary', {
+			name: 'DEL-01 · Save the completed result',
+			exact: true,
+		});
+		await expect
+			.element(delivery.getByRole('heading', { name: 'Implementation tasks' }))
+			.toBeVisible();
+		await expect.element(delivery.getByText(/Persist the completed result/)).toBeVisible();
+		await expect
+			.element(delivery.getByRole('button', { name: 'Closed', exact: true }))
+			.toBeVisible();
+		await delivery.getByRole('button', { name: 'Close', exact: true }).click();
+		await expect.element(deliveryTrigger).toHaveFocus();
 		const tables = owner.querySelectorAll('table');
 		expect(
 			[...tables].map((table) =>

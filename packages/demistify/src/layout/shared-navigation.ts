@@ -1,4 +1,5 @@
 import type { SearchDestination } from '../core/document-search.ts';
+import { deliveryMapGroupTitles } from '../core/map-kind.ts';
 import {
 	navigationTargetHref,
 	sharedMapReference,
@@ -93,6 +94,26 @@ export function hierarchicalSearchPages(
 	return entries;
 }
 
+const deliveryGroupTitlesByKey = new Map<string, string>(Object.entries(deliveryMapGroupTitles));
+
+// Bundles published before the menu change still use the same generated group IDs.
+function normalizeDeliveryMapGroups(nodes: readonly SharedMapNode[]): void {
+	for (const node of nodes) {
+		if (node.kind === 'deliverable' && node.id) {
+			const groupPrefix = `group:${node.id}:`;
+			node.children = node.children.filter((child): boolean => {
+				if (child.kind !== 'group' || !child.id?.startsWith(groupPrefix)) return true;
+				const key = child.id.slice(groupPrefix.length);
+				if (key === 'links' || key === 'work') return false;
+				const title = deliveryGroupTitlesByKey.get(key);
+				if (title) child.title = title;
+				return true;
+			});
+		}
+		normalizeDeliveryMapGroups(node.children);
+	}
+}
+
 /** Load once at the source boundary; every control receives the same validated meaning. */
 export async function loadSharedNavigation(
 	reference: string,
@@ -106,6 +127,7 @@ export async function loadSharedNavigation(
 	const parsed = sharedNavigationSchema.safeParse(raw);
 	if (!parsed.success)
 		throw new Error(parsed.error.issues.map((issue): string => issue.message).join('; '));
+	normalizeDeliveryMapGroups(parsed.data.map);
 	return { navigation: parsed.data, sourceUrl: response.url || address.href };
 }
 

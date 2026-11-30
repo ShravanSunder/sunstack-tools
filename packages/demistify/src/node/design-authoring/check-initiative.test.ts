@@ -635,7 +635,7 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 		});
 		await writeFile(
 			join(root, 'milestones.ts'),
-			"export default [{ id: 'M1', title: 'Milestone one', prerequisites: [], core: ['sessions/DEL-01'] }, { id: 'M0', title: 'Another milestone', prerequisites: ['M1'], core: ['messages/DEL-01'] }] as const;",
+			"export default [{ id: 'M1', title: 'Milestone one', prerequisites: [], core: ['sessions/DEL-01', 'messages/DEL-01'] }, { id: 'M0', title: 'Another milestone', prerequisites: ['M1'], core: ['messages/DEL-01'] }] as const;",
 		);
 		const sessionHome = join(sessions, 'index.html');
 		await writeFile(
@@ -651,10 +651,27 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 		);
 		const milestones = withMilestones.map[0]?.children.find(({ id }) => id === 'group:milestones');
 		expect(milestones?.children.map(({ id }) => id)).toEqual(['milestone:M1', 'milestone:M0']);
-		expect(milestones?.children[0]?.children[0]?.children[0]).toMatchObject({
-			ref: 'deliverable:sessions/DEL-01',
-			children: [],
-		});
+		expect(milestones?.children[0]?.children).toMatchObject([
+			{ ref: 'deliverable:sessions/DEL-01', children: [] },
+			{ ref: 'deliverable:messages/DEL-01', children: [] },
+		]);
+		const projectsWithMilestones = withMilestones.map[0]?.children.find(
+			({ id }) => id === 'group:projects',
+		);
+		const sessionDeliverable = projectsWithMilestones?.children
+			.flatMap(({ children }) => children)
+			.find(({ id }) => id === 'deliverable:sessions/DEL-01');
+		expect(sessionDeliverable?.children.map(({ id, title }) => [id, title])).toEqual([
+			['group:deliverable:sessions/DEL-01:needs', 'Requirements'],
+			['group:deliverable:sessions/DEL-01:rules', 'Specification'],
+			['group:deliverable:sessions/DEL-01:checks', 'Verification Design'],
+		]);
+		const sessionDeliveryView = deliverablesViewSchema.parse(
+			JSON.parse(await readFile(join(sessions, 'deliverables.generated.json'), 'utf8')),
+		);
+		expect(coreView(sessionDeliveryView, 'sessions/DEL-01').implementation.issues).toEqual([
+			{ id: 'task', title: 'Task', state: 'open' },
+		]);
 		const sharedPage = join(shared, 'index.html');
 		const sharedMarkup = await readFile(sharedPage, 'utf8');
 		await writeFile(
