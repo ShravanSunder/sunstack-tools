@@ -124,6 +124,7 @@ export const shippedIconNames = [
 	'question',
 	'sidebar-simple',
 	'signpost',
+	'text-aa',
 	'warning',
 	'x',
 ] as const;

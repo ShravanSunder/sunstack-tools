@@ -217,22 +217,21 @@ ex-mermaid > .ex-inspect-controls {
 }
 .ex-inspect-header {
 	display: flex;
+	flex: none;
 	align-items: center;
 	flex-wrap: wrap;
 	gap: var(--space-2);
-	padding: var(--space-3) var(--space-5);
+	min-block-size: var(--ex-document-toolbar-height, 44px);
+	padding: var(--space-1) var(--space-5);
 	border-bottom: 1px solid var(--rule);
-	font: 600 var(--text-md) var(--font-display);
+	background: var(--surface-page);
+	font: 600 var(--text-sm) var(--font-display);
 }
 .ex-inspect-header strong {
 	flex: 1;
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-.ex-inspect-read-labels {
-	min-height: var(--space-8);
 	white-space: nowrap;
 }
 .ex-inspect-body {
@@ -505,9 +504,6 @@ ex-callout[type='risk'] {
 }
 
 @media (max-width: 760px) {
-	.ex-inspect-header:has(> .ex-inspect-read-labels) strong {
-		flex-basis: 100%;
-	}
 	.ex-inspect-controls > .ex-inspect-sidebar {
 		display: none;
 	}

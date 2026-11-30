@@ -308,11 +308,9 @@ flowchart LR
 		expect(fixtureWindow.getComputedStyle(panel).backgroundColor).toBe(
 			fixtureWindow.getComputedStyle(colorProbe).backgroundColor,
 		);
-		colorProbe.style.backgroundColor = 'var(--section-heading-fill)';
-		const headingFill = fixtureWindow.getComputedStyle(header).backgroundColor;
-		expect(headingFill).toBe(fixtureWindow.getComputedStyle(colorProbe).backgroundColor);
-		expect(headingFill).not.toBe('rgba(0, 0, 0, 0)');
-		expect(headingFill).not.toBe(fixtureWindow.getComputedStyle(panel).backgroundColor);
+		expect(fixtureWindow.getComputedStyle(header).backgroundColor).toBe(
+			fixtureWindow.getComputedStyle(toolbar).backgroundColor,
+		);
 		colorProbe.remove();
 		expect(panel.querySelectorAll('ex-card, .ex-card-head')).toHaveLength(0);
 		expect(header.querySelectorAll('button[aria-label^="Zoom"]')).toHaveLength(0);

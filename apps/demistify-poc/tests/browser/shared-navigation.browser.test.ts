@@ -726,6 +726,32 @@ test.each([
 	},
 );
 
+test('generated Map folder labels and linked branch chevrons fold in place', async (): Promise<void> => {
+	const { document: fixture, frame } = await openFixture('shared-navigation', '', 'generated.html');
+	await frame.getByRole('button', { name: 'Map', exact: true }).click();
+	const map = frame.getByRole('complementary', { name: 'Map', exact: true });
+	const branch = '[id="ex-shared-map-group:projects"]';
+	const project = map.getByRole('link', { name: 'Project', exact: true });
+	const rootList = requiredElement(fixture, '.ex-navigation-map li').parentElement;
+	await expect.element(map.getByRole('button', { name: 'Collapse Projects' })).toBeVisible();
+	await expect.element(project).toBeVisible();
+	await map.getByRole('button', { name: 'Expand Delivery outline', exact: true }).click();
+	await expect.element(map.getByRole('button', { name: 'Expand Requirements' })).toBeVisible();
+	await expect.element(map.getByRole('button', { name: 'Expand Work' })).not.toBeInTheDocument();
+	await fixtureLocator(frame, requiredElement(fixture, branch)).click();
+	await expect.element(project).not.toBeInTheDocument();
+	await fixtureLocator(frame, requiredElement(fixture, branch)).click();
+	await expect.element(project).toBeVisible();
+	const leaf = requiredElement(fixture, '[id="ex-shared-map-record:project/R1"]').parentElement;
+	expect(leaf?.querySelector(':scope > button')).toBeNull();
+	await map.getByRole('button', { name: 'Collapse Project', exact: true }).click();
+	await expect
+		.element(map.getByRole('button', { name: 'Expand Project', exact: true }))
+		.toBeVisible();
+	expect(currentFixture()).toBe(fixture);
+	expect(requiredElement(fixture, '.ex-navigation-map li').parentElement).toBe(rootList);
+});
+
 test.each(['{ArrowRight}', '{Enter}'])(
 	'keyboard %s opens a closed generated Map branch and focuses its first child',
 	async (key): Promise<void> => {
@@ -736,10 +762,11 @@ test.each(['{ArrowRight}', '{Enter}'])(
 		);
 		await frame.getByRole('button', { name: 'Map', exact: true }).click();
 		const map = frame.getByRole('complementary', { name: 'Map', exact: true });
-		await expect.element(map.getByRole('button', { name: 'Expand Projects' })).toBeVisible();
+		await map.getByRole('button', { name: 'Collapse Projects' }).click();
 		await expect
 			.element(map.getByRole('link', { name: 'Project', exact: true }))
 			.not.toBeInTheDocument();
+		await map.getByRole('searchbox', { name: 'Search groups and requirements' }).click();
 		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
 		expect(fixture.activeElement?.getAttribute('aria-label')).toBe('Projects');
 		await userEvent.keyboard(key);

@@ -10,21 +10,6 @@
 	--ex-drawer-used-width: min(var(--ex-overview-drawer-width, 720px), 720px, 60vw);
 }
 
-:is(.ex-drawer, .ex-inspect-dialog)[data-presentation='overview-details'] {
-	background: var(--surface-document-card);
-}
-[data-presentation='overview-details'] > .ex-inspect-header {
-	flex: none;
-	flex-wrap: nowrap;
-	block-size: var(--ex-document-toolbar-height, 44px);
-	gap: var(--space-2);
-	padding: var(--space-1) var(--space-3);
-	background: var(--section-heading-fill);
-	font: var(--text-sm) var(--font-display);
-}
-[data-presentation='overview-details'] > .ex-inspect-body {
-	padding: var(--space-5);
-}
 ex-overview-details {
 	display: grid;
 	gap: var(--space-5);
@@ -79,16 +64,18 @@ ex-overview-details > ex-mermaid > svg {
 .ex-drawer[hidden] {
 	display: none;
 }
-.ex-drawer > .ex-inspect-body,
-.ex-inspect-dialog[data-mode='sidebar'] > .ex-inspect-body {
+:is(.ex-drawer[data-presentation], .ex-inspect-dialog[data-mode='sidebar']) {
+	background: var(--surface-document-card);
+}
+:is(.ex-drawer, .ex-inspect-dialog[data-mode='sidebar']) > .ex-inspect-body {
 	font-size: var(--text-base);
+	padding: var(--space-5);
 }
 .ex-drawer > .ex-inspect-body {
 	flex: 1;
 	min-height: 0;
 	overflow: auto;
 	overscroll-behavior: contain;
-	padding: var(--space-5);
 }
 .ex-drawer-handle {
 	position: absolute;

@@ -14,24 +14,30 @@ export class OverviewDetailsIsland extends HTMLElement {
 	open(): void {
 		const authoredLabel = this.getAttribute('label')?.trim();
 		const label = authoredLabel?.length ? authoredLabel : 'Details';
-		openDrawer(label, (close) => {
-			const content = copyInspectionContent(this);
-			if (!content) return undefined;
+		const content = copyInspectionContent(this);
+		if (content) {
 			content.removeAttribute('id');
-			const header = document.createElement('header');
-			header.className = 'ex-inspect-header';
-			const title = document.createElement('strong');
-			title.textContent = label;
-			header.append(title, createIconButton('x', 'Close', close));
-			const body = document.createElement('div');
-			body.className = 'ex-inspect-body';
-			body.append(content);
-			return {
-				header,
-				body,
-				presentation: { kind: 'overview-details' },
-				restore: (): void => {},
-			};
-		});
+			openOverviewDetails(label, content);
+		}
 	}
+}
+
+/** Give authored and generated overview content the same sidebar presentation. */
+export function openOverviewDetails(label: string, content: HTMLElement): void {
+	openDrawer(label, (close) => {
+		const header = document.createElement('header');
+		header.className = 'ex-inspect-header';
+		const title = document.createElement('strong');
+		title.textContent = label;
+		header.append(title, createIconButton('x', 'Close', close));
+		const body = document.createElement('div');
+		body.className = 'ex-inspect-body';
+		body.append(content);
+		return {
+			header,
+			body,
+			presentation: { kind: 'overview-details' },
+			restore: (): void => {},
+		};
+	});
 }
