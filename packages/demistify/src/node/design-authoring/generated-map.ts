@@ -5,7 +5,7 @@ import typescript from 'typescript';
 import { z } from 'zod';
 
 import type { InitiativeView, ProjectRecord } from '../../core/initiative-view.ts';
-import { deliveryMapGroupTitles } from '../../core/map-kind.ts';
+import { deliveryMapGroups } from '../../core/map-kind.ts';
 import type { NavigationTarget, SharedMapNode } from '../../core/shared-navigation.ts';
 import type { NavigationRegistry } from './design-navigation.ts';
 import { readLiteral } from './read-design.ts';
@@ -77,7 +77,12 @@ const recordKinds = {
 	assumption: 'assumption',
 } as const satisfies Record<ProjectRecord['kind'], MapNode['kind']>;
 
-function group(id: string, title: string, children: readonly SharedMapNode[]): MapNode[] {
+function group(
+	id: string,
+	title: string,
+	children: readonly SharedMapNode[],
+	icon: SharedMapNode['icon'] = 'folder',
+): MapNode[] {
 	return children.length
 		? [
 				{
@@ -85,11 +90,20 @@ function group(id: string, title: string, children: readonly SharedMapNode[]): M
 					kind: 'group',
 					title,
 					count: children.length,
-					icon: 'folder',
+					icon,
 					children: [...children],
 				},
 			]
 		: [];
+}
+
+function deliveryGroup(
+	deliverableId: string,
+	key: keyof typeof deliveryMapGroups,
+	children: readonly SharedMapNode[],
+): MapNode[] {
+	const { title, icon } = deliveryMapGroups[key];
+	return group(`${deliverableId}:${key}`, title, children, icon);
 }
 
 function status(state: string): SharedMapNode['status'] {
@@ -218,31 +232,31 @@ export function buildGeneratedMap({
 			),
 		);
 		full.children.push(
-			...group(
-				`${id}:needs`,
-				deliveryMapGroupTitles.needs,
+			...deliveryGroup(
+				id,
+				'needs',
 				[...needs].flatMap((need) =>
 					mapRecord(id, { id: need, label: records.get(need)?.title ?? need }),
 				),
 			),
-			...group(
-				`${id}:rules`,
-				deliveryMapGroupTitles.rules,
+			...deliveryGroup(
+				id,
+				'rules',
 				links.rules.flatMap((link) => mapRecord(id, link)),
 			),
-			...group(
-				`${id}:realizations`,
-				deliveryMapGroupTitles.realizations,
+			...deliveryGroup(
+				id,
+				'realizations',
 				links.designItems.flatMap((link) => mapRecord(id, link)),
 			),
-			...group(
-				`${id}:checks`,
-				deliveryMapGroupTitles.checks,
+			...deliveryGroup(
+				id,
+				'checks',
 				links.verificationChecks.flatMap((link) => mapRecord(id, link)),
 			),
-			...group(
-				`${id}:governance`,
-				deliveryMapGroupTitles.governance,
+			...deliveryGroup(
+				id,
+				'governance',
 				links.governingItems.flatMap((link) => mapRecord(id, link)),
 			),
 		);

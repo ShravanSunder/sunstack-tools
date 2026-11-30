@@ -757,6 +757,21 @@ test('generated Map folder labels and linked branch chevrons fold in place', asy
 	await expect.element(project).toBeVisible();
 	await map.getByRole('button', { name: 'Expand Delivery outline', exact: true }).click();
 	await expect.element(map.getByRole('button', { name: 'Expand Requirements' })).toBeVisible();
+	await map.getByRole('button', { name: 'Expand Requirements' }).click();
+	const requirements = requiredElement(
+		fixture,
+		'[id="ex-shared-map-group:deliverable:project/DEL-01:needs"]',
+	);
+	const requirement = requiredElement(
+		fixture,
+		'[id="ex-shared-map-record:deliverable:project/DEL-01:project/U1"]',
+	);
+	expect(
+		requiredElement(requirement, '.ph').getBoundingClientRect().left -
+			requiredElement(requirements, '.ph').getBoundingClientRect().left,
+	).toBeCloseTo(16, 0);
+	expect(requirement.parentElement?.querySelector(':scope > button')).toBeNull();
+	expect(requirements.querySelector('.ph-users')).not.toBeNull();
 	await expect.element(map.getByRole('button', { name: 'Expand Work' })).not.toBeInTheDocument();
 	await fixtureLocator(frame, requiredElement(fixture, branch)).click();
 	await expect.element(project).not.toBeInTheDocument();

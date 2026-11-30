@@ -18,11 +18,11 @@ export const mapKindSchema = z.enum([
 
 export type MapKind = z.infer<typeof mapKindSchema>;
 
-/** Stable generated group keys and their reader-facing labels. */
-export const deliveryMapGroupTitles = {
-	needs: 'Requirements',
-	rules: 'Specification',
-	realizations: 'Program Design',
-	checks: 'Verification Design',
-	governance: 'Decisions',
+/** Reader-facing labels and subject icons for stable generated group keys. */
+export const deliveryMapGroups = {
+	needs: { title: 'Requirements', icon: 'users' },
+	rules: { title: 'Specification', icon: 'book-open' },
+	realizations: { title: 'Program Design', icon: 'stack' },
+	checks: { title: 'Verification Design', icon: 'test-tube' },
+	governance: { title: 'Decisions', icon: 'git-branch' },
 } as const;
