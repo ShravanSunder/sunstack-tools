@@ -11,3 +11,5 @@ Use a neutral fill for reader controls and Map search while retaining their inte
 Keep Map leaves aligned one level deeper than their parents and use the design section icons for deliverable groups.
 
 Show only the current title in the hierarchical Pages launcher. Use an accent marker for the current page and indent its children in the existing dropdown.
+
+Connect the depth changes in the Pages dropdown with a guide sized to the actual rows. Anchor the comment count to its toolbar button.

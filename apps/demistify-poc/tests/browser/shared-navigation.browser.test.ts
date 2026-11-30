@@ -766,6 +766,19 @@ test('hierarchical Pages opens the same dropdown by shortcut and click', async (
 	]);
 	const selection = requiredElement(menu, 'a[aria-current="page"]');
 	expect(selection.textContent).toBe('Specification');
+	await expect
+		.poll(() => menu.querySelector('.ex-page-menu-guide path')?.getAttribute('d') ?? '')
+		.toMatch(/C/);
+	const activeStroke = requiredElement(menu, '.ex-page-menu-guide-current');
+	const track = requiredElement(menu, '.ex-page-menu-guide').getBoundingClientRect();
+	expect(Number(activeStroke.getAttribute('y1')) + track.top).toBeCloseTo(
+		selection.getBoundingClientRect().top + 1.5,
+		0,
+	);
+	expect(Number(activeStroke.getAttribute('y2')) + track.top).toBeCloseTo(
+		selection.getBoundingClientRect().bottom - 1.5,
+		0,
+	);
 	const openingBounds = menu.getBoundingClientRect();
 	await userEvent.keyboard('{Escape}');
 	expect(menu.matches(':popover-open')).toBe(false);

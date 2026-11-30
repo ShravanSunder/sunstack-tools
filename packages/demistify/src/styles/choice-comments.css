@@ -294,8 +294,8 @@ ex-section-item[record]
 }
 .ex-comments-count {
 	position: absolute;
-	top: -5px;
-	right: -5px;
+	inset-block-start: -2px;
+	inset-inline-end: -1px;
 	min-width: 16px;
 	padding-inline: 4px;
 	border-radius: var(--radius-pill);

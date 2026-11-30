@@ -23,6 +23,10 @@
 	margin: 0;
 	flex: none;
 }
+.ex-comments-trigger,
+.ex-reader-controls > .ex-comments-trigger {
+	position: relative;
+}
 .ex-document-toolbar {
 	gap: var(--space-2);
 	container-type: inline-size;

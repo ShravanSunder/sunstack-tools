@@ -192,25 +192,50 @@ ex-page-menu.ex-pages-panel a {
 	color: var(--ink-soft);
 	font-weight: 400;
 }
+.ex-page-menu-links {
+	position: relative;
+}
+.ex-page-menu-guide {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	pointer-events: none;
+	fill: none;
+	stroke: color-mix(in srgb, var(--ink-soft) 45%, transparent);
+	stroke-width: 2px;
+}
+.ex-page-menu-guide-current {
+	stroke: var(--selection-color);
+	stroke-width: 3px;
+	stroke-linecap: round;
+}
+.ex-page-menu-links > a {
+	position: relative;
+}
+.ex-page-menu-links > a[data-page-depth='1'] {
+	margin-inline-start: var(--space-4);
+}
+.ex-page-menu-links > a[data-page-depth='2'] {
+	margin-inline-start: var(--space-8);
+}
+.ex-page-menu-links > a[data-page-relation='parent'] + a,
+.ex-page-menu-links > a[data-page-relation='sibling'] + a[data-page-relation='child'],
+.ex-page-menu-links > a[data-page-relation='child'] + a[data-page-relation='sibling'] {
+	margin-block-start: var(--space-2);
+}
 ex-page-menu.ex-pages-panel a[data-page-relation='parent'] {
-	margin-block-end: var(--space-2);
-	border-block-end: 1px solid var(--rule);
-	padding-block-end: var(--space-2);
 	color: var(--ink);
 }
-ex-page-menu.ex-pages-panel a[data-page-relation='sibling'],
-ex-page-menu.ex-pages-panel a[data-page-relation='child'] {
-	border-inline-start: 2px solid var(--rule);
-}
-ex-page-menu.ex-pages-panel a[data-page-relation='child'] {
-	margin-inline-start: var(--space-4);
+.ex-page-menu-links:not([data-guide-ready]) > a[aria-current='page'] {
+	border-inline-start-color: var(--selection-color);
 }
 ex-page-menu.ex-pages-panel a:is(:hover, :focus-visible) {
 	background: transparent;
 	color: var(--ink);
 }
 ex-page-menu.ex-pages-panel a[aria-current='page'] {
-	border-inline-start-color: var(--selection-color);
 	background: transparent;
 	color: var(--ink);
 }
