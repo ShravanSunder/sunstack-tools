@@ -1,0 +1,7 @@
+---
+'@sunstack/demistify': patch
+---
+
+Align compact progress rings and counts at the end of Overview details title rows. Keep space between the title and the progress indicator as the sidebar narrows.
+
+Use the neutral reader surface in Pages and Cmd-K. Use indentation for child pages and align navigation icons with the first line of their titles.

@@ -32,19 +32,14 @@ export class PageMenuIsland extends HTMLElement {
 
 		function link(
 			page: NavigationPage,
-			glyph: string,
 			relation: 'parent' | 'sibling' | 'child',
 		): HTMLAnchorElement {
 			const entry = document.createElement('a');
 			entry.href = new URL(page.href, source.sourceUrl).href;
 			entry.dataset['pageRelation'] = relation;
-			const branch = document.createElement('span');
-			branch.className = 'ex-page-menu-branch';
-			branch.setAttribute('aria-hidden', 'true');
-			branch.textContent = glyph;
 			const title = document.createElement('span');
 			title.textContent = page.title;
-			entry.append(branch, createPhosphorIcon(page.icon), title);
+			entry.append(createPhosphorIcon(page.icon), title);
 			if (page.id === current.id) {
 				entry.autofocus = true;
 				entry.setAttribute('aria-current', 'page');
@@ -52,21 +47,10 @@ export class PageMenuIsland extends HTMLElement {
 			return entry;
 		}
 
-		const links = parent ? [link(parent, '↰', 'parent')] : [];
-		for (const [index, sibling] of siblings.entries()) {
-			links.push(
-				link(
-					sibling,
-					siblings.length === 1 ? '' : index === siblings.length - 1 ? '└' : '├',
-					'sibling',
-				),
-			);
-			if (sibling.id === current.id)
-				links.push(
-					...children.map((page, childIndex) =>
-						link(page, childIndex === children.length - 1 ? '└' : '├', 'child'),
-					),
-				);
+		const links = parent ? [link(parent, 'parent')] : [];
+		for (const sibling of siblings) {
+			links.push(link(sibling, 'sibling'));
+			if (sibling.id === current.id) links.push(...children.map((page) => link(page, 'child')));
 		}
 		this.replaceChildren(...links);
 		return { label: parent ? `${parent.title} › ${current.title}` : current.title, parent, links };

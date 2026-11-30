@@ -25,6 +25,20 @@ details > ex-overview-details + ex-overview-details {
 ex-overview-details > :is(p, footer, ul) {
 	margin: 0;
 }
+:is(ex-overview-details > p, ex-overview-details > div > p):has(
+	> strong:first-child + ex-progress[compact]:last-child
+) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	column-gap: var(--space-3);
+}
+:is(ex-overview-details > p, ex-overview-details > div > p):has(
+		> strong:first-child + ex-progress[compact]:last-child
+	)
+	> strong {
+	overflow-wrap: anywhere;
+}
 ex-overview-details > ul {
 	display: grid;
 	gap: var(--space-2);

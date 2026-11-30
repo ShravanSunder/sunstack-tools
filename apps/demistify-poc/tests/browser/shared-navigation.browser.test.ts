@@ -666,8 +666,23 @@ test.each([
 			)
 			.toBe('1');
 		await page.screenshot({ path: browserScreenshotPath(`shared-map-${width}-${theme}.png`) });
+		const fixtureWindow = fixture.defaultView;
+		if (!fixtureWindow) throw new Error('Fixture has no browser window.');
+		const mapBackground = fixtureWindow.getComputedStyle(
+			requiredElement(fixture, '.ex-drawer[data-presentation="map"]'),
+		).backgroundColor;
 		await frame.getByRole('button', { name: 'Search documents', exact: true }).click();
 		const dialog = requiredElement(fixture, '.ex-command-dialog');
+		expect(fixtureWindow.getComputedStyle(dialog).backgroundColor).toBe(mapBackground);
+		const context = requiredElement(dialog, '[role="option"] .ex-command-context');
+		const row = context.closest('[role="option"]');
+		if (!row) throw new Error('Expected a search result with a breadcrumb.');
+		const title = requiredElement(row, 'strong');
+		const icon = requiredElement(row, '.ph').getBoundingClientRect();
+		const firstLineCenter =
+			title.getBoundingClientRect().top +
+			Number.parseFloat(fixtureWindow.getComputedStyle(title).lineHeight) / 2;
+		expect(icon.top + icon.height / 2).toBeCloseTo(firstLineCenter, 0);
 		const inputSearch = requiredElement(dialog, 'input');
 		await userEvent.keyboard('{ArrowUp}');
 		const results = requiredElement(dialog, '.ex-command-results');

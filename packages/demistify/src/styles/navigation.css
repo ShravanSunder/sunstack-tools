@@ -162,6 +162,7 @@ ex-document :is([id], ex-mermaid, ex-tree, ex-code, ex-pre, ex-gallery) {
 }
 
 .ex-pages-panel {
+	background: var(--surface-document-card);
 	width: min(320px, calc(100vw - 16px));
 	box-sizing: border-box;
 	overscroll-behavior: contain;
@@ -184,13 +185,19 @@ ex-document :is([id], ex-mermaid, ex-tree, ex-code, ex-pre, ex-gallery) {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-ex-page-menu a[data-page-relation='child'] {
-	padding-inline-start: var(--space-8);
+ex-page-menu.ex-pages-panel a {
+	align-items: flex-start;
 }
-.ex-page-menu-branch {
+ex-page-menu a > .ph {
 	flex: none;
-	inline-size: 1em;
-	color: var(--ink-soft);
+	line-height: inherit;
+}
+ex-page-menu a > span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+ex-page-menu a[data-page-relation='child'] {
+	padding-inline-start: var(--space-6);
 }
 @container reader-toolbar (max-width: 420px) {
 	.ex-page-menu-label {
