@@ -97,8 +97,7 @@ export function createSharedMap(props: {
 	const moreMatches = document.createElement('button');
 	moreMatches.type = 'button';
 	moreMatches.className = 'ex-navigation-map-more';
-	moreMatches.hidden = true;
-	content.append(search, results, empty, moreMatches);
+	content.append(search, results, empty);
 	const collapsedBranches = new Set<string>();
 	const ancestorsByRow = new Map<string, readonly string[]>();
 	let indexedRows: readonly MapRow[] | undefined;
@@ -276,8 +275,10 @@ export function createSharedMap(props: {
 		results.replaceChildren(list);
 		const remaining = Math.max(0, (filter?.matches ?? 0) - matchLimit);
 		const nextBatch = Math.min(remaining, mapResultBatch);
-		moreMatches.hidden = nextBatch === 0;
-		moreMatches.textContent = `Show ${nextBatch} more ${nextBatch === 1 ? 'match' : 'matches'}`;
+		if (nextBatch > 0) {
+			moreMatches.textContent = `Show ${nextBatch} more ${nextBatch === 1 ? 'match' : 'matches'}`;
+			if (moreMatches.parentElement !== content) content.append(moreMatches);
+		} else moreMatches.remove();
 	}
 
 	input.addEventListener('input', (): void => {
