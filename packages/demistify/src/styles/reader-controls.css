@@ -28,6 +28,8 @@
 	container-type: inline-size;
 	container-name: reader-toolbar;
 }
+.ex-document-toolbar
+	> .ex-icon-button:not([aria-pressed='true'], [aria-selected='true'], :disabled),
 :is(.ex-drawer:not(ex-drawer), .ex-inspect-dialog)
 	> .ex-inspect-header
 	> .ex-icon-button:not([aria-pressed='true'], [aria-selected='true'], :disabled),
