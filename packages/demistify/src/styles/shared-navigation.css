@@ -6,10 +6,10 @@
 	margin-bottom: var(--space-3);
 	border: 1px solid var(--rule);
 	border-radius: var(--radius-md);
-	background: var(--surface-content);
+	background: var(--surface-reader-control);
 }
 .ex-navigation-map-search:focus-within {
-	outline: 2px solid var(--accent);
+	outline: 2px solid var(--focus-color);
 	outline-offset: 2px;
 }
 .ex-navigation-map-search input {

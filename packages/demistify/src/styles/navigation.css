@@ -235,6 +235,16 @@ ex-page-menu a[data-page-relation='child'] {
 	.ex-pages-trigger,
 	.ex-presentations-trigger,
 	.ex-map-trigger
+):not([aria-pressed='true'], [aria-selected='true'], [aria-expanded='true'], :disabled) {
+	background: var(--surface-reader-control);
+}
+:is(
+	.ex-theme-toggle,
+	.ex-comments-trigger,
+	.ex-search-trigger,
+	.ex-pages-trigger,
+	.ex-presentations-trigger,
+	.ex-map-trigger
 ):hover {
 	color: var(--ink);
 	border-color: var(--ink-soft);

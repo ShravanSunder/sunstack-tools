@@ -28,6 +28,14 @@
 	container-type: inline-size;
 	container-name: reader-toolbar;
 }
+:is(.ex-drawer:not(ex-drawer), .ex-inspect-dialog)
+	> .ex-inspect-header
+	> .ex-icon-button:not([aria-pressed='true'], [aria-selected='true'], :disabled),
+.ex-command-dialog
+	> header
+	> .ex-icon-button:not([aria-pressed='true'], [aria-selected='true'], :disabled) {
+	background: var(--surface-reader-control);
+}
 .ex-map-trigger[aria-expanded='true'] {
 	color: var(--accent);
 	background: var(--selection-surface);

@@ -6,4 +6,6 @@ Align compact progress rings and counts at the end of Overview details title row
 
 Use the neutral reader surface in Pages and Cmd-K. Use indentation for child pages and align navigation icons with the first line of their titles.
 
+Use a neutral fill for reader controls and Map search while retaining their interaction states.
+
 Keep Map leaves aligned one level deeper than their parents and use the design section icons for deliverable groups.
