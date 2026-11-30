@@ -172,6 +172,10 @@ export function createSharedMap(props: {
 			const projectRow = sharedMapReference([], `project:${project}`);
 			if (project && pageId && ancestorsByRow.has(projectRow)) currentRow = projectRow;
 		}
+		if (currentRow) {
+			for (const ancestor of ancestorsByRow.get(currentRow) ?? [])
+				collapsedBranches.delete(ancestor);
+		}
 		indexedRows = entries;
 		return entries;
 	}

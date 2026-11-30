@@ -708,16 +708,21 @@ test.each([
 );
 
 test.each([
-	{ fragment: '', current: 'Project' },
-	{ fragment: '#disposable-memory', current: 'Discardable memory' },
+	{ file: 'generated-fragment.html', fragment: '', current: 'Project' },
+	{
+		file: 'generated-fragment.html',
+		fragment: '#disposable-memory',
+		current: 'Discardable memory',
+	},
+	{
+		file: 'generated-directory/index.html',
+		fragment: '#disposable-memory',
+		current: 'See the retained result',
+	},
 ])(
-	'Map matches the current fragment or marks its owning project for $fragment',
-	async ({ fragment, current }): Promise<void> => {
-		const { document: fixture, frame } = await openFixture(
-			'shared-navigation',
-			fragment,
-			'generated-fragment.html',
-		);
+	'Map reveals the current record or marks its owning project for $current',
+	async ({ file, fragment, current }): Promise<void> => {
+		const { document: fixture, frame } = await openFixture('shared-navigation', fragment, file);
 		await frame.getByRole('button', { name: 'Map', exact: true }).click();
 		const map = frame.getByRole('complementary', { name: 'Map', exact: true });
 		await expect.element(map.getByRole('link', { name: current, exact: true })).toBeVisible();

@@ -248,7 +248,18 @@ export async function builtFixtures(): Promise<Plugin> {
 													kind: 'group',
 													title: 'Needs',
 													icon: 'folder',
-													children: [{ title: 'See the retained result', icon: 'user' }],
+													children: [
+														{
+															id: 'record:deliverable:project/DEL-01:project/U1',
+															kind: 'need',
+															title: 'See the retained result',
+															icon: 'user',
+															target: {
+																page: 'project/directory-page',
+																fragment: 'disposable-memory',
+															},
+														},
+													],
 												},
 												{
 													id: 'group:deliverable:project/DEL-01:work',
