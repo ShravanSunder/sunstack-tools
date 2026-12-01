@@ -1,0 +1,83 @@
+import { localDeliveryHref } from '../../core/deliverables-view.ts';
+import { escapeHtml } from '../../core/html-text.ts';
+import type { ToneName } from '../../core/tone-names.ts';
+
+interface ReaderPage {
+	readonly title: string;
+	readonly content: string;
+	readonly library: string;
+	readonly navigation: string;
+	readonly records?: string;
+}
+
+export function renderReaderPage(page: ReaderPage): string {
+	const { title, content, library, navigation, records } = page;
+	return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>${escapeHtml(title)}</title>
+  ${records ? `<meta name="demistify-records" content="${escapeHtml(records)}">` : ''}
+  <link rel="stylesheet" href="${escapeHtml(library)}theme.css">
+  <script type="module" src="${escapeHtml(library)}runtime.js"></script>
+</head>
+<body>
+  <ex-nav for="content" src="${escapeHtml(navigation)}"></ex-nav>
+  <ex-document id="content">
+    <h1>${escapeHtml(title)}</h1>
+    ${content}
+  </ex-document>
+</body>
+</html>
+`;
+}
+
+export function readerLink(href: string, label: string): string {
+	return `<a href="${escapeHtml(localDeliveryHref.parse(href))}">${escapeHtml(label)}</a>`;
+}
+
+export function statusBadge(label: string, tone: ToneName): string {
+	return `<ex-badge tone="${tone}">${escapeHtml(label)}</ex-badge>`;
+}
+
+export function progressCount(label: string, count: number, total: number): string {
+	if (total === 0) return '<span>None recorded</span>';
+	return `<ex-progress compact label="${escapeHtml(label)}" value="${count}" max="${total}"></ex-progress>`;
+}
+
+export interface TableLayout {
+	readonly columns: readonly string[];
+	readonly rows: readonly (readonly string[])[];
+	readonly rowHeading: number;
+	readonly empty: string;
+	readonly id?: string;
+}
+
+export function readerTable(layout: TableLayout): string {
+	if (!layout.rows.length) return `<p>${escapeHtml(layout.empty)}</p>`;
+	return `<div class="ex-table-scroll"${layout.id ? ` id="${escapeHtml(layout.id)}"` : ''}><table>
+<thead><tr>${layout.columns.map((column) => `<th scope="col">${escapeHtml(column)}</th>`).join('')}</tr></thead>
+<tbody>${layout.rows.map((row) => `<tr>${row.map((cell, index) => (index === layout.rowHeading ? `<th scope="row">${cell}</th>` : `<td>${cell}</td>`)).join('')}</tr>`).join('\n')}</tbody>
+</table></div>`;
+}
+
+export function overviewDetails(id: string, label: string, body: string): string {
+	return `<ex-overview-details id="${escapeHtml(id)}" label="${escapeHtml(label)}">${body}</ex-overview-details>`;
+}
+
+interface ReaderSection {
+	readonly id: string;
+	readonly label: string;
+	readonly icon: string;
+	readonly tone: ToneName;
+}
+
+export function readerSection(layout: ReaderSection, items: string): string {
+	return `<ex-section id="${escapeHtml(layout.id)}" title="${escapeHtml(layout.label)}" icon="${escapeHtml(layout.icon)}" tone="${layout.tone}"></ex-section>
+${items}`;
+}
+
+export function readerSectionItem(section: string, title: string, content: string): string {
+	return `<ex-section-item section="${escapeHtml(section)}"><h4>${escapeHtml(title)}</h4>${content}</ex-section-item>`;
+}

@@ -1,7 +1,8 @@
 import { afterEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 
-import { openFixture } from './fixture-page.ts';
+import { browserScreenshotPath } from './browser-evidence.ts';
+import { openFixture, requiredElement } from './fixture-page.ts';
 
 afterEach(async (): Promise<void> => {
 	document.body.replaceChildren();
@@ -26,12 +27,26 @@ test.each([1600, 390])(
 			name: 'DEL-02 · Resume the session',
 			exact: true,
 		});
-		await panel.getByRole('link', { name: 'Open delivery plan', exact: true }).click();
+		await panel.getByRole('link', { name: 'Open deliverable', exact: true }).click();
+		await expect
+			.element(frame.getByRole('heading', { name: 'Session recovery deliverables', exact: true }))
+			.toBeVisible();
+		await expect
+			.element(frame.getByRole('rowheader', { name: 'Handle result expiry' }))
+			.toBeVisible();
 		await frame
-			.getByRole('link', { name: 'D1 · How long should a result be retained?', exact: true })
+			.getByRole('link', { name: 'D1 · How long should a saved result be retained?', exact: true })
 			.click();
 		await expect
 			.element(frame.getByText('How long should a saved result be retained?', { exact: true }))
+			.toBeVisible();
+		await expect
+			.element(
+				frame.getByRole('heading', {
+					name: 'Acknowledge completion after saving the result.',
+					exact: true,
+				}),
+			)
 			.toBeVisible();
 		await frame.getByRole('link', { name: 'After the answer', exact: true }).click();
 		await expect
@@ -52,6 +67,106 @@ test.each([1600, 390])(
 			.toBeVisible();
 	},
 );
+
+test.each([1600, 390])(
+	'both generated delivery drawers show work, statuses and real links at %i px',
+	async (width): Promise<void> => {
+		await page.viewport(width, 1000);
+		const { frame, document: fixture } = await openFixture('reader-demo', '', 'project.html');
+		const drawerRole = width === 390 ? 'dialog' : 'complementary';
+		expect(requiredElement(fixture, '#Save').closest('[hidden]')).not.toBeNull();
+		await frame.getByRole('button', { name: 'Open DEL-01 · Save the result', exact: true }).click();
+		const saved = frame.getByRole(drawerRole, { name: 'DEL-01 · Save the result', exact: true });
+		await expect
+			.element(saved.getByRole('heading', { name: 'Implementation tasks' }))
+			.toBeVisible();
+		await expect.element(saved.getByRole('heading', { name: 'Verification checks' })).toBeVisible();
+		await expect
+			.element(
+				saved.getByRole('rowheader', {
+					name: 'Persist the completed result before acknowledgment',
+				}),
+			)
+			.toBeVisible();
+		await expect
+			.element(saved.getByRole('rowheader', { name: 'Result survives an illustrative restart' }))
+			.toBeVisible();
+		await expect
+			.element(saved.getByRole('link', { name: 'Open deliverable' }))
+			.toHaveAttribute('href', 'deliverables.html#save-result');
+		const drawerElement = requiredElement(fixture, 'dialog:modal, .ex-drawer');
+		await Promise.all(drawerElement.getAnimations().map(({ finished }) => finished));
+		expect(drawerElement.scrollWidth).toBeLessThanOrEqual(drawerElement.clientWidth);
+		await page.screenshot({ path: browserScreenshotPath(`reader-demo-delivery-${width}.png`) });
+		await saved.getByRole('link', { name: 'Read evidence', exact: true }).click();
+		await expect.element(frame.getByRole('heading', { name: 'Restart observation' })).toBeVisible();
+
+		document.body.replaceChildren();
+		const resumed = await openFixture('reader-demo', '', 'project.html');
+		await resumed.frame
+			.getByRole('button', { name: 'Open DEL-02 · Resume the session', exact: true })
+			.click();
+		const drawer = resumed.frame.getByRole(drawerRole, {
+			name: 'DEL-02 · Resume the session',
+			exact: true,
+		});
+		await expect.element(drawer.getByRole('heading', { name: 'Prerequisites' })).toBeVisible();
+		await expect.element(drawer.getByRole('link', { name: /D1 · How long/ })).toBeVisible();
+		await expect
+			.element(drawer.getByRole('rowheader', { name: 'Handle result expiry' }))
+			.toBeVisible();
+		await expect
+			.element(drawer.getByRole('rowheader', { name: 'Expired result starts a new session' }))
+			.toBeVisible();
+		await expect
+			.element(drawer.getByRole('link', { name: 'Open verification record' }))
+			.toHaveAttribute('href', 'full-account.html#entry-retention');
+	},
+);
+
+test('initiative groups milestone deliveries by project, and a project milestone is scoped to itself', async (): Promise<void> => {
+	const { frame } = await openFixture('reader-demo');
+	await frame.getByRole('button', { name: 'Open M2 · Recovery pilot', exact: true }).click();
+	const milestone = frame.getByRole('complementary', { name: 'M2 · Recovery pilot', exact: true });
+	await expect.element(milestone.getByRole('heading', { name: 'Session recovery' })).toBeVisible();
+	await expect
+		.element(milestone.getByRole('heading', { name: 'Pilot verification' }))
+		.toBeVisible();
+	await milestone.getByRole('link', { name: 'DEL-01 · Verify the recovery pilot' }).click();
+	await expect
+		.element(frame.getByRole('heading', { name: 'Pilot verification deliverables', exact: true }))
+		.toBeVisible();
+	await frame.getByRole('link', { name: 'Project overview', exact: true }).click();
+	await expect
+		.element(frame.getByRole('heading', { name: 'Pilot verification project', exact: true }))
+		.toBeVisible();
+	await frame.getByRole('button', { name: 'Open M2 · Recovery pilot', exact: true }).click();
+	await expect
+		.element(milestone.getByRole('heading', { name: 'Pilot verification' }))
+		.toBeVisible();
+	await expect
+		.element(milestone.getByRole('heading', { name: 'Session recovery' }))
+		.not.toBeInTheDocument();
+	await milestone.getByRole('button', { name: 'Close', exact: true }).click();
+	await frame
+		.getByRole('button', { name: 'Open DEL-01 · Verify the recovery pilot', exact: true })
+		.click();
+	const delivery = frame.getByRole('complementary', {
+		name: 'DEL-01 · Verify the recovery pilot',
+		exact: true,
+	});
+	await expect
+		.element(
+			delivery.getByText('No verification checks are recorded for this delivery.', { exact: true }),
+		)
+		.toBeVisible();
+	await expect
+		.element(delivery.getByRole('link', { name: 'DEL-02 · Resume the session', exact: true }))
+		.toBeVisible();
+	await expect
+		.element(delivery.getByRole('columnheader', { name: 'Check', exact: true }))
+		.not.toBeInTheDocument();
+});
 
 test('the delivery walkthrough opens the directory and crosses into the work log', async (): Promise<void> => {
 	const { frame } = await openFixture('reader-demo', '', 'project.html');

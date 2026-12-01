@@ -78,6 +78,7 @@ export function deliveryDetails(
 	item: CoreDeliverableView,
 	source: URL,
 	showAssignments = true,
+	showCurrentChecks = true,
 ): HTMLDetailsElement {
 	const details = document.createElement('details');
 	const summary = document.createElement('summary');
@@ -94,7 +95,7 @@ export function deliveryDetails(
 		if (item.implementer) add(`Implementer: ${item.implementer}`);
 		if (item.verifier) add(`Verifier: ${item.verifier}`);
 		if (item.reviewer) add(`Reviewer: ${item.reviewer}`);
-		if (item.blockedBy.length) {
+		if (showCurrentChecks && item.blockedBy.length) {
 			const dependencies = add('Delivery dependencies ');
 			for (const [index, id] of item.blockedBy.entries())
 				dependencies.append(index ? ', ' : '', id, explainRecord(id, 'deliverable'));
@@ -102,7 +103,7 @@ export function deliveryDetails(
 	}
 	if (item.implementation.candidate) add(`Candidate: ${item.implementation.candidate}`);
 	if (item.verification.build) add(`Verification build: ${item.verification.build}`);
-	for (const check of item.verification.checks) {
+	for (const check of showCurrentChecks ? item.verification.checks : []) {
 		const reason = 'reason' in check ? check.reason : undefined;
 		const entry = add(check.id);
 		entry.append(explainRecord(check.id, 'planned-check'), ' · ', checkState(check.state));

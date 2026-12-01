@@ -588,3 +588,18 @@ ex-markdown.ex-inspectable:has(
 	> .ex-inspect-controls {
 	top: calc(var(--space-1) - var(--space-8));
 }
+
+.ex-project-overview-status,
+.ex-project-links {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--space-3) var(--space-5);
+}
+.ex-project-overview-status .ex-badge-row {
+	margin: 0;
+}
+.ex-project-links a {
+	display: inline-flex;
+	align-items: center;
+}

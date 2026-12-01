@@ -85,7 +85,13 @@ export async function builtFixtures(): Promise<Plugin> {
 		].map(async ([name, source]): Promise<void> => {
 			if (!name || !source) throw new Error('Missing fixture name.');
 			await cp(
-				resolve(repositoryRoot, 'apps/demistify-poc/experiments/agent-written', source),
+				resolve(
+					repositoryRoot,
+					name === 'reader-demo'
+						? 'apps/demistify-poc/dist/experiments/agent-written'
+						: 'apps/demistify-poc/experiments/agent-written',
+					source,
+				),
 				join(snapshot, name),
 				{ recursive: true },
 			);

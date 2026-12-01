@@ -17,6 +17,14 @@
       "parent": "initiative"
     },
     {
+      "id": "pilot",
+      "title": "Pilot verification project",
+      "href": "pilot.html",
+      "icon": "test-tube",
+      "kind": "overview",
+      "parent": "initiative"
+    },
+    {
       "id": "decisions",
       "title": "Retention decision before the answer",
       "href": "decisions.html",
@@ -55,6 +63,22 @@
       "icon": "stack",
       "kind": "page",
       "parent": "initiative"
+    },
+    {
+      "id": "recovery-deliverables",
+      "title": "Session recovery deliverables",
+      "href": "deliverables.html",
+      "icon": "package",
+      "kind": "page",
+      "parent": "recovery"
+    },
+    {
+      "id": "pilot-deliverables",
+      "title": "Pilot verification deliverables",
+      "href": "pilot-deliverables.html",
+      "icon": "test-tube",
+      "kind": "page",
+      "parent": "pilot"
     }
   ],
   "map": [
@@ -74,7 +98,7 @@
           "icon": "package",
           "status": "Done",
           "target": {
-            "page": "recovery",
+            "page": "recovery-deliverables",
             "fragment": "save-result"
           }
         },
@@ -85,7 +109,7 @@
           "icon": "package",
           "status": "In progress",
           "target": {
-            "page": "recovery",
+            "page": "recovery-deliverables",
             "fragment": "resume-session"
           },
           "children": [
@@ -108,6 +132,27 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "pilot-map",
+      "kind": "project",
+      "title": "Pilot verification",
+      "icon": "test-tube",
+      "target": {
+        "page": "pilot"
+      },
+      "children": [
+        {
+          "id": "pilot-proof-map",
+          "kind": "deliverable",
+          "title": "DEL-01 \u00b7 Verify the recovery pilot",
+          "icon": "package",
+          "target": {
+            "page": "pilot-deliverables",
+            "fragment": "verify-pilot"
+          }
         }
       ]
     }
@@ -135,7 +180,7 @@
         },
         {
           "target": {
-            "page": "recovery",
+            "page": "recovery-deliverables",
             "fragment": "resume-session"
           },
           "narration": "Read the delivery plan and find the decision that controls expiry."
