@@ -1,11 +1,11 @@
-/** Run the built story and Map browser cases through the existing Vitest harness. */
+/** Run the built section, disclosure and Map browser cases through the existing Vitest harness. */
 import { spawnSync } from 'node:child_process';
 
 import { browserEvidenceRoot } from '../tests/browser/browser-evidence.ts';
 
 const usage = `Usage: node apps/demistify-poc/scripts/verify-story-map.ts [--help]
 
-Run the permanent built story, section, Map, M shortcut and reader-control browser cases.
+Run the permanent built section, disclosure, Map, M shortcut and reader-control browser cases.
 Run from the monorepo root with Node 26+, the repository's pnpm and installed
 matching Chromium. The complete Demistify library and PoC consumer must already
 be built from the declared target. This command does not build or install.

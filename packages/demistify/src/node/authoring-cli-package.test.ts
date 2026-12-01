@@ -49,14 +49,14 @@ it('runs the packed authoring commands outside a checkout without browser depend
 		const retiredTags = ['ex-story', 'ex-fold-toggle', 'ex-timeline', 'ex-explorer'];
 		const legacyMarkup = retiredTags.map((tag) => `<${tag}></${tag}>`).join('');
 		await writeFile(reader, `${pageHead}<ex-document>${legacyMarkup}</ex-document>`);
-		await expect(
-			run(process.execPath, [cli, 'check', reader], { cwd: directory }),
-		).rejects.toMatchObject({
-			code: 1,
-			stdout: expect.stringMatching(
-				/Unknown element <ex-story>[\s\S]+Unknown element <ex-fold-toggle>[\s\S]+Unknown element <ex-timeline>[\s\S]+Unknown element <ex-explorer>[\s\S]+1 file: 4 errors, 0 warnings/,
-			),
-		});
+		const rejected: unknown = await run(process.execPath, [cli, 'check', reader], {
+			cwd: directory,
+		}).catch((error: unknown) => error);
+		expect(rejected).toMatchObject({ code: 1 });
+		if (!(rejected instanceof Error) || !('stdout' in rejected))
+			throw new Error('The packaged checker did not return its diagnostics.');
+		for (const tag of retiredTags) expect(rejected.stdout).toContain(`Unknown element <${tag}>.`);
+		expect(rejected.stdout).toContain('1 file: 4 errors, 0 warnings');
 		await expect(run(process.execPath, [cli, 'check'], { cwd: directory })).rejects.toMatchObject({
 			code: 1,
 		});
