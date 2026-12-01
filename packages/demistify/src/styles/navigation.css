@@ -37,21 +37,7 @@ ex-nav {
 .ex-document-toolbar > [hidden] {
 	display: none;
 }
-.ex-document-breadcrumbs {
-	display: flex;
-	align-items: center;
-	gap: var(--space-2);
-	min-width: 0;
-	overflow: hidden;
-	white-space: nowrap;
-	color: var(--ink-soft);
-}
-.ex-document-breadcrumbs strong {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	color: var(--ink);
-}
-.ex-pages-panel,
+
 .ex-heading-panel {
 	position: fixed;
 	inset: 48px auto auto 12px;
@@ -67,7 +53,6 @@ ex-nav {
 	box-shadow: var(--shadow-float);
 	font: var(--text-md)/1.4 var(--font-display);
 }
-.ex-pages-panel a,
 .ex-heading-panel a {
 	display: block;
 	padding: var(--space-1) var(--space-2);
@@ -94,10 +79,6 @@ ex-nav {
 	margin-inline-start: calc(var(--ex-heading-depth) * var(--space-4));
 	isolation: isolate;
 	border-radius: 0;
-}
-.ex-pages-panel a:is(:hover, [aria-current]) {
-	background: var(--selection-surface);
-	color: var(--accent);
 }
 .ex-heading-panel a:is(:hover, [data-preview]) {
 	color: var(--ink);

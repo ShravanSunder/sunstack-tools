@@ -376,7 +376,7 @@ test('a choice-only document gets automatic Comments and retains the 8px phone g
 });
 
 test.each([1600, 390])(
-	'published v1 Choice, Comments, Stories and Map still work at %ipx',
+	'v1 Choice, Comments, native disclosures and Map work together at %ipx',
 	async (width): Promise<void> => {
 		await page.viewport(width, 1000);
 		const { document: fixture, frame } = await openFixture('show-me-work', '', 'rolling-v1.html');
@@ -401,10 +401,9 @@ test.each([1600, 390])(
 		expect(
 			requiredElement(fixture, '#delivery > .ex-section-count, #delivery .ex-section-count')
 				.textContent,
-		).toContain('1 + 1 smaller');
-		await frame
-			.getByRole('button', { name: "Expand What's done / what's next", exact: true })
-			.click();
+		).toContain('2');
+		await fixtureLocator(frame, requiredElement(fixture, '#smaller > summary')).click();
+		await fixtureLocator(frame, requiredElement(fixture, '#story-minor > summary')).click();
 		expect(requiredElement(fixture, '#smaller').hasAttribute('open')).toBe(true);
 		expect(requiredElement(fixture, '#story-minor').hasAttribute('open')).toBe(true);
 		expect(requiredElement(fixture, '#ordinary-notes').hasAttribute('open')).toBe(false);

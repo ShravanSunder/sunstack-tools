@@ -7,7 +7,7 @@ import { badgeIconNames } from './core/icons.ts';
  */
 import { subjectIconAliases, subjectIcons } from './core/subject-icons.ts';
 import { toneAliases, type ToneName, toneNames } from './core/tone-names.ts';
-import { storyElementVocabulary } from './story-vocabulary.ts';
+import { sectionElementVocabulary } from './section-vocabulary.ts';
 
 export { type ToneName, toneNames };
 
@@ -91,7 +91,7 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 			label: { type: { kind: 'text' }, description: 'Reader label.' },
 		},
 	},
-	...storyElementVocabulary({ icon, tone, series: categorySeries }),
+	...sectionElementVocabulary({ icon, tone, series: categorySeries }),
 	'ex-drawer': {
 		description: 'An animated non-modal bottom workspace that can stay open beside Comments.',
 		attributes: {
@@ -151,16 +151,6 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 			filters: text('Space-separated metadata fields for filters.'),
 			view: oneOf('Initial gallery layout.', ['review', 'grid']),
 			selected: text('Initial authored capture id.'),
-		},
-	},
-	'ex-explorer': {
-		description:
-			'Searchable graph document with shared selection, history, tracing, evidence and related tables.',
-		attributes: {
-			src: text('Relative graph document JSON; alternatively embed an application/json script.'),
-			selected: text('Initial graph node id.'),
-			view: oneOf('Initial relationship view.', ['current', 'proposed']),
-			label,
 		},
 	},
 	'ex-initiative-overview': {
@@ -329,10 +319,6 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 		},
 	},
 	'ex-trace': trace,
-	'ex-timeline': {
-		...trace,
-		description: 'Alias for ex-trace. Uses the same disclosures and evidence attachments.',
-	},
 	'ex-grid': {
 		description: 'Children side by side; wraps when narrow, one column on phones.',
 		attributes: { cols: columns, swipe: flag('A sideways swipe row on phones.') },

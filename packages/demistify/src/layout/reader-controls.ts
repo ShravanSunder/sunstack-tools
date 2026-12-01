@@ -32,7 +32,7 @@ export function registerReaderToolbar(element: HTMLElement): () => void {
 	const identity = Symbol('reader toolbar');
 	toolbarHost = { element, identity };
 	const row = controlHost();
-	element.insertBefore(row, element.querySelector('.ex-document-breadcrumbs'));
+	element.append(row);
 	return (): void => {
 		if (toolbarHost?.identity !== identity) return;
 		toolbarHost = undefined;

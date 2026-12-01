@@ -27,7 +27,7 @@ Use `src` when a real file owns the prose:
 
 A literal closing-script delimiter ends a raw HTML script before the component can read it. For Markdown containing that delimiter, keep the original `.md` file, load [Double-click readers](double-click.md) and return the embedded Markdown and its remaining asset dependencies; do not truncate or rewrite supplied text. For exact plain-text drawings and their template carrier, use `trees.md`. Code/diff carriers are in `code.md`.
 
-Inline JSON, such as a supplied Explorer graph, goes in a `<script type="application/json">` carrier. Serialize the value as JSON, then replace every literal `<` in the serialized text with the six characters `\u003c`. `JSON.parse` reads them back as `<`, so every value stays exact, and no closing-script delimiter, in any letter case, can end the carrier early. This is a JSON escape, not HTML-entity encoding: a script's text is never entity-decoded, so `&lt;` would stay in the parsed value as four literal characters. Leave `&`, quotes and other characters as JSON serialization writes them.
+Inline JSON goes in a `<script type="application/json">` carrier. Serialize the value as JSON, then replace every literal `<` in the serialized text with the six characters `\u003c`. `JSON.parse` reads them back as `<`, so every value stays exact, and no closing-script delimiter, in any letter case, can end the carrier early. This is a JSON escape, not HTML-entity encoding: a script's text is never entity-decoded, so `&lt;` would stay in the parsed value as four literal characters. Leave `&`, quotes and other characters as JSON serialization writes them.
 
 ```html
 <script type="application/json">{"label":"Retry waits for \u003c/script> in the log"}</script>

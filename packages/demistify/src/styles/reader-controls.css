@@ -48,14 +48,8 @@
 	border-color: transparent;
 }
 @container reader-toolbar (max-width: 640px) {
-	.ex-document-breadcrumbs {
-		display: none;
-	}
 }
 @media (max-width: 899px) {
-	.ex-document-breadcrumbs {
-		display: none;
-	}
 	.ex-reader-controls .ex-search-trigger {
 		width: 34px;
 		padding-inline: 0;

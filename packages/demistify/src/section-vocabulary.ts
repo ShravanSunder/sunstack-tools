@@ -1,26 +1,15 @@
 import { sectionHolds } from './core/section-routing.ts';
 import type { AttributeSpec, ElementSpec } from './vocabulary.ts';
 
-/** The single named-child contract consumed by story guards, the checker and authoring metadata. */
-export const storySlots = [
-	{ name: 'headline', required: true, disclosure: false },
-	{ name: 'happened', required: true, disclosure: false },
-	{ name: 'for-you', required: true, disclosure: false },
-	{ name: 'next', required: true, disclosure: false },
-	{ name: 'showpiece', required: false, disclosure: false },
-	{ name: 'more', required: false, disclosure: true },
-	{ name: 'record', required: true, disclosure: true },
-] as const;
-
-interface StoryAttributes {
+interface SectionAttributes {
 	readonly icon: AttributeSpec;
 	readonly tone: AttributeSpec;
 	readonly series: AttributeSpec;
 }
 
 /** Reuse the canonical shared attribute definitions without a runtime import cycle. */
-export function storyElementVocabulary(
-	shared: StoryAttributes,
+export function sectionElementVocabulary(
+	shared: SectionAttributes,
 ): Readonly<Record<string, ElementSpec>> {
 	return {
 		'ex-map': {
@@ -32,19 +21,6 @@ export function storyElementVocabulary(
 					type: { kind: 'id' },
 					required: true,
 				},
-			},
-		},
-		'ex-story': {
-			description:
-				'One native story disclosure with a headline, labelled rows and supporting record.',
-			attributes: {
-				subject: {
-					description: 'Supplied subject beside the story title.',
-					type: { kind: 'text' },
-				},
-				time: { description: 'Supplied display time, preserved as text.', type: { kind: 'text' } },
-				icon: shared.icon,
-				tone: shared.tone,
 			},
 		},
 		'ex-section': {
@@ -83,16 +59,6 @@ export function storyElementVocabulary(
 				section: {
 					description: 'ID of an ordinary section that receives this item.',
 					type: { kind: 'text' },
-				},
-			},
-		},
-		'ex-fold-toggle': {
-			description: 'An icon-only expand/collapse action over the named story disclosure scope.',
-			attributes: {
-				for: {
-					description: 'Id of the element containing the disclosure scope.',
-					type: { kind: 'id' },
-					required: true,
 				},
 			},
 		},

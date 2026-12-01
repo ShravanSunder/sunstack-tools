@@ -8,7 +8,7 @@ afterEach((): void => document.body.replaceChildren());
 test('command search shows heading ancestry and opens the existing Markdown destination', async (): Promise<void> => {
 	const { document: fixture, frame } = await openFixture('navigation');
 	await expect.element(frame.getByRole('heading', { name: 'Recovery', exact: true })).toBeVisible();
-	await frame.getByRole('button', { name: 'Browse pages', exact: true }).click();
+	await frame.getByRole('button', { name: /^Browse pages:/ }).click();
 	await userEvent.keyboard('{Escape}{Control>}k{/Control}');
 	const dialog = frame.getByRole('dialog', {
 		name: 'Search documents',
@@ -33,7 +33,7 @@ test('command search shows heading ancestry and opens the existing Markdown dest
 
 test('scoped shortcuts select pages and walkthroughs while ordinary typing keeps ownership', async (): Promise<void> => {
 	const { document: fixture, frame } = await openFixture('navigation');
-	await frame.getByRole('button', { name: 'Browse pages', exact: true }).click();
+	await frame.getByRole('button', { name: /^Browse pages:/ }).click();
 	await userEvent.keyboard('{Escape}w');
 	const dialog = frame.getByRole('dialog', {
 		name: 'Search documents',
@@ -53,12 +53,12 @@ test('scoped shortcuts select pages and walkthroughs while ordinary typing keeps
 	await userEvent.keyboard('{ArrowDown}');
 	expect(fixture.activeElement?.textContent).toContain('Implementation detail');
 	await userEvent.keyboard('{Escape}');
-	expect(fixture.activeElement?.getAttribute('aria-label')).toBe('Browse pages');
+	expect(fixture.activeElement?.getAttribute('aria-label')).toMatch(/^Browse pages:/);
 });
 
 test('generated collection search distinguishes duplicate headings and reveals a hidden cross-page Markdown target', async (): Promise<void> => {
 	const { document: fixture, frame } = await openFixture('search');
-	await frame.getByRole('button', { name: 'Browse pages', exact: true }).click();
+	await frame.getByRole('button', { name: /^Browse pages:/ }).click();
 	await userEvent.keyboard('{Escape}{Meta>}k{/Meta}');
 	const dialog = frame.getByRole('dialog', { name: 'Search documents', exact: true });
 	const input = dialog.getByRole('combobox');
@@ -101,7 +101,7 @@ test('typing and native editing retain keys; Option hints and Escape restore the
 	await userEvent.keyboard('wp');
 	expect(editable.textContent).toContain('wp');
 	expect(fixture.querySelector('dialog')?.open).toBe(false);
-	await frame.getByRole('button', { name: 'Browse pages', exact: true }).click();
+	await frame.getByRole('button', { name: /^Browse pages:/ }).click();
 	await userEvent.keyboard('{Escape}{Alt>}');
 	try {
 		expect(fixture.documentElement.hasAttribute('data-shortcut-hints')).toBe(true);
@@ -113,7 +113,7 @@ test('typing and native editing retain keys; Option hints and Escape restore the
 		await userEvent.keyboard('{/Alt}');
 	}
 	expect(fixture.documentElement.hasAttribute('data-shortcut-hints')).toBe(false);
-	await userEvent.keyboard('p1');
+	await userEvent.keyboard('{Alt>}1{/Alt}');
 	await expect
 		.poll(
 			(): string | undefined =>
@@ -124,7 +124,7 @@ test('typing and native editing retain keys; Option hints and Escape restore the
 
 test('query-bearing documents keep live headings searchable and open them without reloading', async (): Promise<void> => {
 	const { document: fixture, frame } = await openFixture('search', '?review=planned');
-	await frame.getByRole('button', { name: 'Browse pages', exact: true }).click();
+	await frame.getByRole('button', { name: /^Browse pages:/ }).click();
 	await userEvent.keyboard('{Escape}{Control>}k{/Control}');
 	const dialog = frame.getByRole('dialog', { name: 'Search documents', exact: true });
 	await dialog.getByRole('combobox').fill('retries summary');
@@ -192,19 +192,19 @@ test('search and theme controls join the top toolbar at 390px', async (): Promis
 
 test('Pages is a native link dropdown, separate from search, with keyboard selection', async (): Promise<void> => {
 	const { document: fixture, frame } = await openFixture('navigation');
-	await frame.getByRole('button', { name: 'Browse pages', exact: true }).click();
+	await frame.getByRole('button', { name: /^Browse pages:/ }).click();
 	const pages = frame.getByRole('navigation', { name: 'Pages', exact: true, includeHidden: true });
 	await expect.element(pages).toBeVisible();
 	expect(fixture.querySelector('dialog')?.open).toBe(false);
-	await expect.element(pages.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
+	await expect.element(pages.getByRole('link', { name: 'Overview', exact: true })).toBeVisible();
 	await expect
 		.element(pages.getByRole('link', { name: 'Implementation detail', exact: true }))
-		.toHaveAttribute('href', 'details.html');
+		.toHaveAttribute('href', new URL('details.html', fixture.location.href).href);
 	await userEvent.keyboard('{Escape}p{End}');
 	expect(fixture.activeElement?.textContent).toContain('Implementation detail');
 	await userEvent.keyboard('{Home}');
-	expect(fixture.activeElement?.textContent).toContain('Home');
-	await userEvent.keyboard('2');
+	expect(fixture.activeElement?.textContent).toContain('Overview');
+	await userEvent.keyboard('{End}{Enter}');
 	await expect
 		.poll(
 			(): string | undefined =>

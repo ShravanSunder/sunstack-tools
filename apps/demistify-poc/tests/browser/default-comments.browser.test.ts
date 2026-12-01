@@ -75,7 +75,7 @@ test('fixed initial source inventory waits for both HTTP loads in either order, 
 	const second = await openHeld(secondCase);
 	await sourceControl({ caseId: secondCase, action: 'graph' });
 	await expect
-		.poll((): boolean => !!second.document.querySelector('.ex-explorer-shell'))
+		.poll((): boolean => !!second.document.querySelector('#graph-source[prepared]'))
 		.toBe(true);
 	expect(second.document.querySelector('ex-document')?.hasAttribute('revision')).toBe(false);
 	expect(await completeHeld(secondCase, second.document)).toBe(baseline);
@@ -91,7 +91,7 @@ test.each(['markup', 'markdown', 'graph'])(
 		const changedCase = await prepareHeld('', variant);
 		const changed = await openHeld(changedCase);
 		expect(await completeHeld(changedCase, changed.document)).not.toBe(originalRevision);
-		expect(changed.document.querySelector('ex-explorer .ex-entity-comment')).toBeNull();
+		expect(changed.document.querySelector('#graph-source p .ex-entity-comment')).not.toBeNull();
 	},
 );
 
@@ -157,7 +157,7 @@ test.each(['remove', 'reinsert', 'double'])(
 			.poll(
 				(): boolean =>
 					!!fixture.querySelector('ex-markdown[prepared]') &&
-					!!fixture.querySelector('.ex-explorer-shell'),
+					!!fixture.querySelector('#graph-source[prepared]'),
 			)
 			.toBe(true);
 		if (mode === 'remove') {
@@ -274,7 +274,7 @@ test('an authored named target inside an interactive island survives generated-U
 	await completeHeld(caseId, fixture);
 	const intro = requiredElement(fixture, '#graph-intro');
 	expect(intro.querySelectorAll(':scope > .ex-entity-comment')).toHaveLength(1);
-	expect(fixture.querySelector('ex-explorer h1 .ex-entity-comment')).toBeNull();
+	expect(fixture.querySelector('#graph-source h1 .ex-entity-comment')).toBeNull();
 	await fixtureLocator(frame, intro).hover();
 	await fixtureLocator(frame, requiredElement(intro, ':scope > .ex-entity-comment')).click();
 	await frame.getByRole('textbox', { name: 'Your comment', exact: true }).fill('Graph is checked.');

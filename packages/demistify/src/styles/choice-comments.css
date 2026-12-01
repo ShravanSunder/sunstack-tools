@@ -609,7 +609,7 @@ ex-section-item[record]
 		opacity: 0;
 		pointer-events: none;
 	}
-	:is(ex-drawer, [data-inspector-content], ex-explorer) .ex-comment-target > .ex-entity-comment {
+	:is(ex-drawer, [data-inspector-content]) .ex-comment-target > .ex-entity-comment {
 		inset-inline-start: auto;
 		inset-inline-end: var(--space-1);
 		translate: none;
@@ -618,9 +618,7 @@ ex-section-item[record]
 	ex-mermaid.ex-comment-target > .ex-inspect-controls:not(.ex-inspect-more):dir(rtl) {
 		translate: 50% -50%;
 	}
-	:is(ex-drawer, [data-inspector-content], ex-explorer)
-		.ex-comment-target
-		> .ex-entity-comment:dir(rtl) {
+	:is(ex-drawer, [data-inspector-content]) .ex-comment-target > .ex-entity-comment:dir(rtl) {
 		translate: none;
 	}
 }

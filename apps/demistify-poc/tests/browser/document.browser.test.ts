@@ -301,7 +301,7 @@ test('compact headings menu opens on click at the right and reaches a Markdown h
 	await expect.element(menu).toBeVisible();
 	const bounds = requiredElement(fixture, '.ex-heading-panel').getBoundingClientRect();
 	expect(bounds.right).toBeCloseTo(378, 0);
-	await frame.getByRole('button', { name: 'Browse pages', exact: true }).click();
+	await frame.getByRole('button', { name: /^Browse pages:/ }).click();
 	await expect
 		.element(
 			frame

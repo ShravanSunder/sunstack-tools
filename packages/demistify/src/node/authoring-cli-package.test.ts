@@ -46,10 +46,17 @@ it('runs the packed authoring commands outside a checkout without browser depend
 		).toContain('1 file: 0 errors');
 
 		// Assert: malformed authoring and an omitted input cannot silently pass.
-		await writeFile(reader, `${pageHead}<ex-document><ex-unknown></ex-unknown></ex-document>`);
+		const retiredTags = ['ex-story', 'ex-fold-toggle', 'ex-timeline', 'ex-explorer'];
+		const legacyMarkup = retiredTags.map((tag) => `<${tag}></${tag}>`).join('');
+		await writeFile(reader, `${pageHead}<ex-document>${legacyMarkup}</ex-document>`);
 		await expect(
 			run(process.execPath, [cli, 'check', reader], { cwd: directory }),
-		).rejects.toMatchObject({ code: 1 });
+		).rejects.toMatchObject({
+			code: 1,
+			stdout: expect.stringMatching(
+				/Unknown element <ex-story>[\s\S]+Unknown element <ex-fold-toggle>[\s\S]+Unknown element <ex-timeline>[\s\S]+Unknown element <ex-explorer>[\s\S]+1 file: 4 errors, 0 warnings/,
+			),
+		});
 		await expect(run(process.execPath, [cli, 'check'], { cwd: directory })).rejects.toMatchObject({
 			code: 1,
 		});
