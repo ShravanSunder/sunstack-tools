@@ -158,24 +158,6 @@ ex-document :is([id], ex-mermaid, ex-tree, ex-code, ex-pre, ex-gallery) {
 	scroll-margin-top: 56px;
 }
 
-.ex-pages-panel {
-	background: var(--surface-document-card);
-	width: min(320px, calc(100vw - 16px));
-	box-sizing: border-box;
-	overscroll-behavior: contain;
-}
-.ex-pages-panel a {
-	display: flex;
-	align-items: center;
-	gap: var(--space-2);
-	padding-block: var(--space-2);
-	color: var(--ink);
-}
-.ex-pages-panel kbd {
-	margin-left: auto;
-	color: var(--ink-soft);
-	font: 400 13px/1 var(--font-body);
-}
 .ex-page-menu-label {
 	max-inline-size: min(29vw, 28rem);
 	overflow: hidden;
@@ -183,10 +165,31 @@ ex-document :is([id], ex-mermaid, ex-tree, ex-code, ex-pre, ex-gallery) {
 	white-space: nowrap;
 }
 ex-page-menu.ex-pages-panel {
+	position: fixed;
+	inset: auto;
+	inset-block-start: calc(var(--ex-document-toolbar-height) + var(--space-1));
+	inset-inline-start: var(--space-3);
+	margin: 0;
+	box-sizing: border-box;
+	inline-size: min(320px, calc(100vi - 2 * var(--space-2)));
+	max-block-size: calc(100dvb - var(--ex-document-toolbar-height) - 2 * var(--space-3));
+	overflow: hidden auto;
+	overscroll-behavior: contain;
+	padding: var(--space-3);
 	border: 0;
+	border-radius: var(--radius-md);
 	background: color-mix(in srgb, var(--ink) 4%, var(--surface-document-card));
+	color: var(--ink);
+	box-shadow: var(--shadow-float);
+	font: var(--text-md)/1.4 var(--font-display);
 	scrollbar-width: thin;
 	scrollbar-color: color-mix(in srgb, var(--ink-soft) 42%, transparent) transparent;
+}
+.ex-page-menu-links {
+	grid-template-columns: minmax(0, 1fr);
+}
+ex-page-menu.ex-pages-panel a {
+	text-decoration: none;
 }
 .ex-nav-guide-rows {
 	position: relative;

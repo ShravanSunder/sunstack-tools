@@ -1291,8 +1291,23 @@ test.each([1600, 390])(
 		const { document: fixture, frame } = await openFixture('ui', '', 'outline-scroll.html');
 		await frame.getByRole('button', { name: 'Browse pages: Long work-log outline' }).click();
 		const menu = requiredElement(fixture, 'ex-page-menu:popover-open');
-		expect(menu.querySelector('a[aria-current="page"]')?.textContent).toBe('Long work-log outline');
-		await expect.element(frame.getByRole('button', { name: 'More pages · 1' })).toBeVisible();
+		const buttonBounds = requiredElement(fixture, '.ex-pages-trigger').getBoundingClientRect();
+		const menuBounds = menu.getBoundingClientRect();
+		expect(menuBounds.left).toBeCloseTo(buttonBounds.left, 0);
+		expect(menuBounds.top - buttonBounds.bottom).toBeGreaterThanOrEqual(0);
+		expect(menuBounds.top - buttonBounds.bottom).toBeLessThanOrEqual(12);
+		expect(menuBounds.right).toBeLessThanOrEqual(fixture.documentElement.clientWidth);
+		expect(menu.scrollWidth).toBeLessThanOrEqual(menu.clientWidth);
+		const currentPage = requiredElement(menu, 'a[aria-current="page"]');
+		expect(currentPage.textContent).toBe('Long work-log outline');
+		expect(fixture.defaultView?.getComputedStyle(currentPage).textDecorationLine).toBe('none');
+		const morePages = frame.getByRole('button', { name: 'More pages · 1' });
+		await morePages.click();
+		await expect.element(frame.getByRole('combobox', { name: 'Search documents' })).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => menu.matches(':popover-open')).toBe(true);
+		expect(menu.getBoundingClientRect().left).toBeCloseTo(buttonBounds.left, 0);
+		expect(menu.scrollWidth).toBeLessThanOrEqual(menu.clientWidth);
 		await userEvent.keyboard('{Escape}');
 		expect(fixture.querySelector('.ex-document-breadcrumbs')).toBeNull();
 		if (width < 1440)
