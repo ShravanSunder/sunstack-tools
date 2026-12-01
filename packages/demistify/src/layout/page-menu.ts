@@ -5,7 +5,6 @@ import { NavigationGuide } from './navigation-guide.ts';
 import type { LoadedNavigation } from './shared-navigation.ts';
 
 interface PageMenuContent {
-	readonly label: string;
 	readonly controls: readonly (HTMLAnchorElement | HTMLButtonElement)[];
 }
 
@@ -16,8 +15,7 @@ function pageAddress(href: string, base: string): string {
 	return address.origin + address.pathname.replace(/\/index\.html$/, '/');
 }
 
-export function currentHierarchyPage(source: LoadedNavigation): NavigationPage | undefined {
-	if (!source.navigation.pages.some((page) => page.parent !== undefined)) return undefined;
+export function currentNavigationPage(source: LoadedNavigation): NavigationPage | undefined {
 	const current = pageAddress(location.href, source.sourceUrl);
 	return source.navigation.pages.find(
 		(page) => pageAddress(page.href, source.sourceUrl) === current,
@@ -63,7 +61,8 @@ export class PageMenuIsland extends HTMLElement {
 			entry.dataset['pageDepth'] = String(depth);
 			const title = document.createElement('span');
 			title.textContent = page.title;
-			entry.append(createPhosphorIcon(page.icon), title);
+			const icon = page === pages[0] && page.icon === 'file' ? 'house' : page.icon;
+			entry.append(createPhosphorIcon(icon), title);
 			if (page.id === current.id) {
 				entry.autofocus = true;
 				entry.setAttribute('aria-current', 'page');
@@ -110,6 +109,6 @@ export class PageMenuIsland extends HTMLElement {
 		this.replaceChildren(this.rows);
 		this.guide.replaceRows(controls);
 		this.guide.setCurrent(currentLink);
-		return { label: current.title, controls };
+		return { controls };
 	}
 }

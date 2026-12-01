@@ -20,16 +20,15 @@ import {
 	type ProgressValue,
 } from '../core/small-parts.ts';
 import { normalizeIslandText } from '../core/source-text.ts';
-import { parseGraphDocument } from '../explorer/graph-document.ts';
 import { parseCode } from '../render/code-lines.ts';
 import { renderThemedDiagram } from '../render/diagram.ts';
 import { hasGraphEdges } from '../render/graph-source.ts';
 import { renderChoiceTitle, renderMarkdownContent } from '../render/markdown-content.ts';
 import { checkAttributes, closest, taughtElements, vocabulary } from '../vocabulary.ts';
+import { sectionMarkupProblem } from './design-authoring/section-layout.ts';
 import { checkDesignMarkup } from './design-markup.ts';
 import { checkMapMarkup } from './map-markup.ts';
 import { checkSharedNavigation, checkSharedTreeMarkup } from './shared-navigation-markup.ts';
-import { checkStoryMarkup } from './story-markup.ts';
 
 type Element = DefaultTreeAdapterMap['element'];
 type ParentNode = DefaultTreeAdapterMap['parentNode'];
@@ -149,6 +148,15 @@ export interface Finding {
 }
 
 const elementAliases: Readonly<Record<string, string>> = {
+	'ex-story': 'ex-section with ex-section-item and native details',
+	'ex-fold-toggle': 'native details',
+	'ex-timeline': 'ex-trace',
+	'ex-explorer': 'ex-tree or ex-mermaid',
+	'ex-zoom': 'ex-mermaid with its built-in controls',
+	'ex-decision': 'ex-choice',
+	'ex-diagram-diff': 'ex-diff',
+	'ex-layer': 'ex-layers',
+	'ex-requirements': 'ex-tree',
 	'ex-diagram': 'ex-mermaid',
 	'ex-chart': 'ex-mermaid (xychart-beta)',
 	'ex-graph': 'ex-mermaid',
@@ -361,8 +369,10 @@ export async function checkHtml(source: string, options: CheckOptions = {}): Pro
 			...(edit ? { edit } : {}),
 		});
 	};
-	for (const problem of checkStoryMarkup(elements))
-		report(problem.element, 'error', problem.rule, problem.message);
+	for (const element of elements) {
+		const problem = sectionMarkupProblem(element);
+		if (problem) report(element, 'error', 'section', problem);
+	}
 
 	// Ids outside SVG, and words in diagram sources (route steps may target diagram nodes).
 	const ids = new Map<string, Element>();
@@ -689,49 +699,6 @@ export async function checkHtml(source: string, options: CheckOptions = {}): Pro
 			}
 		}
 
-		if (name === 'ex-explorer') {
-			const file = attributes.get('src');
-			const script = element.childNodes
-				.filter(isElement)
-				.find(
-					(child): boolean =>
-						child.tagName === 'script' && attributeMap(child).get('type') === 'application/json',
-				);
-			// oxlint-disable-next-line no-await-in-loop -- external content is checked in page order, once per explorer.
-			const external = file && options.readSource ? await options.readSource(file) : undefined;
-			const content = external ?? (script ? textOf(script) : undefined);
-			if (content === undefined)
-				report(
-					element,
-					'error',
-					'explorer',
-					file
-						? `Cannot read explorer source "${file}"; provide the file next to the page.`
-						: 'ex-explorer needs src or an application/json block.',
-				);
-			else {
-				try {
-					const graph = parseGraphDocument(JSON.parse(content));
-					const selected = attributes.get('selected');
-					if (selected && !graph.nodes.some((node): boolean => node.id === selected))
-						report(
-							element,
-							'error',
-							'explorer',
-							`Unknown initial graph selection: ${selected}.`,
-							'selected',
-						);
-				} catch (error) {
-					report(
-						element,
-						'error',
-						'explorer',
-						error instanceof Error ? error.message : 'Invalid explorer data.',
-					);
-				}
-			}
-		}
-
 		if (
 			['ex-deliverables', 'ex-initiative-overview', 'ex-project-overview'].includes(name) &&
 			options.readSource
@@ -756,7 +723,7 @@ export async function checkHtml(source: string, options: CheckOptions = {}): Pro
 			}
 		}
 
-		if (name === 'ex-trace' || name === 'ex-timeline') {
+		if (name === 'ex-trace') {
 			for (const child of element.childNodes.filter(isElement)) {
 				const summaries = child.childNodes
 					.filter(isElement)

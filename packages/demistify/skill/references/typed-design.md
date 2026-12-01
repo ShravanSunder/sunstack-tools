@@ -220,7 +220,7 @@ Place one native `ex-choice` inside the item for a choice. The record supplies t
 <ex-section-item record="A1"><p>The restart must fall between two alarm marks.</p></ex-section-item>
 ```
 
-The library derives the destination section, record and option anchors, state and weight chips, chosen and recommended markers, and the visible decision date. Author the decision, evidence, record links and explanatory content once. See [Sections and Map](stories.md) for the section and navigation rules.
+The library derives the destination section, record and option anchors, state and weight chips, chosen and recommended markers, and the visible decision date. Author the decision, evidence, record links and explanatory content once. See [Sections and Map](sections-and-map.md) for the section and navigation rules.
 
 To show the state next to another paragraph, use an empty `<span data-design-status="D2"></span>`. It needs the record's existing page placement and becomes a linked status chip.
 

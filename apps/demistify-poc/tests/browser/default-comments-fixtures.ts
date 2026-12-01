@@ -1,7 +1,5 @@
 import type { ViteDevServer } from 'vite';
 
-import type { GraphDocument } from '../../../../packages/demistify/src/explorer/graph-document.ts';
-
 type SourceKind = 'markdown' | 'graph';
 interface SourceGate {
 	readonly ready: Promise<void>;
@@ -30,29 +28,6 @@ function sourceGate(): SourceGate {
 		sent: false,
 	};
 }
-function graphSource(changed: boolean): GraphDocument {
-	return {
-		version: 1,
-		sourceBase: 'https://example.test/',
-		title: changed ? 'Revised pilot' : 'Pilot',
-		description: 'One workflow and its originating team.',
-		note: 'Illustrative source.',
-		groups: [{ id: 'phases', label: 'Phases', kind: 'phase' }],
-		nodes: [
-			{
-				id: 'pilot',
-				label: 'Pilot',
-				description: 'One customer.',
-				group: 'phases',
-				issue: '',
-				status: 'current',
-				sources: [],
-			},
-		],
-		edges: [],
-		tables: [],
-	};
-}
 function fixtureHtml(mode: string, variant: string): string {
 	const attributes =
 		mode === 'off'
@@ -70,7 +45,7 @@ function fixtureHtml(mode: string, variant: string): string {
 			: mode === 'manual-off'
 				? '<ex-comments for="content"></ex-comments>'
 				: '';
-	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Source review</title><link rel="stylesheet" href="/__demistify/library/theme.css"><script type="module" src="/__demistify/library/runtime.js"></script></head><body><ex-document id="content"${mode === 'manual-off' ? ' comments="off"' : attributes}><h1>Source review</h1><p>${variant === 'markup' ? 'Revised authored paragraph.' : 'One source, one review.'}</p><ex-markdown src="notes.md"></ex-markdown><ex-explorer src="graph.json">${mode === 'named-intro' ? '<p id="graph-intro" data-comment-label="Graph introduction">Original graph introduction.</p>' : ''}</ex-explorer></ex-document>${surface}</body></html>`;
+	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Source review</title><link rel="stylesheet" href="/__demistify/library/theme.css"><script type="module" src="/__demistify/library/runtime.js"></script></head><body><ex-document id="content"${mode === 'manual-off' ? ' comments="off"' : attributes}><h1>Source review</h1><p>${variant === 'markup' ? 'Revised authored paragraph.' : 'One source, one review.'}</p><ex-markdown src="notes.md"></ex-markdown>${mode === 'named-intro' ? '<p id="graph-intro" data-comment-label="Graph introduction">Original graph introduction.</p>' : ''}<ex-markdown id="graph-source" src="graph.md"></ex-markdown></ex-document>${surface}</body></html>`;
 }
 
 /** Real HTTP loads pause at explicit gates; the production identity and fetch paths stay real. */
@@ -123,7 +98,7 @@ export function installDefaultCommentsFixtures(server: ViteDevServer): void {
 			return;
 		}
 		const kind: SourceKind | undefined =
-			file === 'notes.md' ? 'markdown' : file === 'graph.json' ? 'graph' : undefined;
+			file === 'notes.md' ? 'markdown' : file === 'graph.md' ? 'graph' : undefined;
 		if (!kind) {
 			next();
 			return;
@@ -136,14 +111,13 @@ export function installDefaultCommentsFixtures(server: ViteDevServer): void {
 				response.writeHead(503).end('Unavailable');
 				return;
 			}
-			response.setHeader(
-				'Content-Type',
-				kind === 'markdown' ? 'text/markdown' : 'application/json',
-			);
+			response.setHeader('Content-Type', 'text/markdown');
 			response.end(
 				kind === 'markdown'
 					? `## Notes\n\n${fixture.variant === 'markdown' ? 'Changed source.' : 'Original source.'}`
-					: JSON.stringify(graphSource(fixture.variant === 'graph')),
+					: fixture.variant === 'graph'
+						? 'Revised pilot.'
+						: 'Original pilot.',
 			);
 		});
 	});

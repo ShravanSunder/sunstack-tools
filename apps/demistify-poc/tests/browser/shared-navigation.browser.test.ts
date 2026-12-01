@@ -55,7 +55,7 @@ test.each([
 					(button): string => button.getAttribute('aria-label') ?? '',
 				),
 			).toEqual([
-				'Browse pages',
+				'Browse pages: Where delivery state lives',
 				'Search documents',
 				'Switch light or dark theme',
 				'Comments (0)',
@@ -646,10 +646,7 @@ test.each([
 		expect(controls.getBoundingClientRect().bottom).toBeLessThanOrEqual(
 			toolbar.getBoundingClientRect().bottom,
 		);
-		expect(
-			fixture.defaultView?.getComputedStyle(requiredElement(fixture, '.ex-document-breadcrumbs'))
-				.display === 'none',
-		).toBe(width < 900);
+		expect(fixture.querySelector('.ex-document-breadcrumbs')).toBeNull();
 		await frame.getByRole('button', { name: 'Map', exact: true }).click();
 		const map = frame.getByRole('complementary', { name: 'Map', exact: true });
 		await expect
@@ -948,7 +945,7 @@ test.each(['{ArrowRight}', '{Enter}'])(
 
 test('a peer page reads Pages, expanded Map and Walkthroughs from the shared JSON', async (): Promise<void> => {
 	const { document: fixture, frame } = await openFixture('shared-navigation', '', 'state.html');
-	await frame.getByRole('button', { name: 'Browse pages', exact: true }).click();
+	await frame.getByRole('button', { name: /^Browse pages:/ }).click();
 	await expect
 		.element(frame.getByRole('link', { name: /Where delivery state lives/ }))
 		.toBeVisible();

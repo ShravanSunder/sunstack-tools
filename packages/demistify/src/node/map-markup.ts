@@ -59,8 +59,7 @@ export function checkMapMarkup(
 ): MapMarkupProblem[] {
 	const problems: MapMarkupProblem[] = [];
 	const maps = elements.filter((element): boolean => element.tagName === 'ex-map');
-	if (!maps.length && !elements.some((element): boolean => element.tagName === 'ex-story'))
-		return problems;
+	if (!maps.length) return problems;
 	const checkLink = (element: AuthoredElement, owner = element): void => {
 		const href = attribute(element, 'href');
 		if (href === undefined) return;

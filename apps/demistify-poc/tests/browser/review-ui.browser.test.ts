@@ -796,7 +796,7 @@ test('tabs carry meaningful icons, layer switches expose checked state and Home 
 	await expect
 		.element(frame.getByText('Recovery needs identity evidence.', { exact: true }))
 		.toBeVisible();
-	await frame.getByRole('button', { name: 'Browse pages', exact: true }).click();
+	await frame.getByRole('button', { name: /^Browse pages:/ }).click();
 	expect(fixture.querySelector('.ex-pages-panel a .ph-house')).not.toBeNull();
 	const home = requiredElement(fixture, '.ex-pages-panel a');
 	expect(home.getAttribute('aria-current')).toBe('page');
@@ -806,7 +806,7 @@ test('tabs carry meaningful icons, layer switches expose checked state and Home 
 });
 
 test.each([1400, 390])(
-	'the timeline alias uses Trace disclosure, roles and layout at %i CSS px',
+	'Trace keeps disclosure, roles and layout at %i CSS px',
 	async (width): Promise<void> => {
 		await page.viewport(width, 1000);
 		const { document: fixture, frame } = await openFixture('ui');
@@ -815,8 +815,19 @@ test.each([1400, 390])(
 		const trace = requiredElement(fixture, '#plain-trace');
 		const aliasView = fixtureLocator(frame, alias);
 		const constructors = fixture.defaultView?.customElements;
-		expect(constructors?.get('ex-timeline')).toBeDefined();
-		for (const retired of ['ex-zoom', 'ex-decision', 'ex-diagram-diff', 'ex-layer'])
+		expect(constructors?.get('ex-trace')).toBeDefined();
+		expect(constructors?.get('ex-page-menu')).toBeDefined();
+		for (const retired of [
+			'ex-story',
+			'ex-fold-toggle',
+			'ex-timeline',
+			'ex-explorer',
+			'ex-zoom',
+			'ex-decision',
+			'ex-diagram-diff',
+			'ex-layer',
+			'ex-requirements',
+		])
 			expect(constructors?.get(retired)).toBeUndefined();
 		expect(alias.querySelectorAll('.ex-trace-summary')).toHaveLength(2);
 		await expect.element(aliasView.getByRole('list')).toBeVisible();
@@ -1164,60 +1175,18 @@ test('phone headings keep their order and toolbar controls clear an open drawer'
 	}
 });
 
-for (const component of ['gallery', 'explorer']) {
-	test(`a failed ${component} explains the missing content without a developer panel`, async (): Promise<void> => {
-		const { document: fixture, frame } = await openFixture('ui', '', 'widths.html');
-		const probe = fixture.createElement(`ex-${component}`);
-		probe.id = `reader-failure-${component}`;
-		let inlineSource: HTMLScriptElement | undefined;
-		if (component === 'gallery') {
-			probe.innerHTML = '<figure><figcaption>Unavailable capture</figcaption></figure>';
-		} else {
-			const source = fixture.createElement('script');
-			source.type = 'application/json';
-			source.textContent = '{';
-			probe.append(source);
-			inlineSource = source;
-		}
-		requiredElement(fixture, 'ex-document').append(probe);
-		await expect
-			.element(fixtureLocator(frame, probe).getByRole('status'))
-			.toHaveTextContent(`${component === 'gallery' ? 'Gallery' : 'Explorer'} could not load.`);
-		expect(probe.hasAttribute('aria-busy')).toBe(false);
-		if (inlineSource) {
-			expect(probe.querySelector('script')).toBe(inlineSource);
-			inlineSource.textContent = JSON.stringify({
-				version: 1,
-				sourceBase: 'https://example.com/',
-				title: 'Recovered Explorer',
-				description: 'The inline source remains available for another load.',
-				note: '',
-				groups: [{ id: 'services', label: 'Services', kind: 'role' }],
-				nodes: [
-					{
-						id: 'registry',
-						label: 'Registry',
-						description: 'Retains the original request.',
-						group: 'services',
-						issue: '',
-						status: 'current',
-						sources: [],
-					},
-				],
-				edges: [],
-				tables: [],
-			});
-			probe.remove();
-			requiredElement(fixture, 'ex-document').append(probe);
-			await expect
-				.element(frame.getByRole('heading', { name: 'Recovered Explorer', exact: true }))
-				.toBeVisible();
-			expect(probe.querySelector('[role="status"]')).toBeNull();
-		}
-		expect(Number(fixture.documentElement.dataset['exIssues'] ?? '0')).toBeGreaterThan(0);
-		expect(fixture.querySelector('.ex-issues')).toBeNull();
-	});
-}
+test('a failed gallery explains the missing content without a developer panel', async (): Promise<void> => {
+	const { document: fixture, frame } = await openFixture('ui', '', 'widths.html');
+	const gallery = fixture.createElement('ex-gallery');
+	gallery.innerHTML = '<figure><figcaption>Unavailable capture</figcaption></figure>';
+	requiredElement(fixture, 'ex-document').append(gallery);
+	await expect
+		.element(fixtureLocator(frame, gallery).getByRole('status'))
+		.toHaveTextContent('Gallery could not load.');
+	expect(gallery.hasAttribute('aria-busy')).toBe(false);
+	expect(Number(fixture.documentElement.dataset['exIssues'] ?? '0')).toBeGreaterThan(0);
+	expect(fixture.querySelector('.ex-issues')).toBeNull();
+});
 
 test.each([1400, 390])(
 	'project overview renders one checked source and follows its links at %ipx',
@@ -1312,5 +1281,42 @@ test.each([1400, 390])(
 				path: browserScreenshotPath(`project-overview-${width}-${theme}.png`),
 			});
 		}
+	},
+);
+
+test.each([1600, 390])(
+	'a long work-log outline wraps complete labels and only scrolls vertically at %i px',
+	async (width): Promise<void> => {
+		await page.viewport(width, 760);
+		const { document: fixture, frame } = await openFixture('ui', '', 'outline-scroll.html');
+		await frame.getByRole('button', { name: 'Browse pages: Long work-log outline' }).click();
+		const menu = requiredElement(fixture, 'ex-page-menu:popover-open');
+		expect(menu.querySelector('a[aria-current="page"]')?.textContent).toBe('Long work-log outline');
+		await expect.element(frame.getByRole('button', { name: 'More pages · 1' })).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		expect(fixture.querySelector('.ex-document-breadcrumbs')).toBeNull();
+		if (width < 1440)
+			await frame.getByRole('button', { name: 'Browse page headings', exact: true }).click();
+		const panel = requiredElement(fixture, '.ex-heading-panel');
+		const outline = requiredElement(panel, '.ex-heading-outline');
+		const longLabel = requiredElement(outline, 'a[href="#long-identifier"]');
+		const text = requiredElement(longLabel, 'span');
+		const range = fixture.createRange();
+		range.selectNodeContents(text);
+		expect(outline.querySelectorAll('a')).toHaveLength(60);
+		for (const scrollport of [panel, outline]) {
+			expect(scrollport.scrollWidth).toBeLessThanOrEqual(scrollport.clientWidth);
+		}
+		expect(
+			Math.max(
+				panel.scrollHeight - panel.clientHeight,
+				outline.scrollHeight - outline.clientHeight,
+			),
+		).toBeGreaterThan(0);
+		const rowBounds = longLabel.getBoundingClientRect();
+		expect(range.getClientRects().length).toBeGreaterThan(1);
+		expect([...range.getClientRects()].every((line) => line.right <= rowBounds.right)).toBe(true);
+		await fixtureLocator(frame, requiredElement(outline, 'a[href="#last-handoff"]')).click();
+		await expect.poll(() => fixture.location.hash).toBe('#last-handoff');
 	},
 );

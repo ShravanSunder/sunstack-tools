@@ -220,6 +220,7 @@ export class HeadingNavigation extends HTMLElement {
 		this.documentToolbar = createDocumentToolbar(
 			this.pageLinks,
 			this.sharedSource,
+			this.pageName(),
 			(pages, restore): void => this.documentSearch?.openSiblingPages(pages, restore),
 		);
 		this.unregisterPages = registerReaderControl('pages', this.documentToolbar.pagesButton);

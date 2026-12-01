@@ -2,22 +2,19 @@
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, relative, resolve } from 'node:path';
 
-import { parseGraphDocument } from '../explorer/graph-document.ts';
 import { embedMarkdownFiles, markdownFileReferences } from './markdown-files.ts';
 
 export interface StandaloneHtmlOptions {
 	readonly sourceHtml: string;
 	readonly libraryDirectory: string;
 	readonly resolveMarkdownSource?: (sourcePath: string) => Promise<string>;
-	readonly resolveExplorerSource?: (sourcePath: string) => Promise<string>;
 }
 export interface StandaloneHtmlBundle {
 	readonly html: string;
 	readonly embeddedModules: number;
-	readonly referencedExplorerDocuments: number;
 }
 
-/** Fixed built modules, fonts and supplied local graph data; unsupported asset kinds fail explicitly. */
+/** Fixed built modules and fonts; unsupported asset kinds fail explicitly. */
 export async function bundleStandaloneHtml(
 	options: StandaloneHtmlOptions,
 ): Promise<StandaloneHtmlBundle> {
@@ -99,24 +96,8 @@ export async function bundleStandaloneHtml(
 	);
 	if (/<img\b/i.test(page) || unresolvedDiagram)
 		throw new Error(
-			'This bounded offline bundle covers inline diagrams and explorer JSON, not image or diagram-file packaging.',
+			'This bounded offline bundle covers inline diagrams, not image or diagram-file packaging.',
 		);
-	const explorers = [...page.matchAll(/<ex-explorer\b([^>]*?)\bsrc=(['"])([^'"]+)\2([^>]*)>/g)];
-	for (const match of explorers) {
-		const sourcePath = match[3];
-		if (!sourcePath || /^(https?:|data:)/.test(sourcePath))
-			throw new Error('Offline bundle requires an explicit local explorer source.');
-		if (!options.resolveExplorerSource)
-			throw new Error('Provide an explicit resolver for referenced explorer JSON.');
-		// oxlint-disable-next-line no-await-in-loop -- resolve and validate each complete document before replacing it.
-		const source = await options.resolveExplorerSource(sourcePath);
-		parseGraphDocument(JSON.parse(source));
-		page = page.replace(
-			match[0],
-			(): string =>
-				`<ex-explorer${match[1]}${match[4]}><script type="application/json">${source.replaceAll('<', '\\u003c')}</script>`,
-		);
-	}
 	const style = await inlineFontUrls(await readFile(resolve(libraryRoot, 'theme.css'), 'utf8'));
 	await collectModule(resolve(libraryRoot, 'runtime.js'));
 	const bootstrapSource = `const modules=JSON.parse(document.getElementById('demistify-offline-modules').textContent);const urls=new Map();for(const module of modules){let source=module.source;for(const reference of module.references){const dependency=urls.get(reference.moduleName);if(!dependency)throw new Error('Missing offline dependency: '+reference.moduleName);source=source.replaceAll(reference.literal,JSON.stringify(dependency));}urls.set(module.name,URL.createObjectURL(new Blob([source],{type:'text/javascript'})));}await import(urls.get('runtime.js'));`;
@@ -131,6 +112,5 @@ export async function bundleStandaloneHtml(
 	return {
 		html: page,
 		embeddedModules: orderedModules.length,
-		referencedExplorerDocuments: explorers.length,
 	};
 }

@@ -1,11 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
 import {
-	compositionView,
-	type GraphDocument,
-} from '../../../../packages/demistify/src/explorer/graph-document.ts';
-import { renderExplorerGraph } from '../../../../packages/demistify/src/explorer/graph-renderer.ts';
-import {
 	installArrowTracing,
 	setTrace,
 	traceDiagram,
@@ -18,51 +13,6 @@ interface HoverSurface {
 	readonly traced: () => readonly string[];
 }
 
-const graph: GraphDocument = {
-	version: 1,
-	sourceBase: 'https://example.com/',
-	title: 'Hover fixture',
-	description: '',
-	note: '',
-	groups: [{ id: 'owners', label: 'Owners', kind: 'method' }],
-	nodes: ['alpha', 'beta', 'gamma'].map((id) => ({
-		id,
-		label: id,
-		description: '',
-		group: 'owners',
-		issue: '',
-		status: 'current',
-		sources: [],
-	})),
-	edges: [
-		{
-			id: 'alpha-beta',
-			source: 'alpha',
-			target: 'beta',
-			expansion: 'composition',
-			status: 'current',
-			label: 'uses',
-			why: '',
-			when: '',
-			use: '',
-			sources: [],
-		},
-		{
-			id: 'beta-gamma',
-			source: 'beta',
-			target: 'gamma',
-			expansion: 'composition',
-			status: 'current',
-			label: 'uses',
-			why: '',
-			when: '',
-			use: '',
-			sources: [],
-		},
-	],
-	tables: [],
-};
-
 function required(root: ParentNode, selector: string): Element {
 	const element = root.querySelector(selector);
 	if (!element) throw new Error(`Missing hover fixture: ${selector}`);
@@ -74,24 +24,6 @@ let arrowsInstalled = false;
 function createSurface(kind: string): HoverSurface {
 	const container = document.createElement('div');
 	document.body.append(container);
-	if (kind === 'explorer') {
-		renderExplorerGraph({
-			viewport: container,
-			document: graph,
-			view: compositionView(graph, 'alpha', 'current'),
-			onSelect: (): void => {},
-			onConnection: (): void => {},
-		});
-		return {
-			owner: container.firstElementChild ?? container,
-			first: required(container, '[data-node-id="beta"]'),
-			second: required(container, '[data-node-id="alpha"]'),
-			traced: (): readonly string[] =>
-				[...container.querySelectorAll('.is-traced')]
-					.map((edge): string => edge.getAttribute('data-edge-id') ?? '')
-					.toSorted(),
-		};
-	}
 	container.innerHTML = `<svg class="${kind === 'arrows' ? 'ex-arrow-canvas' : kind === 'flow' ? 'ex-flow-overlay' : ''}"><g data-id="alpha" tabindex="0"><rect width="80" height="40"></rect></g><g data-id="beta" tabindex="0"><rect width="80" height="40"></rect></g><g data-id="gamma" tabindex="0"><rect width="80" height="40"></rect></g><path data-from="alpha" data-to="beta" data-edge-id="alpha-beta"></path><path data-from="beta" data-to="gamma" data-edge-id="beta-gamma"></path></svg>`;
 	const svg = required(container, 'svg');
 	if (kind === 'mermaid') {
@@ -138,7 +70,7 @@ afterEach((): void => {
 	vi.useRealTimers();
 });
 
-test.each(['mermaid', 'arrows', 'flow', 'explorer'])(
+test.each(['mermaid', 'arrows', 'flow'])(
 	'%s hover waits 100ms on entry and exit, and rapid motion settles only its latest target',
 	(kind): void => {
 		vi.useFakeTimers();
@@ -166,7 +98,7 @@ test.each(['mermaid', 'arrows', 'flow', 'explorer'])(
 	},
 );
 
-test.each(['mermaid', 'arrows', 'flow', 'explorer'])(
+test.each(['mermaid', 'arrows', 'flow'])(
 	'%s focus remains immediate and cancels an older hover; detached pictures receive no late paint',
 	(kind): void => {
 		vi.useFakeTimers();
@@ -200,7 +132,7 @@ test('presentation trace cancels a pending diagram hover immediately', (): void 
 	expect(surface.traced()).toEqual(['alpha-beta']);
 });
 
-test.each(['mermaid', 'arrows', 'flow', 'explorer'])(
+test.each(['mermaid', 'arrows', 'flow'])(
 	'%s actions resolve a pending hover exit instead of leaving the old trace stuck',
 	(kind): void => {
 		vi.useFakeTimers();

@@ -14,7 +14,7 @@ pnpm build
 pnpm --filter @sunstack/demistify-poc dev:serve --port 4202
 ```
 
-Open `/experiments/agent-written/component-guide/index.html`. The nine guide pages cover every current and earlier element, with real examples and copyable markup. The PoC server previews the files; it is not a backend required by a reader's document.
+Open `/experiments/agent-written/component-guide/index.html`. The guide shows the current components with working examples and copyable markup. The PoC server previews the files; it is not a backend required by a reader's document.
 
 For reader delivery, keep HTML small and import the matching shared library from Cloudflare. The default channel is `https://demistify.getagentstudio.dev/v1/`; it serves runtime, CSS, fonts, worker and lazy chunks. No reader-local server or application is required. The live version and source commit are recorded in `/v1/release.json`; the matching API guide is `/v1/authoring/SKILL.md`. A source preview uses the local build so it cannot accidentally combine new markup with an older runtime.
 
@@ -44,13 +44,12 @@ From the installed package, use `npx demistify open docs/review/index.html`. The
 
 Small HTML plus shared HTTPS assets is the default. Do not inline the library, fonts or image bytes. Keep images as ordinary local paths or web URLs. Several HTML pages reuse the same Cloudflare assets and browser cache.
 
-| Content                                    | Direct-file delivery                                                                            |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Markdown already in the page               | The Cloudflare runtime renders it                                                               |
-| Markdown at an HTTPS URL with allowed CORS | `ex-markdown src` loads that URL                                                                |
-| Sibling local Markdown                     | Embed its exact source at author time; browsers block fetching it from `file://`                |
-| Images                                     | Keep normal relative `img src` paths or HTTPS URLs                                              |
-| Explorer JSON                              | Supply inline JSON or a CORS-readable HTTPS source; sibling fetch has the same file restriction |
+| Content                                    | Direct-file delivery                                                             |
+| ------------------------------------------ | -------------------------------------------------------------------------------- |
+| Markdown already in the page               | The Cloudflare runtime renders it                                                |
+| Markdown at an HTTPS URL with allowed CORS | `ex-markdown src` loads that URL                                                 |
+| Sibling local Markdown                     | Embed its exact source at author time; browsers block fetching it from `file://` |
+| Images                                     | Keep normal relative `img src` paths or HTTPS URLs                               |
 
 The existing source CLI embeds only Markdown source and keeps external library/image references:
 
@@ -73,9 +72,9 @@ Markdown islands render GFM tables, fenced code, nested/task lists, links, image
 >
 ```
 
-## Pages, breadcrumbs and presentations
+## Pages, headings and presentations
 
-Declare one native page-link list on each file. Its first link is Home; the matching URL supplies the current page name. The library derives the compact sticky header, Pages command bar and breadcrumbs. Real headings populate the page-named, independently scrolling outline. Captions do not add outline entries. Walkthroughs and Theme use the same navigation system.
+Declare one native page-link list on each file. Its first link is Home; the matching URL supplies the current page name. The header shows the current page title. The Pages dropdown shows its parent, current page and direct children. More pages opens a search of siblings. Real headings populate the left-hand On this page outline, with indentation for nested headings. Captions do not add outline entries. Walkthroughs and Theme use the same navigation system.
 
 ```html
 <ex-nav for="content"
@@ -105,7 +104,7 @@ Keep `ex-nav` on a single-page, single-path example too: it supplies the visible
 
 ### Shared JSON navigation
 
-Collections can author Pages, semantic Map and complete Walkthroughs once in a shared JSON source. Each normal HTML page loads it with `<ex-nav for="content" src="./navigation.json"></ex-nav>`. The source owns ordered page addresses, Map titles/descriptions/icons/relationships and route stops/narration; HTML owns content, diagrams and stable targets. Paths resolve beside the JSON file. The Map is a searchable, fully expanded vertical list in the existing right-hand panel; it does not replace the current page's heading outline. Cmd-K groups Pages and headings, Walkthroughs, and real Map entries. Reader controls live in the top bar, with Footprints beside Map and breadcrumbs hidden on small screens.
+Collections can author Pages, semantic Map and complete Walkthroughs once in a shared JSON source. Each normal HTML page loads it with `<ex-nav for="content" src="./navigation.json"></ex-nav>`. The source owns ordered page addresses, Map titles/descriptions/icons/relationships and route stops/narration; HTML owns content, diagrams and stable targets. Paths resolve beside the JSON file. The Map is a searchable, fully expanded vertical list in the existing right-hand panel; it does not replace the current page's heading outline. Cmd-K groups Pages and headings, Walkthroughs, and real Map entries. Reader controls live in the top bar, with Walkthroughs beside Map.
 
 Serve these pages and the JSON over HTTP. Direct-file compilation and standalone packaging are separate delivery work. The [navigation guide](skill/references/navigation.md) documents the version-1 contract, and [the ordinary multi-page example](../../apps/demistify-poc/experiments/agent-written/shared-navigation/how-work-runs.html) illustrates the central execution flows. This source capability requires its matching runtime; it is not present in older published assets.
 
@@ -133,7 +132,7 @@ On a shared initiative page, use the qualified decision ID, such as `data-decisi
 
 Typography uses regular 18px Source Sans 3 prose, Source Sans 3 controls, Archivo headings, and IBM Plex Mono for code. Tree roots use 20px/600, branches 17px/500 and leaves 17px/400.
 
-Two shared width standards share one left edge in the space remaining beside the outline or inspector from 1.10.0. **Reading** is 760px for prose, Markdown, lists, quotes, simple text cards and callouts; their text and headings stay left-aligned. **Canvas** fills the document up to 1600px for tables, images, galleries, code/diffs, diagrams, grids, comparisons, Explorer and rich trees. Ordinary prose/headings use Reading automatically; visual islands keep their own layout. Document headings, prose and dividers always share the Reading column at Canvas's left edge, including beside wide tables or images. A visual section can contain Reading text and Canvas islands with its heading and visual starting at the shared left edge. Apply `data-width="reading"` or `data-width="canvas"` to the whole component or native layout wrapper. A tab set includes its tab bar and panels in that width; the same convention applies to code, comparisons, galleries and other islands. The agent chooses the width. A Canvas wrapper leaves document headings and prose on Reading while its visual islands can expand. Component-internal titles and table cells retain their local layout. These are author choices, not reader settings. Nested grid/card/island content follows its component, and narrow viewports fit both standards to the available space. Tables use quiet alternating rows and one separator below the column header, with no rules between body rows. Section dividers always retain the Reading measure and its left edge, including above Canvas sections. Dedicated galleries retain their viewport surface. Remove obsolete per-page width overrides when adopting the standard.
+Two shared width standards share one left edge in the space remaining beside the outline or inspector from 1.10.0. **Reading** is 760px for prose, Markdown, lists, quotes, simple text cards and callouts; their text and headings stay left-aligned. **Canvas** fills the document up to 1600px for tables, images, galleries, code/diffs, diagrams, grids, comparisons and rich trees. Ordinary prose/headings use Reading automatically; visual islands keep their own layout. Document headings, prose and dividers always share the Reading column at Canvas's left edge, including beside wide tables or images. A visual section can contain Reading text and Canvas islands with its heading and visual starting at the shared left edge. Apply `data-width="reading"` or `data-width="canvas"` to the whole component or native layout wrapper. A tab set includes its tab bar and panels in that width; the same convention applies to code, comparisons, galleries and other islands. The agent chooses the width. A Canvas wrapper leaves document headings and prose on Reading while its visual islands can expand. Component-internal titles and table cells retain their local layout. These are author choices, not reader settings. Nested grid/card/island content follows its component, and narrow viewports fit both standards to the available space. Tables use quiet alternating rows and one separator below the column header, with no rules between body rows. Section dividers always retain the Reading measure and its left edge, including above Canvas sections. Dedicated galleries retain their viewport surface. Remove obsolete per-page width overrides when adopting the standard.
 
 ## Gallery
 
@@ -185,8 +184,6 @@ Rich alternatives use `ex-compare`: keyed `data-compare-row` topics share CSS Gr
 | `ex-grid`, `ex-flow`, `ex-arrow`                | Native composition and labelled connections                                                  |
 | `ex-tabs`, `ex-board`, `ex-layers`              | Alternative views, boards and optional layers                                                |
 | `ex-presentation`, `ex-step`                    | Named/described ordered stops through existing content                                       |
-| `ex-explorer`                                   | Searchable graph document, selection/history, tracing and evidence                           |
-| `ex-timeline`                                   | Alias of `ex-trace`, with the same step disclosures, evidence, and inspection                |
 
 `src/vocabulary.ts` owns element attributes and validation/editor metadata. The packaged `skill/` teaches the matching markup; component-guide pages provide runnable examples.
 

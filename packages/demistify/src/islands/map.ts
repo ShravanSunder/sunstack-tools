@@ -201,7 +201,7 @@ export class MapIsland extends HTMLElement {
 				count.className = 'ex-map-count';
 				label.append(count);
 			}
-			const text = ` · ${section instanceof HTMLElement ? readSectionMembership(section).total : 0}`;
+			const text = ` · ${section instanceof HTMLElement ? readSectionMembership(section) : 0}`;
 			if (count.textContent !== text) count.textContent = text;
 		}
 	}
