@@ -1314,3 +1314,34 @@ test.each([1400, 390])(
 		}
 	},
 );
+
+test.each([1600, 390])(
+	'a long work-log outline wraps complete labels and only scrolls vertically at %i px',
+	async (width): Promise<void> => {
+		await page.viewport(width, 760);
+		const { document: fixture, frame } = await openFixture('ui', '', 'outline-scroll.html');
+		if (width < 1440)
+			await frame.getByRole('button', { name: 'Browse page headings', exact: true }).click();
+		const panel = requiredElement(fixture, '.ex-heading-panel');
+		const outline = requiredElement(panel, '.ex-heading-outline');
+		const longLabel = requiredElement(outline, 'a[href="#long-identifier"]');
+		const text = requiredElement(longLabel, 'span');
+		const range = fixture.createRange();
+		range.selectNodeContents(text);
+		expect(outline.querySelectorAll('a')).toHaveLength(60);
+		for (const scrollport of [panel, outline]) {
+			expect(scrollport.scrollWidth).toBeLessThanOrEqual(scrollport.clientWidth);
+		}
+		expect(
+			Math.max(
+				panel.scrollHeight - panel.clientHeight,
+				outline.scrollHeight - outline.clientHeight,
+			),
+		).toBeGreaterThan(0);
+		const rowBounds = longLabel.getBoundingClientRect();
+		expect(range.getClientRects().length).toBeGreaterThan(1);
+		expect([...range.getClientRects()].every((line) => line.right <= rowBounds.right)).toBe(true);
+		await fixtureLocator(frame, requiredElement(outline, 'a[href="#last-handoff"]')).click();
+		await expect.poll(() => fixture.location.hash).toBe('#last-handoff');
+	},
+);
