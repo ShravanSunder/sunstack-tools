@@ -105,7 +105,7 @@ export function createDocumentToolbar(
 		pagesButton,
 		pagePanel,
 		updateTitle: (title: string): void => {
-			if (flatTitle) flatTitle.textContent = title;
+			if (flatTitle && flatTitle.textContent !== title) flatTitle.textContent = title;
 		},
 	};
 }

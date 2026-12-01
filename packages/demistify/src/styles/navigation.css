@@ -133,7 +133,7 @@ ex-nav {
 @media (min-width: 1440px) {
 	:root[data-outline='true'] body:has(ex-nav) {
 		--ex-outline-used-width: 264px;
-		padding-inline-end: var(--ex-outline-used-width);
+		padding-inline-end: calc(var(--ex-outline-used-width) + var(--ex-drawer-used-width, 0px));
 	}
 	body:has(ex-nav) > ex-document {
 		margin-inline: auto;

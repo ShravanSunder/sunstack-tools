@@ -787,6 +787,14 @@ test.each([
 				requiredElement(fixture, 'h1').getBoundingClientRect().right,
 			);
 			await page.screenshot({ path: browserScreenshotPath(`outline-${width}-${theme}.png`) });
+			await frame.getByRole('button', { name: 'Map', exact: true }).click();
+			const map = frame.getByRole('complementary', { name: 'Map', exact: true });
+			await expect.element(map).toBeVisible();
+			const content = requiredElement(fixture, 'ex-document');
+			await expect
+				.poll(() => content.getBoundingClientRect().right <= outline.getBoundingClientRect().left)
+				.toBe(true);
+			await map.getByRole('button', { name: 'Close Map', exact: true }).click();
 		}
 		const trigger = frame.getByRole('button', { name: 'Browse pages: Specification', exact: true });
 		await expect.element(trigger).toBeVisible();

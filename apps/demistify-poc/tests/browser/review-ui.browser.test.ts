@@ -497,32 +497,41 @@ test.each(['no-preference', 'reduce'] as const)(
 						'',
 				)
 				.toContain('C');
-			const outline = requiredElement(fixture, '.ex-heading-outline');
+			const outline = requiredElement(fixture, '.ex-heading-panel');
 			const parent = requiredElement(outline, 'a[aria-label="Content views"]');
-			const child = requiredElement(outline, 'a[aria-label="Current model"]');
+			const childSelector = 'a[aria-label="Current model"]';
+			const child = requiredElement(outline, childSelector);
+			expect(child.getBoundingClientRect().left - parent.getBoundingClientRect().left).toBe(16);
+			let offsetTransition = false;
+			outline.addEventListener('transitionrun', (event): void => {
+				if (event.propertyName === 'stroke-dashoffset') offsetTransition = true;
+			});
+			const target = child.getAttribute('href');
+			if (!target) throw new Error('Missing nested outline destination.');
+			const heading = requiredElement(fixture, target);
+			const readingLine = 0.25 * fixtureWindow.innerHeight;
+			await expect
+				.poll(() => {
+					const headingTop = heading.getBoundingClientRect().top;
+					if (Math.abs(headingTop - readingLine + 24) >= 1) {
+						fixtureWindow.scrollTo({
+							top: fixtureWindow.scrollY + headingTop - readingLine + 24,
+							behavior: 'instant',
+						});
+						return false;
+					}
+					return outline.querySelector(childSelector)?.getAttribute('aria-current') === 'location';
+				})
+				.toBe(true);
+			if (motion === 'no-preference') await expect.poll(() => offsetTransition).toBe(true);
 			const guide = requiredElement(outline, '.ex-nav-guide');
 			const marker = guide.querySelector<SVGPathElement>('path.ex-nav-guide-current');
 			if (!marker) throw new Error('Missing active guide path.');
-			expect(child.getBoundingClientRect().left - parent.getBoundingClientRect().left).toBe(16);
-			let offsetTransition = false;
-			marker.addEventListener('transitionrun', (event): void => {
-				if (event.propertyName === 'stroke-dashoffset') offsetTransition = true;
-			});
-			const heading = requiredElement(fixture, 'h3');
-			fixtureWindow.scrollTo({
-				top:
-					fixtureWindow.scrollY +
-					heading.getBoundingClientRect().top -
-					0.25 * fixtureWindow.innerHeight +
-					6,
-				behavior: 'instant',
-			});
-			await expect.poll(() => child.getAttribute('aria-current')).toBe('location');
-			if (motion === 'no-preference') await expect.poll(() => offsetTransition).toBe(true);
-			else expect(fixtureWindow.getComputedStyle(marker).transitionDuration).toBe('0s');
+			if (motion === 'reduce')
+				expect(fixtureWindow.getComputedStyle(marker).transitionDuration).toBe('0s');
 			const position = marker.getPointAtLength(-Number.parseFloat(marker.style.strokeDashoffset));
 			expect(position.x + guide.getBoundingClientRect().left).toBeCloseTo(
-				child.getBoundingClientRect().left,
+				requiredElement(outline, childSelector).getBoundingClientRect().left,
 				0,
 			);
 			await page.screenshot({ path: browserScreenshotPath(`outline-nested-${motion}.png`) });

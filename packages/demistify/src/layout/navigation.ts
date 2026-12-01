@@ -459,6 +459,22 @@ export class HeadingNavigation extends HTMLElement {
 			(heading): boolean =>
 				heading !== firstHeading && !heading.closest('[hidden], figcaption, ex-gallery'),
 		);
+		this.documentToolbar?.updateTitle(this.pageName());
+		const previousHeadings = [...this.headingLinks.keys()];
+		if (
+			this.outlineGuide &&
+			headings.length === previousHeadings.length &&
+			headings.every((heading, index): boolean => {
+				const link = this.headingLinks.get(heading)?.[1];
+				return (
+					heading === previousHeadings[index] &&
+					link?.getAttribute('href') === `#${heading.id}` &&
+					link.textContent === heading.textContent?.trim()
+				);
+			})
+		)
+			return;
+
 		document.documentElement.dataset['outline'] = String(headings.length > 0);
 		this.navigationPanel.toggleAttribute('data-empty', headings.length === 0);
 		if (this.headingButton)
@@ -472,7 +488,6 @@ export class HeadingNavigation extends HTMLElement {
 		const sectionLabel = document.createElement('strong');
 		sectionLabel.className = 'ex-navigation-label';
 		sectionLabel.textContent = 'On this page';
-		this.documentToolbar?.updateTitle(this.pageName());
 		const rows = document.createElement('div');
 		outline.append(sectionLabel, rows);
 		this.navigationPanel.append(outline);
