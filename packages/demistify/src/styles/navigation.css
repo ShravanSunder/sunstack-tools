@@ -85,7 +85,8 @@ ex-nav {
 }
 .ex-heading-panel a {
 	position: relative;
-	padding-inline-start: var(--space-3);
+	padding-block: 6px;
+	padding-inline-start: var(--space-5);
 	font-size: var(--text-sm);
 	font-weight: 400;
 	border: 0;
@@ -96,9 +97,6 @@ ex-nav {
 .ex-pages-panel a:is(:hover, [aria-current]) {
 	background: var(--selection-surface);
 	color: var(--accent);
-}
-.ex-heading-outline {
-	background: inherit;
 }
 .ex-heading-panel a:is(:hover, [data-preview]) {
 	color: var(--ink);
@@ -115,7 +113,7 @@ ex-nav {
 	top: 0;
 	display: block;
 	margin: 0 0 var(--space-2);
-	padding: var(--space-1) var(--space-2);
+	padding-block: var(--space-1);
 	background: inherit;
 	font-size: var(--text-sm);
 	font-weight: 600;
@@ -124,7 +122,10 @@ ex-nav {
 .ex-heading-outline {
 	min-height: 0;
 	max-height: 100%;
+	/* Leave room for the full stroke on the leading edge of the scrollport. */
+	padding-inline-start: 2px;
 	overflow: auto;
+	background: inherit;
 	overscroll-behavior: contain;
 }
 .ex-heading-panel[data-empty] {
@@ -206,6 +207,7 @@ ex-page-menu.ex-pages-panel {
 	fill: none;
 	stroke: color-mix(in srgb, var(--accent) 34%, transparent);
 	stroke-width: 2.5px;
+	stroke-linejoin: round;
 }
 .ex-nav-guide-current {
 	stroke: var(--selection-color);
