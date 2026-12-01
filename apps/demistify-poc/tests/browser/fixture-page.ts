@@ -19,7 +19,8 @@ export async function openFixture(
 		| 'document-browsers'
 		| 'document-author'
 		| 'cedar'
-		| 'shared-navigation',
+		| 'shared-navigation'
+		| 'reader-demo',
 	fragment = '',
 	file = 'index.html',
 ): Promise<{ readonly document: Document; readonly frame: ReturnType<typeof page.frameLocator> }> {

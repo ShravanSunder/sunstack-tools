@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Session recovery project</title>
+  <link rel="stylesheet" href="/experiments/islands/theme.css">
+  <script type="module" src="/experiments/islands/runtime.js"></script>
+</head>
+<body>
+  <ex-nav for="content" src="navigation.json"></ex-nav>
+  <ex-document id="content">
+    <h1>Session recovery project</h1>
+    <p>Store the last completed result before reporting completion. Reconnect reads that result to resume work.</p>
+    <p><a href="index.html">Initiative overview</a> · <a href="decisions.html">Decisions</a> · <a href="work-log.html">Work Log</a></p>
+    <p id="delivery-progress"><ex-progress compact label="Core deliverables accepted" value="1" max="2"></ex-progress></p>
+    <div class="ex-badge-row">
+      <ex-badge tone="done">Done</ex-badge>
+      <ex-badge tone="note">In progress</ex-badge>
+    </div>
+    <ex-tabs label="Project overview" data-width="canvas">
+      <section label="Diagrams" icon="stack">
+        <h2 id="delivery-graph">Milestones and deliverables</h2>
+        <p>Hexagons are milestones. Dotted lines show membership and solid arrows show prerequisites. Select a deliverable for its tasks and checks.</p>
+        <ex-mermaid id="delivery-diagram" label="Session recovery milestones and deliverables"><script type="text/plain">
+flowchart LR
+  M1{{"M1 · Saved result"}} --> M2{{"M2 · Recovery pilot"}}
+  Save["DEL-01 · Save the result"]
+  Resume["DEL-02 · Resume the session"]
+  M1 -.- Save
+  M2 -.- Resume
+  Save --> Resume
+  classDef done fill:var(--tone-added-surface),stroke:var(--tone-added)
+  classDef current fill:var(--tone-note-surface),stroke:var(--tone-note)
+  class Save done
+  class Resume current
+        </script></ex-mermaid>
+      </section>
+      <section label="Deliverables Directory" icon="folder">
+        <h2 id="deliverables">Deliverables directory</h2>
+        <div class="ex-table-scroll" id="directory-table">
+          <table>
+            <thead><tr><th scope="col">Deliverable</th><th scope="col">Milestone</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><a href="#save-result">DEL-01 · Save the result</a></th><td>M1</td><td><ex-badge tone="done">Done</ex-badge></td></tr>
+              <tr><th scope="row"><a href="#resume-session">DEL-02 · Resume the session</a></th><td>M2</td><td><ex-badge tone="note">In progress</ex-badge></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </ex-tabs>
+    <h2 id="delivery-plans">Delivery plans</h2>
+    <h3 id="save-result">Save the result</h3>
+    <p>Persist one result per completion before acknowledging it. The verification example reopens the saved record after a restart.</p>
+    <h3 id="resume-session">Resume the session</h3>
+    <p>Look up the last completed result and show it on reconnect. If the result has expired, start a new session.</p>
+    <p><a href="decisions.html#D1">D1 · How long should a result be retained?</a></p>
+    <ex-overview-details id="M1" label="M1 · Saved result"><p><a href="#save-result">DEL-01 · Save the result</a></p></ex-overview-details>
+    <ex-overview-details id="M2" label="M2 · Recovery pilot"><p><a href="#resume-session">DEL-02 · Resume the session</a></p></ex-overview-details>
+    <ex-overview-details id="Save" label="DEL-01 · Save the result">
+      <p><ex-badge tone="done">Done</ex-badge></p>
+      <p><strong>Implementation tasks</strong> <ex-progress compact label="Tasks completed" value="1" max="1"></ex-progress></p>
+      <p><strong>Verification checks</strong> <ex-progress compact label="Checks passed" value="1" max="1"></ex-progress></p>
+      <footer><a href="#save-result">Open delivery plan</a></footer>
+    </ex-overview-details>
+    <ex-overview-details id="Resume" label="DEL-02 · Resume the session">
+      <p><ex-badge tone="note">In progress</ex-badge></p>
+      <p>Uses <a href="#save-result">DEL-01’s saved result</a>. Expiry behavior waits on <a href="decisions.html#D1">D1</a>.</p>
+      <div>
+        <p><strong>Implementation tasks</strong> <ex-progress compact label="Tasks completed" value="1" max="2"></ex-progress></p>
+        <ul><li>Read the saved result on reconnect</li><li>Handle expiry after D1</li></ul>
+      </div>
+      <p><strong>Verification checks</strong> <ex-progress compact label="Checks passed" value="0" max="1"></ex-progress></p>
+      <footer><a href="#resume-session">Open delivery plan</a></footer>
+    </ex-overview-details>
+  </ex-document>
+</body>
+</html>

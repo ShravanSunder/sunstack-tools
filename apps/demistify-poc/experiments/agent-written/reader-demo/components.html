@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Reader component examples</title>
+  <link rel="stylesheet" href="/experiments/islands/theme.css">
+  <script type="module" src="/experiments/islands/runtime.js"></script>
+</head>
+<body>
+  <ex-nav for="content" src="navigation.json"></ex-nav>
+  <ex-document id="content">
+    <h1>Reader component examples</h1>
+    <p>Use these examples to compare a status row followed by a table in four containers. Open the <a href="project.html">Project Overview</a> to try the same reader controls in context.</p>
+    <h2 id="card-spacing">Card</h2>
+    <ex-card title="Restart result" tone="note"><div class="ex-badge-row"><ex-badge tone="done">Done</ex-badge></div><div class="ex-table-scroll"><table>
+        <thead><tr><th scope="col">Check</th><th scope="col">Evidence</th></tr></thead>
+        <tbody><tr><th scope="row">Read the saved result</th><td><a href="full-account.html#entry-save">Restart observation</a></td></tr></tbody>
+      </table></div></ex-card>
+    <h2 id="section-spacing">Section item</h2>
+    <ex-section id="section-proof" title="Verification" tone="note"></ex-section>
+    <ex-section-item section="section-proof"><h4>Restart result</h4><div class="ex-badge-row"><ex-badge tone="done">Done</ex-badge></div><div class="ex-table-scroll"><table>
+        <thead><tr><th scope="col">Check</th><th scope="col">Evidence</th></tr></thead>
+        <tbody><tr><th scope="row">Read the saved result</th><td><a href="full-account.html#entry-save">Restart observation</a></td></tr></tbody>
+      </table></div></ex-section-item>
+    <h2 id="trace-spacing">Trace</h2>
+    <ex-trace title="Restart sequence">
+      <details open><summary>Read the saved result</summary><div class="ex-badge-row"><ex-badge tone="done">Done</ex-badge></div><div class="ex-table-scroll"><table>
+        <thead><tr><th scope="col">Check</th><th scope="col">Evidence</th></tr></thead>
+        <tbody><tr><th scope="row">Read the saved result</th><td><a href="full-account.html#entry-save">Restart observation</a></td></tr></tbody>
+      </table></div></details>
+    </ex-trace>
+    <h2 id="tabs-spacing">Tabs</h2>
+    <ex-tabs label="Verification views">
+      <section label="Result"><div class="ex-badge-row"><ex-badge tone="done">Done</ex-badge></div><div class="ex-table-scroll"><table>
+        <thead><tr><th scope="col">Check</th><th scope="col">Evidence</th></tr></thead>
+        <tbody><tr><th scope="row">Read the saved result</th><td><a href="full-account.html#entry-save">Restart observation</a></td></tr></tbody>
+      </table></div></section>
+      <section label="Limits"><p>The recorded restart covers the store. Reconnect and expiry have separate checks.</p></section>
+    </ex-tabs>
+  </ex-document>
+</body>
+</html>

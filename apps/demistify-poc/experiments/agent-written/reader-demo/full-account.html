@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Session recovery full account</title>
+  <link rel="stylesheet" href="/experiments/islands/theme.css">
+  <script type="module" src="/experiments/islands/runtime.js"></script>
+</head>
+<body>
+  <ex-nav for="content" src="navigation.json"></ex-nav>
+  <ex-document id="content">
+    <h1>Session recovery full account</h1>
+    <p>Illustrative evidence for the <a href="work-log.html">Session recovery work log</a>.</p>
+    <h2 id="entry-save">Restart observation</h2>
+    <p>In the example, result <code>sample-01</code> was recorded before acknowledgment. After restarting the store, a lookup returned the same result ID and body. The reconnect client was outside this check.</p>
+    <h2 id="entry-order">Completion ordering</h2>
+    <p>The example team chose to acknowledge after saving. The extra write is on the completion path, and the acknowledged result is available to the next reader.</p>
+    <h2 id="entry-retention">Retention decision and expiry check</h2>
+    <p>The open snapshot asks the owner to choose a window. In the settled snapshot, the illustrative decision is to keep the result for one day. The expiry check remains pending in both snapshots.</p>
+    <h3>Expiry verification</h3>
+    <p>Advance the fixture’s clock beyond the recorded retention window, reconnect, and verify that the client offers a new session.</p>
+  </ex-document>
+</body>
+</html>
