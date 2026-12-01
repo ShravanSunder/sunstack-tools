@@ -497,7 +497,8 @@ test.each(['no-preference', 'reduce'] as const)(
 						'',
 				)
 				.toContain('C');
-			const outline = requiredElement(fixture, '.ex-heading-panel');
+			const outline = fixture.querySelector<HTMLElement>('.ex-heading-panel');
+			if (!outline) throw new Error('Missing page outline.');
 			const parent = requiredElement(outline, 'a[aria-label="Content views"]');
 			const childSelector = 'a[aria-label="Current model"]';
 			const child = requiredElement(outline, childSelector);
