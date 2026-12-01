@@ -530,6 +530,27 @@ test.each(['no-preference', 'reduce'] as const)(
 			if (!marker) throw new Error('Missing active guide path.');
 			if (motion === 'reduce')
 				expect(fixtureWindow.getComputedStyle(marker).transitionDuration).toBe('0s');
+			const track = requiredElement(guide, 'path:not(.ex-nav-guide-current)');
+			const strokeWidth = Number.parseFloat(fixtureWindow.getComputedStyle(track).strokeWidth);
+			expect(strokeWidth).toBe(2.5);
+			expect(fixtureWindow.getComputedStyle(parent).paddingBlockStart).toBe('6px');
+			const scroller = requiredElement(outline, '.ex-heading-outline');
+			const divider = fixtureWindow.getComputedStyle(scroller, '::after');
+			expect(divider.marginBlockStart).toBe('32px');
+			expect(divider.borderBlockStartWidth).toBe('1px');
+			const outlineTitle = requiredElement(scroller, '.ex-navigation-label');
+			const titleInset =
+				outlineTitle.getBoundingClientRect().left - guide.getBoundingClientRect().left;
+			expect(titleInset).toBe(1);
+			expect(divider.marginInlineStart).toBe(`${titleInset}px`);
+			expect(
+				guide.getBoundingClientRect().left - scroller.getBoundingClientRect().left,
+			).toBeGreaterThanOrEqual(strokeWidth / 2);
+			const parentLabel = requiredElement(parent, 'span');
+			expect(parentLabel.getBoundingClientRect().left - parent.getBoundingClientRect().left).toBe(
+				20,
+			);
+
 			const position = marker.getPointAtLength(-Number.parseFloat(marker.style.strokeDashoffset));
 			expect(position.x + guide.getBoundingClientRect().left).toBeCloseTo(
 				requiredElement(outline, childSelector).getBoundingClientRect().left,
