@@ -886,6 +886,9 @@ ex-section-item[record]
 	max-inline-size: 100%;
 	padding-inline: var(--space-4);
 }
+.ex-record-choice-context > fieldset > :is(ol, ul).ex-record-choice-context-part {
+	padding-inline-start: calc(var(--space-4) + var(--space-6));
+}
 .ex-record-choice-context > fieldset > legend.ex-record-choice-context-part {
 	padding-block-start: var(--space-4);
 }

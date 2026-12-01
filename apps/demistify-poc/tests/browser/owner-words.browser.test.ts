@@ -157,6 +157,19 @@ test.each([1400, 390].flatMap((width) => ['light', 'dark'].map((theme) => ({ wid
 		expect(
 			view.getComputedStyle(requiredElement(second, '.ex-choice-summary')).marginBlockStart,
 		).toBe('4px');
+		const prose = requiredElement(choice, 'fieldset > p.ex-record-choice-context-part');
+		const prosePadding = Number.parseFloat(view.getComputedStyle(prose).paddingInlineStart);
+		for (const [tag, markerStyle] of [
+			['ol', 'decimal'],
+			['ul', 'disc'],
+		] as const) {
+			const list = requiredElement(choice, `fieldset > ${tag}.ex-record-choice-context-part`);
+			const firstItem = requiredElement(list, 'li');
+			expect(view.getComputedStyle(firstItem).listStyleType).toBe(markerStyle);
+			expect(
+				firstItem.getBoundingClientRect().left - list.getBoundingClientRect().left,
+			).toBeCloseTo(prosePadding + 24);
+		}
 		const table = requiredElement(choice, 'table').getBoundingClientRect();
 		expect(table.left).toBeCloseTo(choice.getBoundingClientRect().left + 16);
 		expect(table.right).toBeCloseTo(choice.getBoundingClientRect().right - 16);
