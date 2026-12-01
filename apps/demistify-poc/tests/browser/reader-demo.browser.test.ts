@@ -189,3 +189,28 @@ test('the delivery walkthrough opens the directory and crosses into the work log
 		.element(frame.getByRole('link', { name: 'Read the observed result', exact: true }))
 		.toBeVisible();
 });
+
+test.each([
+	{ filename: 'index.html', name: 'Initiative', accepted: '1/3' },
+	{ filename: 'project.html', name: 'Project', accepted: '1/2' },
+])(
+	'$name aligns progress with its status key in the built overview',
+	async ({ filename, accepted }): Promise<void> => {
+		await page.viewport(1600, 1000);
+		const { document: fixture, frame } = await openFixture('reader-demo', '', filename);
+		const status = requiredElement(fixture, '.ex-project-overview-status');
+		const progress = requiredElement(status, 'ex-progress');
+		const legend = requiredElement(status, '.ex-badge-row:last-child');
+		await expect.poll((): string => progress.textContent ?? '').toContain(accepted);
+		const countBounds = progress.getBoundingClientRect();
+		const keyBounds = legend.getBoundingClientRect();
+		expect(countBounds.top + countBounds.height / 2).toBeCloseTo(
+			keyBounds.top + keyBounds.height / 2,
+			0,
+		);
+		expect(keyBounds.left - countBounds.right).toBeLessThan(40);
+		await expect
+			.element(frame.getByRole('heading', { name: 'Pending decisions', exact: true }))
+			.toBeVisible();
+	},
+);
