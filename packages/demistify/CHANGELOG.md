@@ -1,5 +1,11 @@
 # @sunstack/demistify
 
+## 1.46.2
+
+### Patch Changes
+
+- 74c3f3a: Keep ordered and unordered list markers inside record-backed decision cards while preserving native list numbering.
+
 ## 1.46.1
 
 ### Patch Changes
