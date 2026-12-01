@@ -538,6 +538,11 @@ test.each(['no-preference', 'reduce'] as const)(
 			const divider = fixtureWindow.getComputedStyle(scroller, '::after');
 			expect(divider.marginBlockStart).toBe('32px');
 			expect(divider.borderBlockStartWidth).toBe('1px');
+			const outlineTitle = requiredElement(scroller, '.ex-navigation-label');
+			const titleInset =
+				outlineTitle.getBoundingClientRect().left - guide.getBoundingClientRect().left;
+			expect(titleInset).toBe(1);
+			expect(divider.marginInlineStart).toBe(`${titleInset}px`);
 			expect(
 				guide.getBoundingClientRect().left - scroller.getBoundingClientRect().left,
 			).toBeGreaterThanOrEqual(strokeWidth / 2);
