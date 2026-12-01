@@ -89,7 +89,8 @@ ex-nav {
 	font-size: var(--text-sm);
 	font-weight: 400;
 	border: 0;
-	border-inline-start: 2px solid var(--ex-guide-color);
+	margin-inline-start: calc(var(--ex-heading-depth) * var(--space-4));
+	isolation: isolate;
 	border-radius: 0;
 }
 .ex-pages-panel a:is(:hover, [aria-current]) {
@@ -97,31 +98,20 @@ ex-nav {
 	color: var(--accent);
 }
 .ex-heading-outline {
-	--ex-guide-color: color-mix(in srgb, var(--accent) 34%, transparent);
+	background: inherit;
 }
 .ex-heading-panel a:is(:hover, [data-preview]) {
 	color: var(--ink);
 }
 .ex-heading-panel a[aria-current] {
-	--ex-nav-row-fill: color-mix(in srgb, var(--accent) 20%, transparent);
-	border-inline-start-color: var(--selection-color);
 	color: var(--ink);
-	font-weight: 500;
 }
-.ex-heading-panel a[data-level='3'] {
-	padding-inline-start: calc(var(--space-3) + var(--space-2));
-}
-.ex-heading-panel a:is([data-level='4'], [data-level='5'], [data-level='6']) {
-	padding-inline-start: calc(var(--space-3) + var(--space-4));
-}
-.ex-heading-panel a[aria-current] {
-	background: linear-gradient(to right, var(--ex-nav-row-fill) calc(100% - 36px), transparent);
-}
-.ex-heading-panel a[aria-current]:dir(rtl) {
-	background: linear-gradient(to left, var(--ex-nav-row-fill) calc(100% - 36px), transparent);
+.ex-heading-panel a[data-depth-change] {
+	margin-block-start: var(--space-2);
 }
 .ex-navigation-label {
 	position: sticky;
+	z-index: 2;
 	top: 0;
 	display: block;
 	margin: 0 0 var(--space-2);
@@ -197,15 +187,15 @@ ex-page-menu.ex-pages-panel {
 	scrollbar-width: thin;
 	scrollbar-color: color-mix(in srgb, var(--ink-soft) 42%, transparent) transparent;
 }
-.ex-page-menu-links {
+.ex-nav-guide-rows {
 	position: relative;
 	display: grid;
 	--ex-nav-fade-direction: to right;
 }
-.ex-page-menu-links:dir(rtl) {
+.ex-nav-guide-rows:dir(rtl) {
 	--ex-nav-fade-direction: to left;
 }
-.ex-page-menu-guide {
+.ex-nav-guide {
 	position: absolute;
 	inset: 0;
 	z-index: 1;
@@ -217,10 +207,17 @@ ex-page-menu.ex-pages-panel {
 	stroke: color-mix(in srgb, var(--accent) 34%, transparent);
 	stroke-width: 2.5px;
 }
-.ex-page-menu-guide-current {
+.ex-nav-guide-current {
 	stroke: var(--selection-color);
 	stroke-width: 3px;
 	stroke-linecap: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.ex-nav-guide-current[data-glide] {
+		transition:
+			stroke-dashoffset 300ms cubic-bezier(0.32, 0.72, 0, 1),
+			stroke-dasharray 300ms cubic-bezier(0.32, 0.72, 0, 1);
+	}
 }
 ex-page-menu.ex-pages-panel [data-page-depth] {
 	position: relative;
@@ -257,17 +254,18 @@ ex-page-menu.ex-pages-panel [data-page-relation='more']:is(:hover, :focus-visibl
 ex-page-menu.ex-pages-panel :is([data-page-relation='parent'], [aria-current='page'], a:hover) {
 	color: var(--ink);
 }
-ex-page-menu.ex-pages-panel a[aria-current='page'] {
+.ex-nav-guide-rows > a[aria-current] {
 	--ex-nav-row-fill: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 ex-page-menu.ex-pages-panel a:not([aria-current]):is(:hover, :focus-visible) {
 	--ex-nav-row-fill: color-mix(in srgb, var(--accent) 12%, transparent);
 }
-ex-page-menu.ex-pages-panel [data-page-depth]::before {
+ex-page-menu.ex-pages-panel [data-page-depth]::before,
+.ex-heading-panel a[aria-current]::before {
 	content: '';
 	position: absolute;
 	inset-block: 0;
-	inset-inline: 0 calc(-1 * var(--space-3));
+	inset-inline: 0;
 	z-index: -1;
 	border-radius: inherit;
 	background: linear-gradient(
@@ -275,6 +273,9 @@ ex-page-menu.ex-pages-panel [data-page-depth]::before {
 		var(--ex-nav-row-fill, transparent) max(var(--ex-nav-title-end, 0px), calc(100% - 36px)),
 		transparent
 	);
+}
+ex-page-menu.ex-pages-panel [data-page-depth]::before {
+	inset-inline-end: calc(-1 * var(--space-3));
 }
 ex-page-menu.ex-pages-panel [data-page-depth]:focus-visible {
 	outline: none;
@@ -290,7 +291,7 @@ ex-page-menu.ex-pages-panel a:not([aria-current]):focus-visible {
 	ex-page-menu.ex-pages-panel [data-page-depth]:focus-visible {
 		outline: 1px dashed Highlight;
 	}
-	.ex-page-menu-guide-current {
+	.ex-nav-guide-current {
 		stroke: Highlight;
 	}
 }

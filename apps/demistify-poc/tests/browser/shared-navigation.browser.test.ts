@@ -808,21 +808,24 @@ test.each([
 		expect(more.getBoundingClientRect().width).toBe(selection.getBoundingClientRect().width);
 		expect(more.getBoundingClientRect().height).toBe(selection.getBoundingClientRect().height);
 		await expect
-			.poll(() => menu.querySelector('.ex-page-menu-guide path')?.getAttribute('d') ?? '')
+			.poll(() => menu.querySelector('.ex-nav-guide path')?.getAttribute('d') ?? '')
 			.toMatch(/C/);
-		const activeStroke = requiredElement(menu, '.ex-page-menu-guide-current');
-		const track = requiredElement(menu, '.ex-page-menu-guide').getBoundingClientRect();
-		expect(Number(activeStroke.getAttribute('y1')) + track.top).toBeCloseTo(
+		const activeStroke = menu.querySelector<SVGPathElement>('path.ex-nav-guide-current');
+		if (!activeStroke) throw new Error('Missing active guide path.');
+		const svgBounds = requiredElement(menu, '.ex-nav-guide').getBoundingClientRect();
+		const start = -Number.parseFloat(activeStroke.style.strokeDashoffset);
+		const length = Number.parseFloat(activeStroke.style.strokeDasharray);
+		expect(activeStroke.getPointAtLength(start).y + svgBounds.top).toBeCloseTo(
 			selection.getBoundingClientRect().top + 1.5,
 			0,
 		);
-		expect(Number(activeStroke.getAttribute('y2')) + track.top).toBeCloseTo(
+		expect(activeStroke.getPointAtLength(start + length).y + svgBounds.top).toBeCloseTo(
 			selection.getBoundingClientRect().bottom - 1.5,
 			0,
 		);
 		const openingBounds = menu.getBoundingClientRect();
 		expect(openingBounds.right).toBeLessThanOrEqual(width);
-		expect(menu.querySelectorAll('.ex-page-menu-guide-current')).toHaveLength(1);
+		expect(menu.querySelectorAll('.ex-nav-guide-current')).toHaveLength(1);
 		await page.screenshot({ path: browserScreenshotPath(`pages-${width}-${theme}.png`) });
 		await userEvent.keyboard('{Escape}');
 		expect(menu.matches(':popover-open')).toBe(false);

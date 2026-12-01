@@ -3,6 +3,7 @@ import { createIconButton } from '../core/icons.ts';
 import { reportIssue } from '../core/issues.ts';
 import { anchorPopover } from '../core/popover-position.ts';
 import { DocumentSearch } from './command-search.ts';
+import { NavigationGuide } from './navigation-guide.ts';
 import { createDocumentToolbar, type DocumentToolbar } from './page-navigation.ts';
 import { registerReaderControl, registerReaderToolbar } from './reader-controls.ts';
 import { collectSearchDestinations, readSearchIndex } from './search-destinations.ts';
@@ -21,6 +22,8 @@ export class HeadingNavigation extends HTMLElement {
 	private contentObserver: MutationObserver | undefined;
 	private scheduledFrame: number | undefined;
 	private navigationPanel: HTMLElement | undefined;
+	private outlineGuide: NavigationGuide | undefined;
+	private outlineScroller: HTMLElement | undefined;
 	private railMarkers: HTMLElement | undefined;
 	private contentRoot: HTMLElement | undefined;
 	private pageLinks: readonly HTMLAnchorElement[] = [];
@@ -430,6 +433,7 @@ export class HeadingNavigation extends HTMLElement {
 		this.contentObserver?.disconnect();
 		this.headingObserver?.disconnect();
 		this.sidebarMedia.removeEventListener('change', this.updatePresentation);
+		this.outlineGuide?.disconnect();
 		this.navigationPanel?.remove();
 		this.unregisterPages?.();
 		this.unregisterPages = undefined;
@@ -464,12 +468,19 @@ export class HeadingNavigation extends HTMLElement {
 		this.railMarkers.replaceChildren();
 		const outline = document.createElement('div');
 		outline.className = 'ex-heading-outline';
+		this.outlineScroller = outline;
 		const sectionLabel = document.createElement('strong');
 		sectionLabel.className = 'ex-navigation-label';
 		sectionLabel.textContent = 'On this page';
 		this.documentToolbar?.updateTitle(this.pageName());
-		outline.append(sectionLabel);
+		const rows = document.createElement('div');
+		outline.append(sectionLabel, rows);
 		this.navigationPanel.append(outline);
+		this.outlineGuide?.disconnect();
+		this.outlineGuide = new NavigationGuide(rows);
+		const links: HTMLAnchorElement[] = [];
+		const headingLevels: number[] = [];
+		let previousDepth = 0;
 		for (const heading of headings) {
 			const label = heading.textContent?.trim() ?? '';
 			const level = heading.tagName.slice(1);
@@ -479,11 +490,22 @@ export class HeadingNavigation extends HTMLElement {
 			marker.setAttribute('aria-label', label);
 			const menuLink = marker.cloneNode(false);
 			if (!(menuLink instanceof HTMLAnchorElement)) continue;
-			menuLink.textContent = label;
+			const headingLevel = Number(level);
+			while (headingLevels.length && Number(headingLevels.at(-1)) >= headingLevel)
+				headingLevels.pop();
+			const depth = headingLevels.length;
+			headingLevels.push(headingLevel);
+			menuLink.style.setProperty('--ex-heading-depth', String(depth));
+			menuLink.toggleAttribute('data-depth-change', depth !== previousDepth);
+			previousDepth = depth;
+			const text = document.createElement('span');
+			text.textContent = label;
+			menuLink.append(text);
 			this.headingLinks.set(heading, [marker, menuLink]);
 			this.railMarkers.append(marker);
-			outline.append(menuLink);
+			links.push(menuLink);
 		}
+		this.outlineGuide.replaceRows(links);
 		this.currentHeading = undefined;
 		this.observeHeadings();
 		this.updateCurrentSection();
@@ -558,6 +580,18 @@ export class HeadingNavigation extends HTMLElement {
 		// Rewriting every link on every scroll frame restyles the outline; only touch it on a change.
 		if (activeHeading === this.currentHeading) return;
 		this.currentHeading = activeHeading;
+		const outlineLink = activeHeading && this.headingLinks.get(activeHeading)?.[1];
+		this.outlineGuide?.setCurrent(outlineLink);
+		if (outlineLink && this.sidebarMedia.matches && this.outlineScroller) {
+			const scroller = this.outlineScroller;
+			const viewport = scroller.getBoundingClientRect();
+			const row = outlineLink.getBoundingClientRect();
+			const headingHeight = scroller.firstElementChild?.getBoundingClientRect().height ?? 0;
+			const above = row.top - viewport.top - headingHeight;
+			const below = row.bottom - viewport.bottom;
+			if (above < 0) scroller.scrollTop += above;
+			else if (below > 0) scroller.scrollTop += below;
+		}
 		for (const [heading, links] of this.headingLinks) {
 			for (const link of links) {
 				if (heading === activeHeading) link.setAttribute('aria-current', 'location');

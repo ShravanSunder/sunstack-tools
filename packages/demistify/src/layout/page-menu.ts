@@ -1,9 +1,8 @@
 import type { SearchDestination } from '../core/document-search.ts';
 import { createPhosphorIcon } from '../core/icons.ts';
 import type { NavigationPage } from '../core/shared-navigation.ts';
+import { NavigationGuide } from './navigation-guide.ts';
 import type { LoadedNavigation } from './shared-navigation.ts';
-
-const svgNamespace = 'http://www.w3.org/2000/svg';
 
 interface PageMenuContent {
 	readonly label: string;
@@ -28,74 +27,15 @@ export function currentHierarchyPage(source: LoadedNavigation): NavigationPage |
 /** The Pages control shows only the current page's immediate navigation context. */
 export class PageMenuIsland extends HTMLElement {
 	private readonly rows = document.createElement('div');
-	private readonly guide = document.createElementNS(svgNamespace, 'svg');
-	private readonly track = document.createElementNS(svgNamespace, 'path');
-	private readonly currentStroke = document.createElementNS(svgNamespace, 'line');
-	private readonly rowObserver = new ResizeObserver((): void => this.drawGuide());
-
-	private readonly observeRows = (): void => {
-		this.rowObserver.disconnect();
-		if (!this.matches(':popover-open')) return;
-		this.rowObserver.observe(this.rows);
-		for (const row of this.rows.querySelectorAll<HTMLElement>('[data-page-depth]'))
-			this.rowObserver.observe(row);
-		this.drawGuide();
-	};
+	private readonly guide = new NavigationGuide(this.rows);
+	private controls: readonly (HTMLAnchorElement | HTMLButtonElement)[] = [];
 
 	connectedCallback(): void {
-		this.addEventListener('toggle', this.observeRows);
-		if (this.matches(':popover-open')) this.observeRows();
+		this.guide.replaceRows(this.controls);
 	}
 
 	disconnectedCallback(): void {
-		this.removeEventListener('toggle', this.observeRows);
-		this.rowObserver.disconnect();
-	}
-
-	private drawGuide(): void {
-		if (!this.matches(':popover-open')) return;
-		const bounds = this.rows.getBoundingClientRect();
-		if (!bounds.width || !bounds.height) return;
-		const rightToLeft = getComputedStyle(this.rows).direction === 'rtl';
-		let path = '';
-		let previous: { readonly x: number; readonly bottom: number } | undefined;
-
-		for (const row of this.rows.querySelectorAll<HTMLElement>('[data-page-depth]')) {
-			const rect = row.getBoundingClientRect();
-			if (!rect.height) continue;
-			const inlineEdge = rightToLeft ? rect.right : rect.left;
-			const x = inlineEdge - bounds.left;
-			const top = rect.top - bounds.top;
-			const bottom = rect.bottom - bounds.top;
-
-			if (!previous) path += `M ${x} ${top}`;
-			else if (previous.x === x) path += ` L ${x} ${top}`;
-			else {
-				const middle = (previous.bottom + top) / 2;
-				path += ` C ${previous.x} ${middle}, ${x} ${middle}, ${x} ${top}`;
-			}
-			path += ` L ${x} ${bottom}`;
-			previous = { x, bottom };
-
-			const label = row.querySelector('span');
-			if (label) {
-				const range = document.createRange();
-				range.selectNodeContents(label);
-				const title = range.getBoundingClientRect();
-				const titleEnd = rightToLeft ? rect.right - title.left : title.right - rect.left;
-				row.style.setProperty('--ex-nav-title-end', `${titleEnd}px`);
-			}
-
-			if (row.getAttribute('aria-current') === 'page') {
-				this.currentStroke.setAttribute('x1', String(x));
-				this.currentStroke.setAttribute('x2', String(x));
-				this.currentStroke.setAttribute('y1', String(top + 1.5));
-				this.currentStroke.setAttribute('y2', String(bottom - 1.5));
-			}
-		}
-
-		this.track.setAttribute('d', path);
-		this.rows.toggleAttribute('data-guide-ready', Boolean(path));
+		this.guide.disconnect();
 	}
 
 	render(
@@ -163,15 +103,13 @@ export class PageMenuIsland extends HTMLElement {
 			});
 			controls.push(browse);
 		}
-		controls.push(link(current, 'current'), ...children.map((page) => link(page, 'child')));
-		this.rows.className = 'ex-page-menu-links';
-		this.guide.classList.add('ex-page-menu-guide');
-		this.guide.setAttribute('aria-hidden', 'true');
-		this.currentStroke.classList.add('ex-page-menu-guide-current');
-		this.guide.replaceChildren(this.track, this.currentStroke);
-		this.rows.replaceChildren(this.guide, ...controls);
+		const currentLink = link(current, 'current');
+		controls.push(currentLink, ...children.map((page) => link(page, 'child')));
+		this.controls = controls;
+		this.rows.classList.add('ex-page-menu-links');
 		this.replaceChildren(this.rows);
-		if (this.matches(':popover-open')) this.observeRows();
+		this.guide.replaceRows(controls);
+		this.guide.setCurrent(currentLink);
 		return { label: current.title, controls };
 	}
 }

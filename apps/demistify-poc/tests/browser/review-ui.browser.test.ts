@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 
 import { browserScreenshotPath } from './browser-evidence.ts';
 import { fixtureLocator, openFixture, requiredElement } from './fixture-page.ts';
@@ -480,6 +480,57 @@ test('explicit lower outline targets stay current at the natural scroll limit', 
 		)
 		.toBe('Connections');
 });
+
+test.each(['no-preference', 'reduce'] as const)(
+	'outline follows the same curved guide through nested headings with motion %s',
+	async (motion): Promise<void> => {
+		await page.viewport(1600, 1000);
+		await commands.setReducedMotion(motion);
+		try {
+			const { document: fixture } = await openFixture('ui');
+			const fixtureWindow = fixture.defaultView;
+			if (!fixtureWindow) throw new Error('Missing fixture window.');
+			await expect
+				.poll(
+					() =>
+						fixture.querySelector('.ex-heading-outline .ex-nav-guide-current')?.getAttribute('d') ??
+						'',
+				)
+				.toContain('C');
+			const outline = requiredElement(fixture, '.ex-heading-outline');
+			const parent = requiredElement(outline, 'a[aria-label="Content views"]');
+			const child = requiredElement(outline, 'a[aria-label="Current model"]');
+			const guide = requiredElement(outline, '.ex-nav-guide');
+			const marker = guide.querySelector<SVGPathElement>('path.ex-nav-guide-current');
+			if (!marker) throw new Error('Missing active guide path.');
+			expect(child.getBoundingClientRect().left - parent.getBoundingClientRect().left).toBe(16);
+			let offsetTransition = false;
+			marker.addEventListener('transitionrun', (event): void => {
+				if (event.propertyName === 'stroke-dashoffset') offsetTransition = true;
+			});
+			const heading = requiredElement(fixture, 'h3');
+			fixtureWindow.scrollTo({
+				top:
+					fixtureWindow.scrollY +
+					heading.getBoundingClientRect().top -
+					0.25 * fixtureWindow.innerHeight +
+					6,
+				behavior: 'instant',
+			});
+			await expect.poll(() => child.getAttribute('aria-current')).toBe('location');
+			if (motion === 'no-preference') await expect.poll(() => offsetTransition).toBe(true);
+			else expect(fixtureWindow.getComputedStyle(marker).transitionDuration).toBe('0s');
+			const position = marker.getPointAtLength(-Number.parseFloat(marker.style.strokeDashoffset));
+			expect(position.x + guide.getBoundingClientRect().left).toBeCloseTo(
+				child.getBoundingClientRect().left,
+				0,
+			);
+			await page.screenshot({ path: browserScreenshotPath(`outline-nested-${motion}.png`) });
+		} finally {
+			await commands.setReducedMotion('no-preference');
+		}
+	},
+);
 
 test('mixed tree rows align their labels and keep disclosure, meaning and navigation separate', async (): Promise<void> => {
 	const { document: fixture, frame } = await openFixture('ui');

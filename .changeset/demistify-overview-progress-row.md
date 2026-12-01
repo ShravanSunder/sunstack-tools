@@ -16,4 +16,4 @@ Connect the depth changes in the Pages dropdown with a guide sized to the actual
 
 Give the Pages dropdown equal-width current and More pages rows with soft fades, a curved guide, and a marker on the current page. Open sibling search from More pages and return focus to it on dismissal. Toggle Pages, search, and Walkthroughs with their shortcuts, and use a compass in the Walkthroughs picker.
 
-Move the on-page outline to the right with a quiet guide and a clear active section.
+Move the on-page outline to the right and share the Pages guide. Indent the guide with subsections and glide the active marker along it as the reader scrolls, respecting reduced-motion preferences.
