@@ -242,6 +242,8 @@ flowchart LR
 				<summary>Details as a list</summary>
 				<ex-overview-details id="release" label="Staging release">
 					<ex-progress compact label="Deliverables accepted" value="1" max="3"></ex-progress>
+					<div><p><strong>Implementation tasks</strong><ex-progress compact label="Tasks completed" value="0" max="3"></ex-progress></p></div>
+					<p><strong>Verification checks for all the deployment environments in this release</strong><ex-progress compact label="Checks passed" value="1" max="2"></ex-progress></p>
 					<ex-mermaid label="Milestone deliverables"><script type="text/plain">
 flowchart LR
   subgraph staging["Project · Staging"]
@@ -315,6 +317,20 @@ flowchart LR
 		expect(panel.querySelectorAll('ex-card, .ex-card-head')).toHaveLength(0);
 		expect(header.querySelectorAll('button[aria-label^="Zoom"]')).toHaveLength(0);
 		expect(rings).toHaveLength(2);
+		for (const label of ['Tasks completed', 'Checks passed']) {
+			const progress = requiredElement(content, `ex-progress[label="${label}"]`);
+			const row = progress.parentElement;
+			if (!row) throw new Error('Missing overview progress row.');
+			const title = requiredElement(row, 'strong').getBoundingClientRect();
+			const progressBounds = progress.getBoundingClientRect();
+			const rowBounds = row.getBoundingClientRect();
+			expect(progressBounds.left - title.right).toBeGreaterThanOrEqual(12);
+			expect(progressBounds.right).toBeCloseTo(rowBounds.right, 0);
+			expect(progressBounds.top + progressBounds.height / 2).toBeCloseTo(
+				title.top + title.height / 2,
+				0,
+			);
+		}
 		const left = total.getBoundingClientRect().left;
 		expect(diagram.getBoundingClientRect().left).toBe(left);
 		expect([...rings].every((ring) => ring.getBoundingClientRect().left === left)).toBe(true);

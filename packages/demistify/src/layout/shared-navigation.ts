@@ -1,5 +1,5 @@
 import type { SearchDestination } from '../core/document-search.ts';
-import { deliveryMapGroupTitles } from '../core/map-kind.ts';
+import { deliveryMapGroups } from '../core/map-kind.ts';
 import {
 	navigationTargetHref,
 	sharedMapReference,
@@ -94,7 +94,7 @@ export function hierarchicalSearchPages(
 	return entries;
 }
 
-const deliveryGroupTitlesByKey = new Map<string, string>(Object.entries(deliveryMapGroupTitles));
+const deliveryGroupsByKey = new Map(Object.entries(deliveryMapGroups));
 
 // Bundles published before the menu change still use the same generated group IDs.
 function normalizeDeliveryMapGroups(nodes: readonly SharedMapNode[]): void {
@@ -105,8 +105,11 @@ function normalizeDeliveryMapGroups(nodes: readonly SharedMapNode[]): void {
 				if (child.kind !== 'group' || !child.id?.startsWith(groupPrefix)) return true;
 				const key = child.id.slice(groupPrefix.length);
 				if (key === 'links' || key === 'work') return false;
-				const title = deliveryGroupTitlesByKey.get(key);
-				if (title) child.title = title;
+				const group = deliveryGroupsByKey.get(key);
+				if (group) {
+					child.title = group.title;
+					child.icon = group.icon;
+				}
 				return true;
 			});
 		}

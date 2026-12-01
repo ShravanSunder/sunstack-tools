@@ -1,6 +1,6 @@
 import { readIcon } from '../core/head.ts';
 import { createIconButton, createPhosphorIcon } from '../core/icons.ts';
-import { currentHierarchyPage, PageMenuIsland } from './page-menu.ts';
+import { currentHierarchyPage, type OpenSiblingPages, PageMenuIsland } from './page-menu.ts';
 import type { LoadedNavigation } from './shared-navigation.ts';
 
 export interface DocumentToolbar {
@@ -10,10 +10,11 @@ export interface DocumentToolbar {
 	readonly updateTitle: (title: string) => void;
 }
 
-/** One native page-link list supplies Pages, Home, current title and breadcrumbs. No fetch needed. */
+/** Build the document toolbar from the current page and its registered neighbors. */
 export function createDocumentToolbar(
 	pageLinks: readonly HTMLAnchorElement[],
-	sharedSource?: LoadedNavigation,
+	sharedSource: LoadedNavigation | undefined,
+	openSiblingPages: OpenSiblingPages,
 ): DocumentToolbar {
 	const element = document.createElement('header');
 	element.className = 'ex-document-toolbar';
@@ -30,7 +31,6 @@ export function createDocumentToolbar(
 	const hint = document.createElement('kbd');
 	hint.className = 'ex-shortcut-hint';
 	hint.textContent = 'P';
-	pagesButton.append(hint);
 	const homeSource = pageLinks[0];
 	const homeLink = document.createElement('a');
 	homeLink.href = homeSource?.getAttribute('href') ?? location.href;
@@ -50,7 +50,7 @@ export function createDocumentToolbar(
 	];
 	const menu =
 		hierarchyPage && sharedSource && pagePanel instanceof PageMenuIsland
-			? pagePanel.render(sharedSource, hierarchyPage)
+			? pagePanel.render(sharedSource, hierarchyPage, openSiblingPages)
 			: undefined;
 	const label = document.createElement('span');
 	label.textContent = menu?.label ?? 'Pages';
@@ -61,7 +61,7 @@ export function createDocumentToolbar(
 		pagesButton.title = `Browse pages: ${menu.label}`;
 	}
 	pagesButton.append(label, hint);
-	const links = menu?.links ?? flatLinks;
+	const controls = menu?.controls ?? flatLinks;
 	for (const [index, link] of (menu ? [] : flatLinks).entries()) {
 		if (new URL(link.href).pathname === location.pathname)
 			link.setAttribute('aria-current', 'page');
@@ -72,61 +72,63 @@ export function createDocumentToolbar(
 			link.append(number);
 		}
 	}
-	if (!menu) pagePanel.append(...links);
+	if (!menu) pagePanel.append(...flatLinks);
 	pagePanel.addEventListener('click', (event): void => {
 		if (event.target instanceof Element && event.target.closest('a')) pagePanel.hidePopover();
 	});
 	pagePanel.addEventListener('keydown', (event): void => {
 		if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
-		const index = links.findIndex((link): boolean => link === document.activeElement);
+		const index = controls.findIndex((control): boolean => control === document.activeElement);
 		const next =
 			event.key === 'Home'
 				? 0
 				: event.key === 'End'
-					? links.length - 1
+					? controls.length - 1
 					: event.key === 'ArrowDown'
-						? Math.min(links.length - 1, index + 1)
+						? Math.min(controls.length - 1, index + 1)
 						: event.key === 'ArrowUp'
 							? Math.max(0, index - 1)
 							: undefined;
 		if (next !== undefined) {
 			event.preventDefault();
-			links[next]?.focus();
-		} else if (!menu && /^[1-9]$/.test(event.key) && links[Number(event.key) - 1]) {
+			controls[next]?.focus();
+		} else if (!menu && /^[1-9]$/.test(event.key) && flatLinks[Number(event.key) - 1]) {
 			event.preventDefault();
-			links[Number(event.key) - 1]?.click();
+			flatLinks[Number(event.key) - 1]?.click();
 		}
 	});
-	const breadcrumbs = document.createElement('nav');
-	breadcrumbs.className = 'ex-document-breadcrumbs';
-	breadcrumbs.setAttribute('aria-label', 'Breadcrumb');
-	const parent = menu?.parent;
-	const ancestorHref =
-		parent && sharedSource
-			? new URL(parent.href, sharedSource.sourceUrl).href
-			: !menu
-				? homeSource?.href
-				: undefined;
-	if (ancestorHref && new URL(ancestorHref).pathname !== location.pathname) {
-		const ancestor = document.createElement('a');
-		ancestor.href = ancestorHref;
-		ancestor.textContent = parent?.title ?? homeSource?.textContent ?? '';
-		const separator = document.createElement('span');
-		separator.textContent = '›';
-		separator.setAttribute('aria-hidden', 'true');
-		breadcrumbs.append(ancestor, separator);
-	}
-	const current = document.createElement('strong');
-	current.setAttribute('aria-current', 'page');
-	breadcrumbs.append(current);
-	element.append(pagesButton, breadcrumbs);
+	element.append(pagesButton);
+	const flatTitle = menu ? undefined : appendFlatBreadcrumbs(element, homeSource);
 	document.body.append(element, pagePanel);
 	return {
 		element,
 		pagesButton,
 		pagePanel,
 		updateTitle: (title: string): void => {
-			current.textContent = title;
+			if (flatTitle && flatTitle.textContent !== title) flatTitle.textContent = title;
 		},
 	};
+}
+
+function appendFlatBreadcrumbs(
+	toolbar: HTMLElement,
+	home: HTMLAnchorElement | undefined,
+): HTMLElement {
+	const breadcrumbs = document.createElement('nav');
+	breadcrumbs.className = 'ex-document-breadcrumbs';
+	breadcrumbs.setAttribute('aria-label', 'Breadcrumb');
+	if (home && new URL(home.href).pathname !== location.pathname) {
+		const ancestor = document.createElement('a');
+		ancestor.href = home.href;
+		ancestor.textContent = home.textContent ?? '';
+		const separator = document.createElement('span');
+		separator.textContent = '›';
+		separator.setAttribute('aria-hidden', 'true');
+		breadcrumbs.append(ancestor, separator);
+	}
+	const title = document.createElement('strong');
+	title.setAttribute('aria-current', 'page');
+	breadcrumbs.append(title);
+	toolbar.append(breadcrumbs);
+	return title;
 }

@@ -20,6 +20,15 @@ afterEach(async (): Promise<void> => {
 	await page.viewport(1600, 1000);
 });
 
+function expectToolbarCommentCount(fixture: Document): void {
+	const trigger = requiredElement(fixture, '.ex-comments-trigger');
+	const triggerBounds = trigger.getBoundingClientRect();
+	const countBounds = requiredElement(trigger, '.ex-comments-count').getBoundingClientRect();
+	expect(countBounds.top).toBeGreaterThanOrEqual(0);
+	expect(countBounds.top).toBeGreaterThanOrEqual(triggerBounds.top - 3);
+	expect(countBounds.right).toBeCloseTo(triggerBounds.right, 0);
+}
+
 test('a selected option and its comment share one title in the review rail', async (): Promise<void> => {
 	const { document: fixture, frame } = await openReviewFixture();
 	await frame.getByRole('radio', { name: 'Layout only', exact: true }).click();
@@ -197,6 +206,13 @@ test.each(['dark', 'light'])(
 		await frame.getByRole('button', { name: 'Add comment', exact: true }).click();
 		expect(readCurrentReview(fixture).comments[0]?.anchor.targetId).toBe(paragraph.id);
 		await frame.getByRole('button', { name: 'Close comments', exact: true }).click();
+		await expect
+			.element(frame.getByRole('button', { name: 'Comments (1)', exact: true }))
+			.toBeVisible();
+		expectToolbarCommentCount(fixture);
+		await page.screenshot({
+			path: browserScreenshotPath(`reader-comment-count-phone-${theme}.png`),
+		});
 		await fixtureLocator(frame, requiredElement(fixture, 'h1')).hover();
 		await expect.poll(() => opacity(paragraphMarker)).toBe('0');
 		const view = fixture.defaultView;
@@ -447,7 +463,10 @@ test('default beside-card Details closes back to the same trigger and leaves sel
 	document.body.replaceChildren();
 	const reopened = await openReviewFixture();
 	expect(reopened.document.querySelector('#scope-diagram > svg')).toBeNull();
-	await reopened.frame.getByRole('button', { name: 'Comments (1)', exact: true }).click();
+	const commentTrigger = reopened.frame.getByRole('button', { name: 'Comments (1)', exact: true });
+	await expect.element(commentTrigger).toBeVisible();
+	expectToolbarCommentCount(reopened.document);
+	await commentTrigger.click();
 	await reopened.frame
 		.getByRole('button', { name: 'Show anchor: Details for Technical scope', exact: true })
 		.click();

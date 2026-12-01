@@ -2,6 +2,7 @@
 :root {
 	--surface-page: #f5f6f8;
 	--surface-content: #ffffff;
+	--surface-reader-control: var(--surface-document-card);
 	--surface-code: #eceff3;
 	--ink: #18202b;
 	--diagram-foreground: #18202b;

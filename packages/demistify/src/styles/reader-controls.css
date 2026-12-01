@@ -23,10 +23,24 @@
 	margin: 0;
 	flex: none;
 }
+.ex-comments-trigger,
+.ex-reader-controls > .ex-comments-trigger {
+	position: relative;
+}
 .ex-document-toolbar {
 	gap: var(--space-2);
 	container-type: inline-size;
 	container-name: reader-toolbar;
+}
+.ex-document-toolbar
+	> .ex-icon-button:not([aria-pressed='true'], [aria-selected='true'], :disabled),
+:is(.ex-drawer:not(ex-drawer), .ex-inspect-dialog)
+	> .ex-inspect-header
+	> .ex-icon-button:not([aria-pressed='true'], [aria-selected='true'], :disabled),
+.ex-command-dialog
+	> header
+	> .ex-icon-button:not([aria-pressed='true'], [aria-selected='true'], :disabled) {
+	background: var(--surface-reader-control);
 }
 .ex-map-trigger[aria-expanded='true'] {
 	color: var(--accent);

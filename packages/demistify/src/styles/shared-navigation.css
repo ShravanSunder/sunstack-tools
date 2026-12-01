@@ -6,10 +6,10 @@
 	margin-bottom: var(--space-3);
 	border: 1px solid var(--rule);
 	border-radius: var(--radius-md);
-	background: var(--surface-content);
+	background: var(--surface-reader-control);
 }
 .ex-navigation-map-search:focus-within {
-	outline: 2px solid var(--accent);
+	outline: 2px solid var(--focus-color);
 	outline-offset: 2px;
 }
 .ex-navigation-map-search input {
@@ -89,7 +89,8 @@
 .ex-navigation-map-branch {
 	position: relative;
 }
-.ex-navigation-map ul:has(> .ex-navigation-map-branch) > li > .ex-navigation-map-row {
+/* Keep the chevron column across levels, including lists made up entirely of leaves. */
+.ex-navigation-map-results:has(.ex-navigation-map-branch) .ex-navigation-map-row {
 	padding-inline-start: var(--space-8);
 }
 .ex-navigation-map-branch:has(> .ex-navigation-map-toggle:enabled) > div.ex-navigation-map-row {
