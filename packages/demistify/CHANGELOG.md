@@ -1,5 +1,11 @@
 # @sunstack/demistify
 
+## 1.46.5
+
+### Patch Changes
+
+- 9ee6303: Pin the desktop On this page outline to the left and reserve room for right-hand inspection panels.
+
 ## 1.46.4
 
 ### Patch Changes
