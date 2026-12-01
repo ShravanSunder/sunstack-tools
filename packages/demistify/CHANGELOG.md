@@ -8,10 +8,6 @@
 
   Use the current Pages menu for every document with page navigation. The left-hand On this page outline wraps long labels and keeps the navigation rail inside its column.
 
-### Patch Changes
-
-- dd3eaf2: Pin the desktop On this page outline to the left and reserve room for right-hand inspection panels.
-
 ## 1.46.5
 
 ### Patch Changes
