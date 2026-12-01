@@ -103,10 +103,12 @@ export class HeadingNavigation extends HTMLElement {
 	/** Whether each heading's top is above the reading line (a quarter down the viewport). */
 	private readonly passedHeadings = new WeakMap<Element, boolean>();
 	private headingObserver: IntersectionObserver | undefined;
+	private readingLineDirty = false;
 	private readonly scheduleCurrentSection = (): void => {
 		if (this.scheduledFrame !== undefined) return;
 		this.scheduledFrame = requestAnimationFrame((): void => {
 			this.scheduledFrame = undefined;
+			if (this.readingLineDirty) this.readHeadingPositions();
 			this.updateCurrentSection();
 		});
 	};
@@ -334,11 +336,7 @@ export class HeadingNavigation extends HTMLElement {
 			'scrollend',
 			(event): void => {
 				if (event.target !== document) return;
-				const line = window.innerHeight * 0.25;
-				for (const heading of this.headingLinks.keys()) {
-					const bounds = heading.getBoundingClientRect();
-					this.passedHeadings.set(heading, bounds.height > 0 && bounds.top <= line);
-				}
+				this.readHeadingPositions();
 				if (this.requestedHeading) {
 					const bounds = this.requestedHeading.getBoundingClientRect();
 					const margin =
@@ -434,6 +432,8 @@ export class HeadingNavigation extends HTMLElement {
 		this.headingObserver?.disconnect();
 		this.sidebarMedia.removeEventListener('change', this.updatePresentation);
 		this.outlineGuide?.disconnect();
+		this.outlineGuide = undefined;
+		this.readingLineDirty = false;
 		this.navigationPanel?.remove();
 		this.unregisterPages?.();
 		this.unregisterPages = undefined;
@@ -472,8 +472,12 @@ export class HeadingNavigation extends HTMLElement {
 					link.textContent === heading.textContent?.trim()
 				);
 			})
-		)
+		) {
+			// Content can move existing headings past the reading line without intersecting it.
+			this.readingLineDirty = true;
+			this.scheduleCurrentSection();
 			return;
+		}
 
 		document.documentElement.dataset['outline'] = String(headings.length > 0);
 		this.navigationPanel.toggleAttribute('data-empty', headings.length === 0);
@@ -584,6 +588,15 @@ export class HeadingNavigation extends HTMLElement {
 			{ rootMargin: '0px 0px -75% 0px' },
 		);
 		for (const heading of this.headingLinks.keys()) this.headingObserver.observe(heading);
+	}
+
+	private readHeadingPositions(): void {
+		this.readingLineDirty = false;
+		const readingLine = window.innerHeight * 0.25;
+		for (const heading of this.headingLinks.keys()) {
+			const bounds = heading.getBoundingClientRect();
+			this.passedHeadings.set(heading, bounds.height > 0 && bounds.top <= readingLine);
+		}
 	}
 
 	private updateCurrentSection(): void {

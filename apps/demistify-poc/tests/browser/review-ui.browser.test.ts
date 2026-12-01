@@ -536,6 +536,12 @@ test.each(['no-preference', 'reduce'] as const)(
 				0,
 			);
 			await page.screenshot({ path: browserScreenshotPath(`outline-nested-${motion}.png`) });
+			const dynamicContent = fixture.createElement('div');
+			dynamicContent.style.blockSize = '600px';
+			fixture.documentElement.style.overflowAnchor = 'none';
+			heading.before(dynamicContent);
+			await expect.poll(() => parent.getAttribute('aria-current')).toBe('location');
+			expect(outline.querySelector('.ex-nav-guide')).toBe(guide);
 		} finally {
 			await commands.setReducedMotion('no-preference');
 		}
