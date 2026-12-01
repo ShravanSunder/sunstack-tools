@@ -15,7 +15,7 @@ function pageAddress(href: string, base: string): string {
 	return address.origin + address.pathname.replace(/\/index\.html$/, '/');
 }
 
-export function currentHierarchyPage(source: LoadedNavigation): NavigationPage | undefined {
+export function currentNavigationPage(source: LoadedNavigation): NavigationPage | undefined {
 	const current = pageAddress(location.href, source.sourceUrl);
 	return source.navigation.pages.find(
 		(page) => pageAddress(page.href, source.sourceUrl) === current,

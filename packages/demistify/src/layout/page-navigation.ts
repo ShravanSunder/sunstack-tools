@@ -2,8 +2,11 @@ import { readIcon } from '../core/head.ts';
 import { createIconButton } from '../core/icons.ts';
 import type { NavigationPage } from '../core/shared-navigation.ts';
 import { subjectIcons } from '../core/subject-icons.ts';
-import { currentHierarchyPage, PageMenuIsland, type OpenSiblingPages } from './page-menu.ts';
+import { currentNavigationPage, PageMenuIsland, type OpenSiblingPages } from './page-menu.ts';
 import type { LoadedNavigation } from './shared-navigation.ts';
+
+// Registered page IDs start with a letter. The current document may be outside that registry.
+const unlistedCurrentPageId = '@current';
 
 export interface DocumentToolbar {
 	readonly element: HTMLElement;
@@ -19,7 +22,7 @@ function navigationContext(
 ): LoadedNavigation {
 	if (
 		sharedSource?.navigation.pages.some((page) => page.parent) &&
-		currentHierarchyPage(sharedSource)
+		currentNavigationPage(sharedSource)
 	)
 		return sharedSource;
 
@@ -35,8 +38,8 @@ function navigationContext(
 		sourceUrl: sharedSource?.sourceUrl ?? document.baseURI,
 		navigation: { version: 1 as const, pages: listedPages, map: [], walkthroughs: [] },
 	};
-	if (!currentHierarchyPage(source)) {
-		listedPages.push({ id: 'current-page', title, href: location.href, icon: 'file' });
+	if (!currentNavigationPage(source)) {
+		listedPages.push({ id: unlistedCurrentPageId, title, href: location.href, icon: 'file' });
 	}
 	const [parent] = listedPages;
 	if (parent) {
@@ -57,7 +60,7 @@ export function createDocumentToolbar(
 	const element = document.createElement('header');
 	element.className = 'ex-document-toolbar';
 	const source = navigationContext(pageLinks, sharedSource, title);
-	const current = currentHierarchyPage(source);
+	const current = currentNavigationPage(source);
 	if (!current) throw new Error('Pages needs the current document.');
 	const pagePanel = document.createElement('ex-page-menu');
 	if (!(pagePanel instanceof PageMenuIsland)) throw new Error('Pages component is unavailable.');
@@ -74,7 +77,7 @@ export function createDocumentToolbar(
 	const label = document.createElement('span');
 	label.className = 'ex-page-menu-label';
 	const updateTitle = (name: string): void => {
-		const visibleTitle = current.id === 'current-page' ? name : current.title;
+		const visibleTitle = current.id === unlistedCurrentPageId ? name : current.title;
 		if (label.textContent === visibleTitle) return;
 		label.textContent = visibleTitle;
 		pagesButton.setAttribute('aria-label', `Browse pages: ${visibleTitle}`);

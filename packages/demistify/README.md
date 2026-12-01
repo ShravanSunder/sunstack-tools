@@ -14,7 +14,7 @@ pnpm build
 pnpm --filter @sunstack/demistify-poc dev:serve --port 4202
 ```
 
-Open `/experiments/agent-written/component-guide/index.html`. The nine guide pages cover every current and earlier element, with real examples and copyable markup. The PoC server previews the files; it is not a backend required by a reader's document.
+Open `/experiments/agent-written/component-guide/index.html`. The guide shows the current components with working examples and copyable markup. The PoC server previews the files; it is not a backend required by a reader's document.
 
 For reader delivery, keep HTML small and import the matching shared library from Cloudflare. The default channel is `https://demistify.getagentstudio.dev/v1/`; it serves runtime, CSS, fonts, worker and lazy chunks. No reader-local server or application is required. The live version and source commit are recorded in `/v1/release.json`; the matching API guide is `/v1/authoring/SKILL.md`. A source preview uses the local build so it cannot accidentally combine new markup with an older runtime.
 
@@ -184,7 +184,6 @@ Rich alternatives use `ex-compare`: keyed `data-compare-row` topics share CSS Gr
 | `ex-grid`, `ex-flow`, `ex-arrow`                | Native composition and labelled connections                                                  |
 | `ex-tabs`, `ex-board`, `ex-layers`              | Alternative views, boards and optional layers                                                |
 | `ex-presentation`, `ex-step`                    | Named/described ordered stops through existing content                                       |
-| `ex-timeline`                                   | Alias of `ex-trace`, with the same step disclosures, evidence, and inspection                |
 
 `src/vocabulary.ts` owns element attributes and validation/editor metadata. The packaged `skill/` teaches the matching markup; component-guide pages provide runnable examples.
 
