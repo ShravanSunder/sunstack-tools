@@ -781,10 +781,10 @@ test.each([
 		fixture.documentElement.dataset['theme'] = theme;
 		const outline = requiredElement(fixture, '.ex-heading-panel');
 		if (width >= 1440) {
-			await expect.poll(() => outline.getBoundingClientRect().right).toBeCloseTo(width, 0);
+			await expect.poll(() => outline.getBoundingClientRect().left).toBeCloseTo(0, 0);
 			expect(outline.textContent).toContain('On this page');
-			expect(outline.getBoundingClientRect().left).toBeGreaterThan(
-				requiredElement(fixture, 'h1').getBoundingClientRect().right,
+			expect(requiredElement(fixture, 'h1').getBoundingClientRect().left).toBeGreaterThan(
+				outline.getBoundingClientRect().right,
 			);
 			await page.screenshot({ path: browserScreenshotPath(`outline-${width}-${theme}.png`) });
 			await frame.getByRole('button', { name: 'Map', exact: true }).click();
@@ -792,7 +792,14 @@ test.each([
 			await expect.element(map).toBeVisible();
 			const content = requiredElement(fixture, 'ex-document');
 			await expect
-				.poll(() => content.getBoundingClientRect().right <= outline.getBoundingClientRect().left)
+				.poll(() => {
+					const drawer = requiredElement(fixture, '.ex-drawer[data-presentation="map"]');
+					const bounds = content.getBoundingClientRect();
+					return (
+						bounds.left >= outline.getBoundingClientRect().right &&
+						bounds.right <= drawer.getBoundingClientRect().left
+					);
+				})
 				.toBe(true);
 			await map.getByRole('button', { name: 'Close Map', exact: true }).click();
 		}
