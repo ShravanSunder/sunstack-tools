@@ -1,5 +1,17 @@
 # @sunstack/demistify
 
+## 1.47.0
+
+### Minor Changes
+
+- dd3eaf2: Retire Story, Fold Toggle, Explorer, and the Timeline alias from the runtime, authoring schema, and CLI. Use section items with native disclosures for evidence, Trace for ordered steps, and Tree or Mermaid for graph content.
+
+  Use the current Pages menu for every document with page navigation. The left-hand On this page outline wraps long labels and keeps the navigation rail inside its column.
+
+### Patch Changes
+
+- dd3eaf2: Pin the desktop On this page outline to the left and reserve room for right-hand inspection panels.
+
 ## 1.46.5
 
 ### Patch Changes
