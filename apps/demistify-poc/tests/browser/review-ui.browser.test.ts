@@ -1320,6 +1320,12 @@ test.each([1600, 390])(
 	async (width): Promise<void> => {
 		await page.viewport(width, 760);
 		const { document: fixture, frame } = await openFixture('ui', '', 'outline-scroll.html');
+		await frame.getByRole('button', { name: 'Browse pages: Long work-log outline' }).click();
+		const menu = requiredElement(fixture, 'ex-page-menu:popover-open');
+		expect(menu.querySelector('a[aria-current="page"]')?.textContent).toBe('Long work-log outline');
+		await expect.element(frame.getByRole('button', { name: 'More pages · 1' })).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		expect(fixture.querySelector('.ex-document-breadcrumbs')).toBeNull();
 		if (width < 1440)
 			await frame.getByRole('button', { name: 'Browse page headings', exact: true }).click();
 		const panel = requiredElement(fixture, '.ex-heading-panel');
