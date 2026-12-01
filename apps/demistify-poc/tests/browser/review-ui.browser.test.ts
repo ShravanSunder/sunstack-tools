@@ -535,6 +535,9 @@ test.each(['no-preference', 'reduce'] as const)(
 			expect(strokeWidth).toBe(2.5);
 			expect(fixtureWindow.getComputedStyle(parent).paddingBlockStart).toBe('6px');
 			const scroller = requiredElement(outline, '.ex-heading-outline');
+			const divider = fixtureWindow.getComputedStyle(scroller, '::after');
+			expect(divider.marginBlockStart).toBe('32px');
+			expect(divider.borderBlockStartWidth).toBe('1px');
 			expect(
 				guide.getBoundingClientRect().left - scroller.getBoundingClientRect().left,
 			).toBeGreaterThanOrEqual(strokeWidth / 2);
