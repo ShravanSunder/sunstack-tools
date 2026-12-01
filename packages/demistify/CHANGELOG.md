@@ -1,5 +1,11 @@
 # @sunstack/demistify
 
+## 1.47.1
+
+### Patch Changes
+
+- 5c046ae: Place the Pages menu beneath its toolbar button and let it scroll vertically without a horizontal scrollbar.
+
 ## 1.47.0
 
 ### Minor Changes
