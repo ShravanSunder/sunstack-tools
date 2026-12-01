@@ -1,6 +1,6 @@
 {
 	"name": "@sunstack/demistify",
-	"version": "1.46.5",
+	"version": "1.47.0",
 	"private": true,
 	"description": "Composable visual documents using native Web Components",
 	"bin": {
