@@ -799,6 +799,10 @@ test.each([
 		const trigger = frame.getByRole('button', { name: 'Browse pages: Specification', exact: true });
 		await expect.element(trigger).toBeVisible();
 		expect(fixture.querySelector('.ex-document-breadcrumbs')).toBeNull();
+		const triggerElement = requiredElement(fixture, '.ex-page-menu-trigger');
+		const triggerStyle = fixture.defaultView?.getComputedStyle(triggerElement);
+		expect(triggerStyle?.paddingInlineEnd).toBe('16px');
+		expect(triggerElement.getBoundingClientRect().right).toBeLessThanOrEqual(width);
 
 		await trigger.click();
 		const menu = requiredElement(fixture, 'ex-page-menu:popover-open');

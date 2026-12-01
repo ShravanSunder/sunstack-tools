@@ -303,7 +303,7 @@ ex-page-menu [data-page-depth] > span {
 	min-width: 0;
 	overflow-wrap: anywhere;
 }
-.ex-document-toolbar > .ex-page-menu-trigger {
+.ex-reader-controls > .ex-pages-trigger.ex-page-menu-trigger {
 	padding-inline-end: var(--space-4);
 }
 @container reader-toolbar (max-width: 420px) {
