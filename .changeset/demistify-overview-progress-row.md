@@ -13,3 +13,7 @@ Keep Map leaves aligned one level deeper than their parents and use the design s
 Show only the current title in the hierarchical Pages launcher. Use an accent marker for the current page and indent its children in the existing dropdown.
 
 Connect the depth changes in the Pages dropdown with a guide sized to the actual rows. Anchor the comment count to its toolbar button.
+
+Give the Pages dropdown equal-width current and More pages rows with soft fades, a curved guide, and a marker on the current page. Open sibling search from More pages and return focus to it on dismissal. Toggle Pages, search, and Walkthroughs with their shortcuts, and use a compass in the Walkthroughs picker.
+
+Move the on-page outline to the right with a quiet guide and a clear active section.

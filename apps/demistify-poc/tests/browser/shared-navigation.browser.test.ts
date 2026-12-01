@@ -219,11 +219,29 @@ test('keyboard search cancellation restores the reading location while pointer s
 });
 
 test('JSON Walkthroughs stay available on the page containing their first stop', async (): Promise<void> => {
-	const { frame } = await openFixture('shared-navigation', '', 'how-work-runs.html');
+	const { document: fixture, frame } = await openFixture(
+		'shared-navigation',
+		'',
+		'how-work-runs.html',
+	);
 	await frame.getByRole('button', { name: 'Browse walkthroughs', exact: true }).click();
 	await expect
 		.element(frame.getByRole('option', { name: /How can central sleep without losing delivery/ }))
 		.toBeVisible();
+	expect(fixture.querySelector('.ex-command-dialog > header .ph-compass')).not.toBeNull();
+	const walkthroughs = frame.getByRole('dialog', {
+		name: 'Search documents',
+		exact: true,
+		includeHidden: true,
+	});
+	await userEvent.keyboard('{Escape}');
+	await expect.element(walkthroughs).not.toBeVisible();
+	await userEvent.keyboard('w');
+	await expect.element(walkthroughs).toBeVisible();
+	await userEvent.keyboard('w');
+	await expect.element(walkthroughs).not.toBeVisible();
+	await userEvent.keyboard('wsleep');
+	await expect.element(walkthroughs.getByRole('combobox')).toHaveValue('sleep');
 });
 
 test('Map group search preserves the current Walkthrough address and live page', async (): Promise<void> => {
@@ -746,51 +764,99 @@ test.each([
 	},
 );
 
-test('hierarchical Pages opens the same dropdown by shortcut and click', async (): Promise<void> => {
-	const { document: fixture, frame } = await openFixture(
-		'shared-navigation',
-		'',
-		'generated-fragment.html',
-	);
-	const trigger = frame.getByRole('button', { name: 'Browse pages: Specification', exact: true });
-	await expect.element(trigger).toBeVisible();
-	expect(fixture.querySelector('.ex-document-breadcrumbs')).toBeNull();
+test.each([
+	{ width: 1600, theme: 'light' },
+	{ width: 1600, theme: 'dark' },
+	{ width: 390, theme: 'light' },
+	{ width: 390, theme: 'dark' },
+])(
+	'hierarchical Pages preserves its placement and sibling search at $width in $theme',
+	async ({ width, theme }): Promise<void> => {
+		await page.viewport(width, 1000);
+		const { document: fixture, frame } = await openFixture(
+			'shared-navigation',
+			'',
+			'generated-fragment.html',
+		);
+		fixture.documentElement.dataset['theme'] = theme;
+		const outline = requiredElement(fixture, '.ex-heading-panel');
+		if (width >= 1440) {
+			await expect.poll(() => outline.getBoundingClientRect().right).toBeCloseTo(width, 0);
+			expect(outline.textContent).toContain('On this page');
+			expect(outline.getBoundingClientRect().left).toBeGreaterThan(
+				requiredElement(fixture, 'h1').getBoundingClientRect().right,
+			);
+			await page.screenshot({ path: browserScreenshotPath(`outline-${width}-${theme}.png`) });
+		}
+		const trigger = frame.getByRole('button', { name: 'Browse pages: Specification', exact: true });
+		await expect.element(trigger).toBeVisible();
+		expect(fixture.querySelector('.ex-document-breadcrumbs')).toBeNull();
 
-	await trigger.click();
-	const menu = requiredElement(fixture, 'ex-page-menu:popover-open');
-	const links = [...menu.querySelectorAll('a')];
-	expect(links.map((link) => [link.textContent, link.dataset['pageRelation']])).toEqual([
-		['Project', 'parent'],
-		['Specification', 'sibling'],
-		['Directory page', 'sibling'],
-	]);
-	const selection = requiredElement(menu, 'a[aria-current="page"]');
-	expect(selection.textContent).toBe('Specification');
-	await expect
-		.poll(() => menu.querySelector('.ex-page-menu-guide path')?.getAttribute('d') ?? '')
-		.toMatch(/C/);
-	const activeStroke = requiredElement(menu, '.ex-page-menu-guide-current');
-	const track = requiredElement(menu, '.ex-page-menu-guide').getBoundingClientRect();
-	expect(Number(activeStroke.getAttribute('y1')) + track.top).toBeCloseTo(
-		selection.getBoundingClientRect().top + 1.5,
-		0,
-	);
-	expect(Number(activeStroke.getAttribute('y2')) + track.top).toBeCloseTo(
-		selection.getBoundingClientRect().bottom - 1.5,
-		0,
-	);
-	const openingBounds = menu.getBoundingClientRect();
-	await userEvent.keyboard('{Escape}');
-	expect(menu.matches(':popover-open')).toBe(false);
+		await trigger.click();
+		const menu = requiredElement(fixture, 'ex-page-menu:popover-open');
+		const links = [...menu.querySelectorAll('a')];
+		expect(links.map((link) => [link.textContent, link.dataset['pageRelation']])).toEqual([
+			['Project', 'parent'],
+			['Specification', 'current'],
+		]);
+		const selection = requiredElement(menu, 'a[aria-current="page"]');
+		expect(selection.textContent).toBe('Specification');
+		const more = requiredElement(menu, 'button[data-page-relation="more"]');
+		expect(more.textContent).toBe('More pages · 1');
+		expect(more.nextElementSibling).toBe(selection);
+		expect(more.getBoundingClientRect().x).toBe(selection.getBoundingClientRect().x);
+		expect(more.getBoundingClientRect().width).toBe(selection.getBoundingClientRect().width);
+		expect(more.getBoundingClientRect().height).toBe(selection.getBoundingClientRect().height);
+		await expect
+			.poll(() => menu.querySelector('.ex-page-menu-guide path')?.getAttribute('d') ?? '')
+			.toMatch(/C/);
+		const activeStroke = requiredElement(menu, '.ex-page-menu-guide-current');
+		const track = requiredElement(menu, '.ex-page-menu-guide').getBoundingClientRect();
+		expect(Number(activeStroke.getAttribute('y1')) + track.top).toBeCloseTo(
+			selection.getBoundingClientRect().top + 1.5,
+			0,
+		);
+		expect(Number(activeStroke.getAttribute('y2')) + track.top).toBeCloseTo(
+			selection.getBoundingClientRect().bottom - 1.5,
+			0,
+		);
+		const openingBounds = menu.getBoundingClientRect();
+		expect(openingBounds.right).toBeLessThanOrEqual(width);
+		expect(menu.querySelectorAll('.ex-page-menu-guide-current')).toHaveLength(1);
+		await page.screenshot({ path: browserScreenshotPath(`pages-${width}-${theme}.png`) });
+		await userEvent.keyboard('{Escape}');
+		expect(menu.matches(':popover-open')).toBe(false);
 
-	await userEvent.keyboard('p');
-	expect(menu.matches(':popover-open')).toBe(true);
-	expect(menu.getBoundingClientRect().x).toBe(openingBounds.x);
-	expect(menu.getBoundingClientRect().y).toBe(openingBounds.y);
-	await userEvent.keyboard('{ArrowDown}');
-	expect(fixture.activeElement?.textContent).toBe('Directory page');
-	expect(selection.getAttribute('aria-current')).toBe('page');
-});
+		await userEvent.keyboard('p');
+		expect(menu.matches(':popover-open')).toBe(true);
+		expect(menu.getBoundingClientRect().x).toBe(openingBounds.x);
+		expect(menu.getBoundingClientRect().y).toBe(openingBounds.y);
+		await userEvent.keyboard('p');
+		expect(menu.matches(':popover-open')).toBe(false);
+		await userEvent.keyboard('p{ArrowUp}');
+		expect(fixture.activeElement).toBe(more);
+		await userEvent.keyboard('{Enter}');
+		const search = frame.getByRole('dialog', {
+			name: 'Search documents',
+			exact: true,
+			includeHidden: true,
+		});
+		await expect.element(search).toBeVisible();
+		expect(menu.matches(':popover-open')).toBe(false);
+		expect(
+			[...fixture.querySelectorAll('.ex-command-results strong')].map((row) => row.textContent),
+		).toEqual(['Directory page']);
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => fixture.activeElement).toBe(more);
+		expect(menu.matches(':popover-open')).toBe(true);
+		expect(selection.getAttribute('aria-current')).toBe('page');
+		await userEvent.keyboard('p{Control>}k{/Control}');
+		await expect.element(search).toBeVisible();
+		expect(fixture.querySelectorAll('.ex-command-results strong').length).toBeGreaterThan(1);
+		await userEvent.keyboard('{Control>}k{/Control}');
+		await expect.element(search).not.toBeVisible();
+	},
+);
 
 test('generated Map folder labels and linked branch chevrons fold in place', async (): Promise<void> => {
 	const { document: fixture, frame } = await openFixture('shared-navigation', '', 'generated.html');

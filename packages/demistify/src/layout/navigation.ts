@@ -212,7 +212,11 @@ export class HeadingNavigation extends HTMLElement {
 			this.presentationsButton.append(hint);
 			this.unregisterPresentations = registerReaderControl('walkthrough', this.presentationsButton);
 		}
-		this.documentToolbar = createDocumentToolbar(this.pageLinks, this.sharedSource);
+		this.documentToolbar = createDocumentToolbar(
+			this.pageLinks,
+			this.sharedSource,
+			(pages, restore): void => this.documentSearch?.openSiblingPages(pages, restore),
+		);
 		this.unregisterPages = registerReaderControl('pages', this.documentToolbar.pagesButton);
 		this.unregisterToolbar = registerReaderToolbar(this.documentToolbar.element);
 		const navigationPanel = document.createElement('nav');
@@ -227,12 +231,11 @@ export class HeadingNavigation extends HTMLElement {
 		const menuButton = createIconButton('list', 'Browse page headings', (): void =>
 			this.openPanel(),
 		);
-		// Native invoker ownership prevents a hover-opened popover dismissing on its own button.
 		menuButton.popoverTargetElement = navigationPanel;
 		menuButton.popoverTargetAction = 'show';
+		menuButton.classList.add('ex-heading-trigger');
 		this.headingButton = menuButton;
-		this.documentToolbar.element.prepend(menuButton);
-		menuButton.addEventListener('pointerenter', (): void => this.openPanel());
+		this.documentToolbar.element.append(menuButton);
 		this.replaceChildren(railMarkers);
 		document.body.append(navigationPanel);
 		this.addEventListener('pointerenter', (): void => this.openPanel());
@@ -463,7 +466,7 @@ export class HeadingNavigation extends HTMLElement {
 		outline.className = 'ex-heading-outline';
 		const sectionLabel = document.createElement('strong');
 		sectionLabel.className = 'ex-navigation-label';
-		sectionLabel.textContent = this.pageName();
+		sectionLabel.textContent = 'On this page';
 		this.documentToolbar?.updateTitle(this.pageName());
 		outline.append(sectionLabel);
 		this.navigationPanel.append(outline);

@@ -70,6 +70,8 @@ export class DocumentSearch {
 	readonly trigger = createIconButton('magnifying-glass', 'Search documents', (): void =>
 		this.open('all', this.trigger),
 	);
+	private readonly header = document.createElement('header');
+	private readonly headerIcon = createPhosphorIcon('magnifying-glass');
 	private readonly input = document.createElement('input');
 	private readonly results = document.createElement('div');
 	private readonly status = document.createElement('span');
@@ -80,7 +82,7 @@ export class DocumentSearch {
 	private pagesByAddress: ReadonlyMap<string, SearchDestination> = new Map();
 	private scope: SearchScope = 'all';
 	private selected = 0;
-	private restoreFocus: HTMLElement | undefined;
+	private restoreFocus: (() => void) | undefined;
 	private unregisterControl: (() => void) | undefined;
 
 	constructor(
@@ -105,23 +107,26 @@ export class DocumentSearch {
 		this.results.className = 'ex-command-results';
 		this.results.setAttribute('role', 'listbox');
 		this.results.setAttribute('aria-label', 'Destinations');
-		const header = document.createElement('header');
-		header.append(
-			createPhosphorIcon('magnifying-glass'),
+		this.header.tabIndex = -1;
+		this.header.append(
+			this.headerIcon,
 			this.input,
 			createIconButton('x', 'Close search', (): void => this.dialog.close()),
 		);
 		const footer = document.createElement('footer');
 		footer.append('↑ ↓ to move · ↵ to open', this.status);
 		this.status.setAttribute('role', 'status');
-		this.dialog.append(header, this.results, footer);
+		this.dialog.append(this.header, this.results, footer);
 		this.input.addEventListener('input', (): void => this.render());
 		this.dialog.addEventListener('click', (event): void => {
 			if (event.target === this.dialog) this.dialog.close();
 		});
-		this.dialog.addEventListener('close', (): void =>
-			this.restoreFocus?.focus({ preventScroll: true }),
-		);
+		this.dialog.addEventListener('close', (): void => {
+			if (this.dialog.open) return;
+			const restore = this.restoreFocus;
+			this.restoreFocus = undefined;
+			restore?.();
+		});
 		this.dialog.addEventListener('keydown', (event): void => this.handleDialogKey(event));
 	}
 
@@ -151,21 +156,42 @@ export class DocumentSearch {
 	}
 
 	open(scope: SearchScope, trigger?: HTMLElement): void {
-		this.scope = scope;
-		this.restoreFocus =
+		const previous =
 			trigger ??
 			(document.activeElement instanceof HTMLElement ? document.activeElement : undefined);
-		this.destinations = this.withHierarchy(this.entries());
-		this.input.value = '';
-		this.input.placeholder =
+		this.restoreFocus = (): void => previous?.focus({ preventScroll: true });
+		const placeholder =
 			scope === 'walkthroughs'
 				? 'Find a walkthrough'
 				: scope === 'pages'
 					? 'Find a page'
 					: 'Search collection';
-		this.render();
+		this.showSearch(scope, this.withHierarchy(this.entries()), placeholder);
+	}
+
+	openSiblingPages(pages: readonly SearchDestination[], restore: () => void): void {
+		this.restoreFocus = restore;
+		this.showSearch(
+			'pages',
+			pages,
+			`Search ${pages.length} other ${pages.length === 1 ? 'page' : 'pages'}`,
+		);
+	}
+
+	private showSearch(
+		scope: SearchScope,
+		destinations: readonly SearchDestination[],
+		placeholder: string,
+	): void {
+		this.scope = scope;
+		this.destinations = destinations;
+		this.headerIcon.classList.toggle('ph-compass', scope === 'walkthroughs');
+		this.headerIcon.classList.toggle('ph-magnifying-glass', scope !== 'walkthroughs');
+		this.input.value = '';
+		this.input.placeholder = placeholder;
 		if (!this.dialog.open) this.dialog.showModal();
-		this.input.focus();
+		this.render();
+		this.input.focus({ preventScroll: true });
 	}
 
 	private showHints(visible: boolean): void {
@@ -219,7 +245,22 @@ export class DocumentSearch {
 		if (event.key === 'Alt') this.showHints(true);
 		if (event.defaultPrevented || event.isComposing || event.shiftKey || event.altKey) return;
 		const target = event.target instanceof Element ? event.target : null;
-		const command = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k';
+		const modified = event.metaKey || event.ctrlKey;
+		const key = event.key.toLowerCase();
+		const command = modified && key === 'k';
+		const pagesShortcut = !modified && key === 'p';
+		const walkthroughShortcut = !modified && key === 'w';
+		if (!command && !pagesShortcut && !walkthroughShortcut) return;
+		if (this.dialog.open) {
+			if (
+				command ||
+				(walkthroughShortcut && this.scope === 'walkthroughs' && target === this.header)
+			) {
+				event.preventDefault();
+				if (!event.repeat) this.dialog.close();
+			}
+			return;
+		}
 		if (
 			target?.closest(
 				'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]',
@@ -227,25 +268,36 @@ export class DocumentSearch {
 			!(command && target.closest('.ex-navigation-map'))
 		)
 			return;
-		if (!command && target?.closest('.ex-drawer, .ex-inspect-dialog')) return;
+
+		const pages = document.querySelector<HTMLButtonElement>('.ex-pages-trigger');
+		const pagePanel = pages?.popoverTargetElement;
 		if (
-			this.dialog.open ||
-			document.querySelector('dialog[open], :popover-open:not(.ex-drawer[data-presentation="map"])')
-		)
-			return;
-		const key = !event.metaKey && !event.ctrlKey ? event.key.toLowerCase() : '';
-		if (!command && key !== 'p' && key !== 'w') return;
-		event.preventDefault();
-		if (key === 'p') {
-			const pages = document.querySelector('.ex-pages-trigger');
-			if (pages instanceof HTMLButtonElement) {
+			pagesShortcut &&
+			pages &&
+			pagePanel instanceof HTMLElement &&
+			pagePanel.matches(':popover-open')
+		) {
+			event.preventDefault();
+			if (!event.repeat) {
+				pagePanel.hidePopover();
 				pages.focus({ preventScroll: true });
-				pages.click();
 			}
 			return;
 		}
-		const scope = command ? 'all' : 'walkthroughs';
-		this.open(scope);
+		if (!command && target?.closest('.ex-drawer, .ex-inspect-dialog')) return;
+		if (
+			document.querySelector('dialog[open], :popover-open:not(.ex-drawer[data-presentation="map"])')
+		)
+			return;
+		event.preventDefault();
+		if (event.repeat) return;
+		if (pagesShortcut) {
+			pages?.focus({ preventScroll: true });
+			pages?.click();
+			return;
+		}
+		this.open(command ? 'all' : 'walkthroughs');
+		if (walkthroughShortcut) this.header.focus({ preventScroll: true });
 	}
 
 	private handleDialogKey(event: KeyboardEvent): void {
@@ -265,6 +317,15 @@ export class DocumentSearch {
 				event.preventDefault();
 				this.activate(entry);
 			}
+		} else if (
+			event.target === this.header &&
+			event.key.length === 1 &&
+			event.key.toLowerCase() !== 'w'
+		) {
+			event.preventDefault();
+			this.input.focus();
+			this.input.value = event.key;
+			this.render();
 		}
 	}
 
@@ -355,7 +416,7 @@ export class DocumentSearch {
 			empty.textContent = 'No matching destinations.';
 			this.results.append(empty);
 		}
-		this.status.textContent = `${this.matches.length} results`;
+		this.status.textContent = `${this.matches.length} ${this.matches.length === 1 ? 'result' : 'results'}`;
 		this.select(0);
 	}
 

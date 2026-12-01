@@ -1,3 +1,4 @@
+import type { SearchDestination } from '../core/document-search.ts';
 import { createPhosphorIcon } from '../core/icons.ts';
 import type { NavigationPage } from '../core/shared-navigation.ts';
 import type { LoadedNavigation } from './shared-navigation.ts';
@@ -6,8 +7,10 @@ const svgNamespace = 'http://www.w3.org/2000/svg';
 
 interface PageMenuContent {
 	readonly label: string;
-	readonly links: readonly HTMLAnchorElement[];
+	readonly controls: readonly (HTMLAnchorElement | HTMLButtonElement)[];
 }
+
+export type OpenSiblingPages = (pages: readonly SearchDestination[], restore: () => void) => void;
 
 function pageAddress(href: string, base: string): string {
 	const address = new URL(href, base);
@@ -34,7 +37,8 @@ export class PageMenuIsland extends HTMLElement {
 		this.rowObserver.disconnect();
 		if (!this.matches(':popover-open')) return;
 		this.rowObserver.observe(this.rows);
-		for (const row of this.rows.querySelectorAll('a')) this.rowObserver.observe(row);
+		for (const row of this.rows.querySelectorAll<HTMLElement>('[data-page-depth]'))
+			this.rowObserver.observe(row);
 		this.drawGuide();
 	};
 
@@ -56,10 +60,10 @@ export class PageMenuIsland extends HTMLElement {
 		let path = '';
 		let previous: { readonly x: number; readonly bottom: number } | undefined;
 
-		for (const row of this.rows.querySelectorAll('a')) {
+		for (const row of this.rows.querySelectorAll<HTMLElement>('[data-page-depth]')) {
 			const rect = row.getBoundingClientRect();
 			if (!rect.height) continue;
-			const inlineEdge = rightToLeft ? rect.right - 1 : rect.left + 1;
+			const inlineEdge = rightToLeft ? rect.right : rect.left;
 			const x = inlineEdge - bounds.left;
 			const top = rect.top - bounds.top;
 			const bottom = rect.bottom - bounds.top;
@@ -73,6 +77,15 @@ export class PageMenuIsland extends HTMLElement {
 			path += ` L ${x} ${bottom}`;
 			previous = { x, bottom };
 
+			const label = row.querySelector('span');
+			if (label) {
+				const range = document.createRange();
+				range.selectNodeContents(label);
+				const title = range.getBoundingClientRect();
+				const titleEnd = rightToLeft ? rect.right - title.left : title.right - rect.left;
+				row.style.setProperty('--ex-nav-title-end', `${titleEnd}px`);
+			}
+
 			if (row.getAttribute('aria-current') === 'page') {
 				this.currentStroke.setAttribute('x1', String(x));
 				this.currentStroke.setAttribute('x2', String(x));
@@ -85,22 +98,28 @@ export class PageMenuIsland extends HTMLElement {
 		this.rows.toggleAttribute('data-guide-ready', Boolean(path));
 	}
 
-	render(source: LoadedNavigation, current: NavigationPage): PageMenuContent {
+	render(
+		source: LoadedNavigation,
+		current: NavigationPage,
+		openSiblingPages: OpenSiblingPages,
+	): PageMenuContent {
 		const pages = source.navigation.pages;
 		const parent = pages.find((page) => page.id === current.parent);
-		const siblings = pages.filter((page) => page.parent === current.parent);
+		const siblings = pages.filter(
+			(page) => page.parent === current.parent && page.id !== current.id,
+		);
+		const currentDepth = parent ? 1 : 0;
 		const children = pages.filter((page) => page.parent === current.id);
 		this.setAttribute('role', 'navigation');
 
 		function link(
 			page: NavigationPage,
-			relation: 'parent' | 'sibling' | 'child',
+			relation: 'parent' | 'current' | 'child',
 		): HTMLAnchorElement {
 			const entry = document.createElement('a');
 			entry.href = new URL(page.href, source.sourceUrl).href;
 			entry.dataset['pageRelation'] = relation;
-			const siblingDepth = parent ? 1 : 0;
-			const depth = relation === 'parent' ? 0 : siblingDepth + Number(relation === 'child');
+			const depth = relation === 'parent' ? 0 : currentDepth + Number(relation === 'child');
 			entry.dataset['pageDepth'] = String(depth);
 			const title = document.createElement('span');
 			title.textContent = page.title;
@@ -112,19 +131,47 @@ export class PageMenuIsland extends HTMLElement {
 			return entry;
 		}
 
-		const links = parent ? [link(parent, 'parent')] : [];
-		for (const sibling of siblings) {
-			links.push(link(sibling, 'sibling'));
-			if (sibling.id === current.id) links.push(...children.map((page) => link(page, 'child')));
+		const controls: (HTMLAnchorElement | HTMLButtonElement)[] = parent
+			? [link(parent, 'parent')]
+			: [];
+		if (siblings.length) {
+			const browse = document.createElement('button');
+			browse.type = 'button';
+			browse.dataset['pageRelation'] = 'more';
+			browse.dataset['pageDepth'] = String(currentDepth);
+			browse.setAttribute('aria-haspopup', 'dialog');
+			const label = document.createElement('span');
+			label.textContent = `More pages · ${siblings.length}`;
+			browse.append(createPhosphorIcon('list'), label);
+			browse.addEventListener('click', (): void => {
+				this.hidePopover();
+				openSiblingPages(
+					siblings.map((sibling): SearchDestination => ({
+						kind: 'page',
+						title: sibling.title,
+						pageTitle: sibling.title,
+						ancestors: parent ? [parent.title] : [],
+						href: new URL(sibling.href, source.sourceUrl).href,
+						icon: sibling.icon,
+					})),
+					(): void => {
+						if (!this.isConnected) return;
+						this.showPopover();
+						browse.focus({ preventScroll: true });
+					},
+				);
+			});
+			controls.push(browse);
 		}
+		controls.push(link(current, 'current'), ...children.map((page) => link(page, 'child')));
 		this.rows.className = 'ex-page-menu-links';
 		this.guide.classList.add('ex-page-menu-guide');
 		this.guide.setAttribute('aria-hidden', 'true');
 		this.currentStroke.classList.add('ex-page-menu-guide-current');
 		this.guide.replaceChildren(this.track, this.currentStroke);
-		this.rows.replaceChildren(this.guide, ...links);
+		this.rows.replaceChildren(this.guide, ...controls);
 		this.replaceChildren(this.rows);
 		if (this.matches(':popover-open')) this.observeRows();
-		return { label: current.title, links };
+		return { label: current.title, controls };
 	}
 }

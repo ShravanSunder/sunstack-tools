@@ -285,7 +285,7 @@ test('inspection modifier wheel zooms and modifier drag pans while ordinary whee
 	expect(canvas.closest('ex-document')).not.toBeNull();
 });
 
-test('compact headings menu stays open after hover then click and reaches a Markdown heading', async (): Promise<void> => {
+test('compact headings menu opens on click at the right and reaches a Markdown heading', async (): Promise<void> => {
 	await page.viewport(390, 900);
 	const { document: fixture, frame } = await openFixture('navigation');
 	await expect.element(frame.getByRole('heading', { name: 'Recovery', exact: true })).toBeVisible();
@@ -296,9 +296,11 @@ test('compact headings menu stays open after hover then click and reaches a Mark
 		includeHidden: true,
 	});
 	await trigger.hover();
-	await expect.element(menu).toBeVisible();
+	await expect.element(menu).not.toBeVisible();
 	await trigger.click();
 	await expect.element(menu).toBeVisible();
+	const bounds = requiredElement(fixture, '.ex-heading-panel').getBoundingClientRect();
+	expect(bounds.right).toBeCloseTo(378, 0);
 	await frame.getByRole('button', { name: 'Browse pages', exact: true }).click();
 	await expect
 		.element(
