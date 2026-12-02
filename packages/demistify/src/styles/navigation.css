@@ -246,15 +246,9 @@ ex-page-menu.ex-pages-panel [data-page-depth='2'] {
 	margin-inline-start: var(--space-8);
 }
 .ex-page-menu-links > [data-page-relation='parent'] + *,
-.ex-page-menu-links > [data-page-relation='current'] + [data-page-relation='child'] {
+.ex-page-menu-links > [data-page-relation='current'] + [data-page-relation='child'],
+.ex-page-menu-links > [data-page-relation='child'] + [data-page-relation='sibling'] {
 	margin-block-start: var(--space-2);
-}
-ex-page-menu.ex-pages-panel [data-page-relation='more'] {
-	--ex-nav-row-fill: color-mix(in srgb, var(--ink) 8%, transparent);
-	cursor: pointer;
-}
-ex-page-menu.ex-pages-panel [data-page-relation='more']:is(:hover, :focus-visible) {
-	--ex-nav-row-fill: color-mix(in srgb, var(--ink) 13%, transparent);
 }
 ex-page-menu.ex-pages-panel :is([data-page-relation='parent'], [aria-current='page'], a:hover) {
 	color: var(--ink);
@@ -285,9 +279,6 @@ ex-page-menu.ex-pages-panel [data-page-depth]::before {
 ex-page-menu.ex-pages-panel [data-page-depth]:focus-visible {
 	outline: none;
 	color: var(--ink);
-}
-ex-page-menu.ex-pages-panel [data-page-relation='more']:focus-visible {
-	--ex-nav-row-fill: color-mix(in srgb, var(--ink) 20%, transparent);
 }
 ex-page-menu.ex-pages-panel a:not([aria-current]):focus-visible {
 	--ex-nav-row-fill: color-mix(in srgb, var(--accent) 20%, transparent);

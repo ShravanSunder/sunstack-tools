@@ -174,6 +174,11 @@ export async function builtFixtures(): Promise<Plugin> {
 		join(snapshot, 'shared-navigation/generated-directory/index.html'),
 		generatedPage.replace('./generated.json', '../generated.json'),
 	);
+	await Promise.all(
+		['other-project', 'requirements', 'examples', 'appendix', 'directory-notes'].map((name) =>
+			writeFile(join(snapshot, `shared-navigation/${name}.html`), generatedPage),
+		),
+	);
 	await writeFile(
 		join(snapshot, 'shared-navigation/generated.json'),
 		JSON.stringify({
@@ -188,6 +193,20 @@ export async function builtFixtures(): Promise<Plugin> {
 					icon: 'folder',
 				},
 				{
+					id: 'other-project',
+					parent: 'initiative',
+					title: 'Other project',
+					href: 'other-project.html',
+					icon: 'folder',
+				},
+				{
+					id: 'project/requirements',
+					parent: 'project/overview',
+					title: 'Requirements',
+					href: 'requirements.html',
+					icon: 'file',
+				},
+				{
 					id: 'project/specification',
 					parent: 'project/overview',
 					title: 'Specification',
@@ -199,6 +218,27 @@ export async function builtFixtures(): Promise<Plugin> {
 					parent: 'project/overview',
 					title: 'Directory page',
 					href: 'generated-directory/index.html',
+					icon: 'file',
+				},
+				{
+					id: 'project/examples',
+					parent: 'project/specification',
+					title: 'Examples',
+					href: 'examples.html',
+					icon: 'file',
+				},
+				{
+					id: 'project/appendix',
+					parent: 'project/examples',
+					title: 'Appendix',
+					href: 'appendix.html',
+					icon: 'file',
+				},
+				{
+					id: 'project/directory-notes',
+					parent: 'project/directory-page',
+					title: 'Directory notes',
+					href: 'directory-notes.html',
 					icon: 'file',
 				},
 			],
