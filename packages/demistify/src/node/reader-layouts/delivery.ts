@@ -55,18 +55,31 @@ export function deliveryProgress(deliveries: readonly OverviewDelivery[]): strin
 	);
 }
 
-export function deliveryGroup(title: string, deliveries: readonly OverviewDelivery[]): string {
-	return `<section><h4>${escapeHtml(title)}</h4><p>${deliveryProgress(deliveries)}</p>${readerTable(
-		{
-			columns: ['Status', 'Deliverable'],
-			rows: deliveries.map((delivery) => [
-				deliveryStatusCell(delivery),
-				readerLink(deliveryHref(delivery), deliveryTitle(delivery)),
-			]),
-			rowHeading: 1,
-			empty: 'No deliverables recorded for this group.',
-		},
-	)}</section>`;
+interface DeliveryGroup {
+	readonly title: string;
+	readonly href?: string;
+	readonly deliveries: readonly OverviewDelivery[];
+}
+
+export function deliveryGroup({ title, href, deliveries }: DeliveryGroup): string {
+	const accepted = deliveries.filter(({ record }) => record.state === 'accepted').length;
+	const groupTitle = href ? readerLink(href, title) : escapeHtml(title);
+	return `<section class="ex-delivery-group">
+<h4><strong>${groupTitle}</strong> <span>(${accepted}/${deliveries.length})</span></h4>
+${readerTable({
+	columns: ['Status', 'Deliverable'],
+	rows: deliveries.map((delivery) => {
+		const { id, reasons, state, title: deliveryName } = delivery.record;
+		const reason = deliverableStatus[state].tone === 'risk' ? reasons[0] : undefined;
+		return [
+			deliveryBadge(delivery),
+			`<code>${escapeHtml(id.split('/').at(-1) ?? id)}</code> ${readerLink(deliveryHref(delivery), deliveryName)}${reason ? `<br><small>${escapeHtml(reason)}</small>` : ''}`,
+		];
+	}),
+	rowHeading: 1,
+	empty: 'No deliverables recorded for this group.',
+})}
+</section>`;
 }
 
 interface DeliveryDetails {

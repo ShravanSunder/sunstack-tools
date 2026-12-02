@@ -129,7 +129,9 @@ ${graph('project-map', 'Project dependencies', projectsByLevel(projects))}`;
 				const projectMembers = project.deliveries.filter(
 					(delivery) => delivery.milestone === milestone.id,
 				);
-				return projectMembers.length ? deliveryGroup(project.title, projectMembers) : '';
+				return projectMembers.length
+					? deliveryGroup({ title: project.title, href: project.href, deliveries: projectMembers })
+					: '';
 			})
 			.join('\n');
 		return overviewDetails(
@@ -149,7 +151,9 @@ ${projectGroups || '<p>No projects contribute to this milestone.</p>'}`,
 ${milestones
 	.map((milestone) => {
 		const members = project.deliveries.filter((delivery) => delivery.milestone === milestone.id);
-		return members.length ? deliveryGroup(`${milestone.id} · ${milestone.title}`, members) : '';
+		return members.length
+			? deliveryGroup({ title: `${milestone.id} · ${milestone.title}`, deliveries: members })
+			: '';
 	})
 	.join('\n')}
 <footer>${readerLink(project.href, 'Open project overview')}</footer>`,
@@ -283,10 +287,10 @@ ${graph('delivery-diagram', `${project.title} milestones and deliverables`, line
 		overviewDetails(
 			milestone.id,
 			`${milestone.id} · ${milestone.title}`,
-			deliveryGroup(
-				project.title,
-				members.filter((delivery) => delivery.milestone === milestone.id),
-			),
+			deliveryGroup({
+				title: project.title,
+				deliveries: members.filter((delivery) => delivery.milestone === milestone.id),
+			}),
 		),
 	);
 	return `

@@ -60,6 +60,36 @@ ex-overview-details > ex-mermaid > svg {
 	margin-inline: 0;
 }
 
+.ex-delivery-group {
+	display: grid;
+	gap: var(--space-4);
+	min-inline-size: 0;
+}
+.ex-delivery-group h4 {
+	margin: 0;
+	font: inherit;
+}
+.ex-delivery-group .ex-table-scroll {
+	margin: 0;
+}
+.ex-delivery-group thead th:first-child {
+	width: 7.5rem;
+	white-space: nowrap;
+}
+.ex-delivery-group tbody th[scope='row'] {
+	font: inherit;
+	text-transform: none;
+	letter-spacing: normal;
+	overflow-wrap: anywhere;
+}
+.ex-delivery-group tbody th[scope='row'] a {
+	color: inherit;
+	text-decoration: none;
+}
+.ex-delivery-group tbody th[scope='row'] a:is(:hover, :focus-visible) {
+	text-decoration: underline;
+}
+
 .ex-delivery-details,
 .ex-delivery-summary,
 .ex-delivery-section {

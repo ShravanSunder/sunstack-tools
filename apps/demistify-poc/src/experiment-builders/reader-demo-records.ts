@@ -163,7 +163,8 @@ export function readerDemoRecords(resumeAccepted = false): {
 			'Exercise a reconnect against the saved-result path and record the limits of the pilot.',
 		blockedBy: [resume.record.id],
 		...(!resumeAccepted && {
-			waitingFor: 'Waiting for DEL-02 · Resume the session to be accepted.',
+			waitingFor:
+				'Waiting for DEL-02 · Resume the session to be accepted. The pilot needs both reconnect outcomes: the client resumes from a retained result and starts a new session after expiry. The retention choice still needs an answer before the expiry check can run.',
 		}),
 		tasks: [{ id: 'T4', title: 'Run the reconnect fixture', state: 'open' }],
 		checks: [],

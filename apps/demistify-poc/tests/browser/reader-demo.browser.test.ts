@@ -124,15 +124,79 @@ test.each([1600, 390])(
 	},
 );
 
+test.each([
+	{ width: 1600, theme: 'dark', milestone: 'M2 · Recovery pilot' },
+	{ width: 390, theme: 'dark', milestone: 'M2 · Recovery pilot' },
+	{ width: 1600, theme: 'light', milestone: 'M1 · Saved result' },
+	{ width: 390, theme: 'light', milestone: 'M1 · Saved result' },
+])(
+	'the milestone drawer follows the Central layout at $width px in $theme',
+	async ({ width, theme, milestone }): Promise<void> => {
+		await page.viewport(width, 1000);
+		const { document: fixture, frame } = await openFixture('reader-demo');
+		fixture.documentElement.dataset['theme'] = theme;
+		await frame.getByRole('button', { name: `Open ${milestone}`, exact: true }).click();
+		const drawer = requiredElement(
+			fixture,
+			width === 390 ? 'dialog:modal' : '.ex-drawer:not([hidden])',
+		);
+		await Promise.all(drawer.getAnimations().map(({ finished }) => finished));
+
+		expect(drawer.querySelectorAll('ex-progress')).toHaveLength(1);
+		const groups = drawer.querySelectorAll('.ex-delivery-group');
+		expect(groups).toHaveLength(milestone.startsWith('M2') ? 2 : 1);
+		const firstGroup = requiredElement(drawer, '.ex-delivery-group');
+		const heading = requiredElement(firstGroup, 'h4');
+		expect(heading.textContent?.replace(/\s+/gu, ' ').trim()).toBe(
+			milestone.startsWith('M2') ? 'Session recovery (0/1)' : 'Session recovery (1/1)',
+		);
+		expect(requiredElement(heading, 'a').getAttribute('href')).toBe('project.html');
+		const deliveryCell = requiredElement(firstGroup, 'tbody tr > th[scope="row"]');
+		expect(requiredElement(deliveryCell, 'code').textContent).toBe(
+			milestone.startsWith('M2') ? 'DEL-02' : 'DEL-01',
+		);
+		expect(fixture.defaultView?.getComputedStyle(deliveryCell).textTransform).toBe('none');
+		expect(requiredElement(deliveryCell, 'a').textContent).toMatch(/^[A-Z][a-z]+ the [a-z]+$/u);
+		const drawerBounds = drawer.getBoundingClientRect();
+		for (const group of groups) {
+			const bounds = group.getBoundingClientRect();
+			expect(bounds.left).toBeGreaterThanOrEqual(drawerBounds.left);
+			expect(bounds.right).toBeLessThanOrEqual(drawerBounds.right);
+			const groupTable = requiredElement(group, '.ex-table-scroll');
+			expect(groupTable.scrollWidth).toBeLessThanOrEqual(groupTable.clientWidth);
+		}
+		if (milestone.startsWith('M2')) {
+			const columns = [...drawer.querySelectorAll('.ex-delivery-group thead th:last-child')];
+			const firstColumn = requiredElement(
+				firstGroup,
+				'thead th:last-child',
+			).getBoundingClientRect();
+			expect(columns).toHaveLength(2);
+			for (const column of columns)
+				expect(column.getBoundingClientRect().left).toBeCloseTo(firstColumn.left, 0);
+			const blocked = requiredElement(drawer, '.ex-delivery-group:last-child tbody tr');
+			expect(blocked.querySelector('td:first-child')?.textContent?.trim()).toBe('Blocked');
+			expect(requiredElement(blocked, 'th[scope="row"] small').textContent).toContain(
+				'Waiting for DEL-02',
+			);
+		}
+		await page.screenshot({
+			path: browserScreenshotPath(`reader-demo-milestone-${width}-${theme}.png`),
+		});
+	},
+);
+
 test('initiative groups milestone deliveries by project, and a project milestone is scoped to itself', async (): Promise<void> => {
 	const { frame } = await openFixture('reader-demo');
 	await frame.getByRole('button', { name: 'Open M2 · Recovery pilot', exact: true }).click();
 	const milestone = frame.getByRole('complementary', { name: 'M2 · Recovery pilot', exact: true });
-	await expect.element(milestone.getByRole('heading', { name: 'Session recovery' })).toBeVisible();
 	await expect
-		.element(milestone.getByRole('heading', { name: 'Pilot verification' }))
+		.element(milestone.getByRole('heading', { name: /^Session recovery/u }))
 		.toBeVisible();
-	await milestone.getByRole('link', { name: 'DEL-01 · Verify the recovery pilot' }).click();
+	await expect
+		.element(milestone.getByRole('heading', { name: 'Pilot verification (0/1)', exact: true }))
+		.toBeVisible();
+	await milestone.getByRole('link', { name: 'Verify the recovery pilot', exact: true }).click();
 	await expect
 		.element(frame.getByRole('heading', { name: 'Pilot verification deliverables', exact: true }))
 		.toBeVisible();
@@ -142,10 +206,10 @@ test('initiative groups milestone deliveries by project, and a project milestone
 		.toBeVisible();
 	await frame.getByRole('button', { name: 'Open M2 · Recovery pilot', exact: true }).click();
 	await expect
-		.element(milestone.getByRole('heading', { name: 'Pilot verification' }))
+		.element(milestone.getByRole('heading', { name: 'Pilot verification (0/1)', exact: true }))
 		.toBeVisible();
 	await expect
-		.element(milestone.getByRole('heading', { name: 'Session recovery' }))
+		.element(milestone.getByRole('heading', { name: /^Session recovery/u }))
 		.not.toBeInTheDocument();
 	await milestone.getByRole('button', { name: 'Close', exact: true }).click();
 	await frame
