@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Session handoff initiative</title>
+  <link rel="stylesheet" href="/experiments/islands/theme.css">
+  <script type="module" src="/experiments/islands/runtime.js"></script>
+</head>
+<body>
+  <ex-nav for="content" src="navigation.json"></ex-nav>
+  <ex-document id="content">
+    <h1>Session handoff initiative</h1>
+    <p>Resume an interrupted session from its last saved result. This demo uses illustrative project records.</p>
+    <p><a href="decisions.html">Decisions</a> · <a href="work-log.html">Work Log</a> · <a href="components.html">Component examples</a></p>
+    <p><ex-progress compact label="Core deliverables accepted" value="1" max="2"></ex-progress></p>
+    <ex-tabs label="Initiative overview" data-width="canvas">
+      <section label="Diagrams" icon="stack">
+        <h2 id="milestones">Milestones</h2>
+        <p>The recovery pilot follows the saved-result milestone. Select a milestone to see its deliverable.</p>
+        <ex-mermaid id="milestone-chain" label="Milestone sequence"><script type="text/plain">
+flowchart LR
+  M1{{"M1 · Saved result"}} --> M2{{"M2 · Recovery pilot"}}
+        </script></ex-mermaid>
+        <h2 id="projects">Projects</h2>
+        <p>Session recovery owns result storage and the reader’s resume path.</p>
+        <ex-mermaid id="project-map" label="Initiative project"><script type="text/plain">
+flowchart LR
+  Recovery["Session recovery"]
+        </script></ex-mermaid>
+      </section>
+      <section label="Projects Directory" icon="folder">
+        <h2 id="project-directory">Projects directory</h2>
+        <div class="ex-table-scroll">
+          <table>
+            <thead><tr><th scope="col">Project</th><th scope="col">Status</th><th scope="col">Core delivery</th></tr></thead>
+            <tbody><tr><th scope="row"><a href="project.html">Session recovery</a></th><td><ex-badge tone="note">In progress</ex-badge></td><td><ex-progress compact label="Core deliverables accepted" value="1" max="2"></ex-progress></td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </ex-tabs>
+    <ex-overview-details id="M1" label="M1 · Saved result">
+      <p>The session can retain its last completed result.</p>
+      <ex-progress compact label="Deliverables accepted" value="1" max="1"></ex-progress>
+      <p><a href="project.html#save-result">DEL-01 · Save the result</a></p>
+    </ex-overview-details>
+    <ex-overview-details id="M2" label="M2 · Recovery pilot">
+      <p>A returning reader can resume from that saved result.</p>
+      <ex-progress compact label="Deliverables accepted" value="0" max="1"></ex-progress>
+      <p><a href="project.html#resume-session">DEL-02 · Resume the session</a></p>
+    </ex-overview-details>
+    <ex-overview-details id="Recovery" label="Session recovery">
+      <p>Save the result and make it available on reconnect.</p>
+      <ex-progress compact label="Core deliverables accepted" value="1" max="2"></ex-progress>
+      <p><a href="project.html">Open project overview</a></p>
+    </ex-overview-details>
+  </ex-document>
+</body>
+</html>

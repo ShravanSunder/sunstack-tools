@@ -81,6 +81,7 @@ export async function builtFixtures(): Promise<Plugin> {
 			['cedar', 'cedar-documents'],
 			['palette', 'diagram-colors'],
 			['shared-navigation', 'shared-navigation'],
+			['reader-demo', 'reader-demo'],
 		].map(async ([name, source]): Promise<void> => {
 			if (!name || !source) throw new Error('Missing fixture name.');
 			await cp(
