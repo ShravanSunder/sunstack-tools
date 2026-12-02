@@ -1,0 +1,18 @@
+# Demistify standard pages review
+
+Start with [the requirements](requirements.html) and then [the design](index.html). The design leads to separate page-type explanations and two linked sample snapshots. The snapshots share the same renderer and illustrate different record states.
+
+- [Author declarations and prose](example-pages.json) show the entire authoring input. A page declaration carries its type and scope.
+- [Sample records](example-records.mjs) provide the initiative, projects, decisions, verification, and evidence at each illustrative cutoff.
+- [The experiment renderer](build-review.mjs) validates the two inputs and assembles the complete HTML with existing Demistify components.
+- [The experiment check](check-review.mjs) verifies routes and anchors, the two projected states, and rejection of invalid author input.
+
+From the repository root, after installing the workspace dependencies:
+
+```sh
+node docs/wip/2026-12-02-demistify-standard-pages/build-review.mjs
+node docs/wip/2026-12-02-demistify-standard-pages/check-review.mjs
+python3 -m http.server 53260 --bind 127.0.0.1 --directory tmp/standard-pages-review/site
+```
+
+The review opens at [the local review URL](http://127.0.0.1:53260/index.html). The HTML imports the shared Demistify runtime and theme from its v1 CDN. The example records are fictional. The review does not change the public component API or adopt the layouts in Central.

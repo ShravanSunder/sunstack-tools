@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Decisions · Demistify page design</title>
+		<link rel="stylesheet" href="https://demistify.getagentstudio.dev/v1/theme.css" />
+		<script type="module" src="https://demistify.getagentstudio.dev/v1/runtime.js"></script>
+	</head>
+	<body>
+		<ex-nav for="content" src="navigation.json"></ex-nav>
+		<ex-document id="content">
+			<h1>Decisions</h1>
+			<p>
+				<a href="index.html">Design home</a> · <a href="requirements.html">Requirements</a> ·
+				<a href="examples.html">Experiments</a>
+			</p>
+			<p>
+				<strong>Decisions is the one readable placement of a decision.</strong> Overviews show a
+				pending queue of links. The Decisions page shows the question or ruling, its authority, the
+				explanation, and its source.
+				<a href="before/decisions.html#D1">Open D1 before the answer</a> ·
+				<a href="after/decisions.html#D1">Open D1 after the answer</a>
+			</p>
+			<h2 id="layout">How records move through the page</h2>
+			<ex-mermaid label="Decision authority controls placement and exact identity remains stable"
+				><script type="text/plain">
+					flowchart LR
+					  Question["Same decision record · D1"] --> Authority{"Recorded authority"}
+					  Authority -->|Owner answer needed| Open["For you to decide"]
+					  Authority -->|Agent ruling awaiting review| Review["Agent decisions"]
+					  Authority -->|Owner answer recorded| Settled["Settled"]
+					  Open --> Exact["One stable link per decision"]
+					  Review --> Exact
+					  Settled --> Exact
+				</script></ex-mermaid
+			>
+			<ol>
+				<li>
+					<strong>Open choices · From records + skeleton.</strong> Put open owner choices first.
+					<code>decisions[].record</code> supplies the question, option IDs and titles, and any
+					recorded recommendation. The agent supplies <code>decisionExplanations[id].context</code>,
+					an optional diagram, and a consequence keyed by each actual option ID. This gives the
+					reader context before selecting or discussing an option.
+				</li>
+				<li>
+					<strong>Agent rulings · From records + skeleton.</strong> Show what the agent decided, who
+					made the call, what it affects, and where the evidence lives. The author explains why the
+					ruling fits in <code>decisionExplanations[id].context</code> and names its cost in
+					<code>tradeoff</code>. An agent ruling remains visibly distinct from owner acceptance.
+				</li>
+				<li>
+					<strong>Settled decisions · From records.</strong> Render the same ID, using
+					<code>record.authority</code> for the answer, date, authority and exact source. Keep
+					supporting context available behind the decision, and retain links from earlier work.
+					Archive or supersession labels are derived from the record.
+				</li>
+			</ol>
+			<h2 id="scope">Scope, filters, and skeleton</h2>
+			<p>
+				The initiative's Decisions page is the canonical destination and can filter by project and
+				milestone. A standalone project would register its own Decisions page. This experiment
+				covers initiative-scoped Decisions. Use project-qualified IDs where the governing design
+				uses them. The sample's local D1 and D2 identifiers are deliberately small.
+			</p>
+			<p>
+				The default skeleton gives each choice a shared explanation, one consequence per option,
+				optional supporting detail, and source links. It can accept a diagram or prose in the
+				explanation. It must be possible to reject a missing option summary and distinguish an empty
+				owner queue from an unavailable ledger. The example shows authority routing and stable
+				anchors. Initiative filters, archive treatment, and an explicit owner review state for agent
+				rulings are proposed. The sample leaves D2 unreviewed.
+			</p>
+		</ex-document>
+	</body>
+</html>

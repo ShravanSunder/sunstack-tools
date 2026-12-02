@@ -1,0 +1,60 @@
+{
+	"version": 1,
+	"pages": [
+		{
+			"id": "index",
+			"title": "Demistify standard pages",
+			"href": "index.html",
+			"icon": "file"
+		},
+		{
+			"id": "requirements",
+			"title": "Requirements",
+			"href": "requirements.html",
+			"icon": "users",
+			"parent": "index"
+		},
+		{
+			"id": "initiative",
+			"title": "Initiative Overview",
+			"href": "initiative.html",
+			"icon": "rocket",
+			"parent": "index"
+		},
+		{
+			"id": "project",
+			"title": "Project Overview",
+			"href": "project.html",
+			"icon": "package",
+			"parent": "index"
+		},
+		{
+			"id": "decisions",
+			"title": "Decisions",
+			"href": "decisions.html",
+			"icon": "git-branch",
+			"parent": "index"
+		},
+		{
+			"id": "work-log",
+			"title": "Work Log",
+			"href": "work-log.html",
+			"icon": "clock",
+			"parent": "index"
+		},
+		{
+			"id": "companions",
+			"title": "Delivery, design, and evidence",
+			"href": "companions.html",
+			"icon": "folder",
+			"parent": "index"
+		},
+		{
+			"id": "examples",
+			"title": "Experiments",
+			"href": "examples.html",
+			"icon": "test-tube",
+			"parent": "index"
+		}
+	]
+}

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Work Log · Demistify page design</title>
+		<link rel="stylesheet" href="https://demistify.getagentstudio.dev/v1/theme.css" />
+		<script type="module" src="https://demistify.getagentstudio.dev/v1/runtime.js"></script>
+	</head>
+	<body>
+		<ex-nav for="content" src="navigation.json"></ex-nav>
+		<ex-document id="content">
+			<h1>Work Log</h1>
+			<p>
+				<a href="index.html">Design home</a> · <a href="requirements.html">Requirements</a> ·
+				<a href="examples.html">Experiments</a>
+			</p>
+			<p>
+				<strong>The Work Log is an explanation of a dated record.</strong> It guides the reader from
+				what needs attention to what was observed. The Full Account is where the underlying entries
+				remain individually addressable.
+				<a href="before/work-log.html">Open the Work Log example</a>
+			</p>
+			<h2 id="layout">Where the four sections sit</h2>
+			<ex-mermaid label="Work Log reading order and evidence link"
+				><script type="text/plain">
+					flowchart TB
+					  Cutoff["Scope and frozen cutoff"] --> Decide["For you to decide"]
+					  Decide --> Delivery["What's done / what's next"]
+					  Delivery --> Changes["What changed and why"]
+					  Changes --> Verification["What was verified, and what was missed"]
+					  Verification --> Entry["Exact Full Account entry"]
+				</script></ex-mermaid
+			>
+			<ol>
+				<li>
+					<strong>For you to decide · From records + skeleton.</strong> Lead with genuine asks from
+					the pending <code>decisions</code> at the cutoff. Read what waits from
+					<code>decisionExplanations[id].wait</code> and link to the canonical decision. When the
+					owner queue is empty, the page says near the top that no answer is due for this cutoff.
+				</li>
+				<li>
+					<strong>What's done / what's next · From records + skeleton.</strong> The sample reads
+					<code>workLog.updates</code> for the delivered change, next step and evidence links. The
+					proposed skeleton also supports authored summaries grounded in recorded work. A completed
+					implementation item is labeled separately from an accepted deliverable. Related rows can
+					be grouped when the grouping explains one outcome.
+				</li>
+				<li>
+					<strong>What changed and why · From records + skeleton.</strong> The author explains
+					significant changes in <code>example-pages.json</code> → <code>workLog.changes</code>.
+					Each item names an exact entry. Link the event and decision to their actual sources.
+					Natural-language interpretation belongs here, while state and authority remain attached to
+					the records.
+				</li>
+				<li>
+					<strong>What was verified, and what was missed · From records.</strong> Use
+					<code>checks</code> for status, observation and evidence entry. Show passed, pending,
+					failed, and uncovered cases distinctly. Any additional explanation is bounded by the
+					underlying observation.
+				</li>
+			</ol>
+			<h2 id="source">What is authored and what is fixed</h2>
+			<p>
+				Demistify owns the four labels, their order, item layout, and verification columns. The
+				prototype accepts authored summaries in What changed and why and a waiting consequence on
+				each open choice. The broader proposal gives the agent bounded grouping and summaries across
+				sections. A summary supplies exact record references. The projection resolves those
+				references against the same cutoff and validates each evidence anchor.
+			</p>
+			<p>
+				The preview validates references against <code>entries</code> from a fixed illustrative
+				cutoff. The history provider and cutoff extraction need a real data adapter before adoption.
+				The restart check observed the same ID and body. The pending expiry row stays visible and
+				links to its own entry.
+				<a href="before/full-account.html#entry-retention">Open the actual sample entry</a>
+			</p>
+		</ex-document>
+	</body>
+</html>
