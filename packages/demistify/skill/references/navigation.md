@@ -70,7 +70,7 @@ Repeat the same page list on every collection page. Its first link is Home; the 
 </ex-document>
 ```
 
-This example's companion `index.html` must exist and repeat the list. The library renders the top Pages control using the current page title. The dropdown shows the parent, current page and direct children. More pages opens collection search scoped to siblings. Home uses the built-in house icon. Real h2–h6 headings supply the left-hand On this page outline, with nested headings indented. Captions stay out of the outline.
+This example's companion `index.html` must exist and repeat the list. The library renders the top Pages control using the current page title. The dropdown shows the parent when present, the current page among its siblings, and the current page’s direct children. Home uses the built-in house icon. Real h2–h6 headings supply the left-hand On this page outline, with nested headings indented. Captions stay out of the outline.
 
 Keep explicit `ex-nav` on pages offering a Walkthrough or Gallery Journey, even a single page/path. It creates their visible launcher. The `ex-presentation` declaration is hidden; relative page links alone do not declare a collection or reveal a path launcher. Path construction belongs to `tours.md`.
 
