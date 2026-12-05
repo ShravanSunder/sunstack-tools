@@ -158,6 +158,13 @@ test('compiles the three directories, a scoped milestone, and typed work-log ent
 					appliesTo: { projects: ['sessions'], milestones: ['M2'] },
 					destination: { page: 'decision.html', fragment: 'initiative/D1' },
 				},
+				{
+					id: 'initiative/D2',
+					kind: 'choice',
+					title: 'Unplaced owner question',
+					authority: { state: 'owner-open' },
+					appliesTo: { projects: ['sessions'], milestones: ['M2'] },
+				},
 			],
 			deliverables: {
 				'sessions/DEL-01': {
@@ -226,6 +233,8 @@ test('compiles the three directories, a scoped milestone, and typed work-log ent
 	expect(decisions).toContain('<ex-directory-filters>');
 	expect(decisions).toContain('decision.html#initiative%2FD1');
 	expect(decisions).toContain('Choose retention');
+	expect(decisions).toContain('Unplaced owner question');
+	expect(decisions).toContain('No canonical decision page registered.');
 	const workLogs = await compile('ex-work-log-directory');
 	expect(workLogs).toContain('Recovery report');
 	expect(workLogs).toContain('m2-lead');

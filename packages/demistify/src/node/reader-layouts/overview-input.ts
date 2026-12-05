@@ -267,7 +267,20 @@ export async function loadInitiativeOverview(
 			},
 		];
 	});
-	return { projects, milestones, decisions, workLogs: [...workLogs.values()] };
+	const pending = view.directories
+		? decisionDirectoryRecords(view).flatMap((record) =>
+				record.status === 'Open' || record.status === 'Needs review'
+					? [
+							{
+								title: record.title,
+								status: record.status,
+								...(record.href && { href: href(record.href) }),
+							},
+						]
+					: [],
+			)
+		: decisions;
+	return { projects, milestones, decisions: pending, workLogs: [...workLogs.values()] };
 }
 
 export async function loadProjectOverview(
@@ -366,7 +379,9 @@ export async function loadProjectOverview(
 									{
 										title: record.title,
 										status: record.status,
-										href: rebaseLink(record.href, dirname(initiative), directory),
+										...(record.href && {
+											href: rebaseLink(record.href, dirname(initiative), directory),
+										}),
 									},
 								]
 							: [],

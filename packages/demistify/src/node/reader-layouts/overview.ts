@@ -15,6 +15,7 @@ import {
 	overviewDetails,
 	progressCount,
 	readerLink,
+	readerDecisionLink,
 	readerTable,
 	renderProjectOverviewLinks,
 	statusBadge,
@@ -255,7 +256,7 @@ ${renderOverviewWorkLogs(workLogs, workLogsHref)}
 
 interface ProjectDecisionLink {
 	readonly title: string;
-	readonly href: string;
+	readonly href?: string;
 	readonly status: 'Open' | 'Needs review';
 }
 
@@ -269,7 +270,7 @@ ${readerTable({
 	columns: ['Status', 'Decision'],
 	rows: decisions.map(({ status, href, title }) => [
 		statusBadge(status, status === 'Open' ? 'question' : 'note'),
-		readerLink(href, title),
+		readerDecisionLink(href, title),
 	]),
 	rowHeading: 1,
 	empty:

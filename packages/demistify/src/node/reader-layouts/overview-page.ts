@@ -235,7 +235,13 @@ ${renderOverviewWorkLogs(input.workLogs, workLogsHref)}`;
 				.filter((record) => record.milestones.includes(milestone.id))
 				.flatMap((record) =>
 					record.status === 'Open' || record.status === 'Needs review'
-						? [{ title: record.title, href: href(record.href), status: record.status }]
+						? [
+								{
+									title: record.title,
+									...(record.href && { href: href(record.href) }),
+									status: record.status,
+								},
+							]
 						: [],
 				);
 			const workLogs = (view.workLogs ?? [])

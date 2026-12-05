@@ -38,6 +38,12 @@ export function readerLink(href: string, label: string): string {
 	return `<a href="${escapeHtml(localDeliveryHref.parse(href))}">${escapeHtml(label)}</a>`;
 }
 
+export function readerDecisionLink(href: string | undefined, title: string): string {
+	return href
+		? readerLink(href, title)
+		: `${escapeHtml(title)}<small class="ex-delivery-blocker">No canonical decision page registered.</small>`;
+}
+
 export function statusBadge(label: string, tone: ToneName): string {
 	return `<ex-badge tone="${tone}">${escapeHtml(label)}</ex-badge>`;
 }

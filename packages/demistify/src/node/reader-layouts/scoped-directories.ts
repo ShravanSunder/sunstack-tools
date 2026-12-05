@@ -5,7 +5,13 @@ import { escapeHtml } from '../../core/html-text.ts';
 import { projectDecisions, type InitiativeView } from '../../core/initiative-view.ts';
 import type { ReaderDirectories, WorkLogRecord } from '../../core/scoped-reader-view.ts';
 import { renderFilteredDirectory } from './directory.ts';
-import { progressCount, readerLink, readerTable, statusBadge } from './markup.ts';
+import {
+	progressCount,
+	readerLink,
+	readerDecisionLink,
+	readerTable,
+	statusBadge,
+} from './markup.ts';
 import { renderProjectOverviewLinks } from './overview.ts';
 
 export function scopedHref(href: string, source: string, destination: string): string {
@@ -48,7 +54,7 @@ type DecisionStatus = keyof typeof decisionStatus;
 interface DecisionDirectoryRecord {
 	readonly id: string;
 	readonly title: string;
-	readonly href: string;
+	readonly href?: string;
 	readonly status: DecisionStatus;
 	readonly authority: string;
 	readonly projects: readonly string[];
@@ -81,7 +87,6 @@ export function decisionDirectoryRecords(view: InitiativeView): DecisionDirector
 		}
 	return projectDecisions(view.records).flatMap(
 		({ record, status, authority }): DecisionDirectoryRecord[] => {
-			if (!record.destination) return [];
 			const owner = record.id.split('/')[0];
 			const relatedProjects = [
 				...new Set([
@@ -106,7 +111,9 @@ export function decisionDirectoryRecords(view: InitiativeView): DecisionDirector
 				{
 					id: record.id,
 					title: `${record.id} · ${record.title}`,
-					href: `${record.destination.page}#${encodeURIComponent(record.destination.fragment)}`,
+					...(record.destination && {
+						href: `${record.destination.page}#${encodeURIComponent(record.destination.fragment)}`,
+					}),
 					status: state,
 					authority,
 					projects: relatedProjects,
@@ -226,7 +233,7 @@ export function renderDecisionsDirectory(
 								? 'note'
 								: 'planned',
 				),
-				readerLink(href(record.href), record.title),
+				readerDecisionLink(record.href ? href(record.href) : undefined, record.title),
 				escapeHtml(record.authority),
 				escapeHtml(record.projects.map((id) => projectName(view, id)).join(', ') || 'Initiative'),
 				escapeHtml(record.milestones.join(', ') || 'Not recorded'),
