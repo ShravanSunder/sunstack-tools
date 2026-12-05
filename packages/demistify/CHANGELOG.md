@@ -1,5 +1,12 @@
 # @sunstack/demistify
 
+## 1.47.3
+
+### Patch Changes
+
+- fd323d2: Batch comment target indexing when several Markdown or diagram islands finish together. Reader pages with many tables remain responsive while their content is prepared.
+- f879a27: Keep choice comment markers available as soon as choice controls finish rendering. Continue to batch target scans for Markdown and diagrams.
+
 ## 1.47.2
 
 ### Patch Changes
