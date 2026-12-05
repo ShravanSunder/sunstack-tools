@@ -36,4 +36,5 @@ Copy the exact fragment from the check's evidence URL to link a Work Log claim.
 In the local Wakes exercise, `initiative.intro.html` and `project.intro.html` fill the two
 intro positions, and `d99.body.html` fills the decision explanation. The structured record
 supplies the decision text, options, state, and selected answer. These filenames belong to
-the local exercise adapter. The user-facing slot syntax is still a proposal.
+the earlier exercise adapter. The current preview runs the supported Overview compiler with
+the HTML slot syntax, using the same checked record shapes as the typed CLI.

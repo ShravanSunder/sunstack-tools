@@ -20,6 +20,7 @@ import {
 	renderReaderPage,
 	renderWorkLog,
 } from '../../../packages/demistify/src/node/reader-layouts/index.ts';
+import { buildSlotExamples } from './build-slot-examples.mjs';
 import { loadExampleRecords } from './example-records.mjs';
 
 const source = dirname(fileURLToPath(import.meta.url));
@@ -519,6 +520,10 @@ await Promise.all([
 	...before.map(([name, text]) => writeFile(join(destination, 'before', name), text)),
 	...after.map(([name, text]) => writeFile(join(destination, 'after', name), text)),
 	writeFile(join(destination, 'overview-theme.css'), previewTheme),
+]);
+await Promise.all([
+	buildSlotExamples(join(destination, 'before'), beforeRecords, library),
+	buildSlotExamples(join(destination, 'after'), afterRecords, library),
 ]);
 process.stdout.write(
 	`Built ${input.pages.length} example routes per snapshot at ${destination}.\n`,

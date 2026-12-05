@@ -1,4 +1,8 @@
-import { renderOverviewDelivery, renderProjectOverview } from '@sunstack/demistify/reader-layouts';
+import {
+	renderInitiativeOverview,
+	renderOverviewDelivery,
+	renderProjectOverview,
+} from '@sunstack/demistify/reader-layouts';
 import { parse } from 'parse5';
 import { expect, test } from 'vitest';
 
@@ -61,6 +65,78 @@ test('a prerequisite loaded from a separate snapshot is rendered once under its 
 	expect(html.match(/<ex-overview-details id="Save"/gu)).toHaveLength(1);
 	expect(byId(html, 'delivery-diagram')).toContain('Save --> Resume');
 });
+
+test('a group with accepted and planned deliveries shows partial progress', (): void => {
+	const { milestones, projects } = readerDemoRecords();
+	const project = projects[0];
+	const accepted = project?.deliveries[0];
+	const toPlan = project?.deliveries[1];
+	if (!project || !accepted || !toPlan) throw new Error('Missing example deliveries');
+	const planned = {
+		...toPlan,
+		milestone: accepted.milestone,
+		record: { ...toPlan.record, state: 'planned' },
+	} as const;
+	const html = renderInitiativeOverview({
+		milestones,
+		projects: [{ ...project, deliveries: [accepted, planned] }],
+		decisions: [],
+		workLogs: [],
+	});
+
+	expect(byId(html, 'project-map')).toContain('class Recovery current');
+	expect(byId(html, 'milestone-chain')).toContain('class M1 current');
+	expect(byId(html, 'project-directory-table')).toContain('In progress');
+	expect(byId(html, 'M1')).toContain('In progress');
+});
+
+test('verification badges use readable labels for non-passing outcomes', (): void => {
+	const delivery = readerDemoRecords().projects[0]?.deliveries[0];
+	if (!delivery) throw new Error('Missing example delivery');
+	const record = {
+		...delivery.record,
+		verification: {
+			checks: [
+				{
+					id: 'V1',
+					state: 'failed',
+					outcome: {
+						kind: 'failed',
+						observation: 'Mismatch',
+						evidence: 'full-account.html#entry-save',
+					},
+				},
+				{
+					id: 'V2',
+					state: 'stale',
+					reason: 'An earlier build',
+					outcome: {
+						kind: 'passed',
+						observation: 'Matched',
+						evidence: 'full-account.html#entry-save',
+					},
+				},
+				{
+					id: 'V3',
+					state: 'blocked',
+					reason: 'No restart fixture',
+					outcome: { kind: 'blocked', reason: 'No restart fixture' },
+				},
+			],
+		},
+	} as const;
+	const html = renderOverviewDelivery({
+		delivery: {
+			...delivery,
+			record: { ...record, verification: { checks: [...record.verification.checks] } },
+		},
+		prerequisites: [],
+	});
+
+	for (const label of ['Failed', 'Older build', 'Blocked'])
+		expect(html).toContain(`tone="risk">${label}</ex-badge>`);
+});
+
 test('a delivery with no tasks and checks keeps descriptive empties without gauges or tables', (): void => {
 	const delivery = readerDemoRecords().projects[0]?.deliveries[0];
 	if (!delivery) throw new Error('Missing example delivery');

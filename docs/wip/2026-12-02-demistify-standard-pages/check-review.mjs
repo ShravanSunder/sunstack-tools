@@ -53,7 +53,7 @@ for (const [name, { edges }] of pages) {
 		checked++;
 	}
 }
-assert.equal(pages.size, 35);
+assert.equal(pages.size, 39);
 for (const [snapshot, initiativeAccepted, projectAccepted] of [
 	['before', 1, 1],
 	['after', 2, 2],

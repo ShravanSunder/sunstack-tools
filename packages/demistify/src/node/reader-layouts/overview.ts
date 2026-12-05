@@ -28,6 +28,7 @@ export interface OverviewProject {
 	readonly href: string;
 	readonly summary: string;
 	readonly after?: string;
+	readonly prerequisites?: readonly string[];
 	readonly deliveries: readonly OverviewDelivery[];
 }
 
@@ -35,6 +36,7 @@ interface InitiativeOverview {
 	readonly milestones: readonly OverviewMilestone[];
 	readonly projects: readonly OverviewProject[];
 	readonly decisions: readonly ProjectDecisionLink[];
+	readonly context?: string;
 	readonly workLogs: readonly OverviewWorkLog[];
 }
 
@@ -56,6 +58,10 @@ ${[...lines, ...diagramStatusStyles].join('\n')}
 </script></ex-mermaid>`;
 }
 
+function deliveryMilestones({ milestone }: OverviewDelivery): readonly string[] {
+	return typeof milestone === 'string' ? [milestone] : milestone;
+}
+
 function milestoneNodes(
 	milestones: readonly OverviewMilestone[],
 	deliveries: readonly OverviewDelivery[],
@@ -64,8 +70,9 @@ function milestoneNodes(
 		`${milestone.id}{{"${nodeLabel(`${milestone.id} · ${milestone.title}`)}"}}`,
 		diagramStatus(
 			milestone.id,
-			groupedDeliveryStatus(deliveries.filter((delivery) => delivery.milestone === milestone.id))
-				.tone,
+			groupedDeliveryStatus(
+				deliveries.filter((delivery) => deliveryMilestones(delivery).includes(milestone.id)),
+			).tone,
 		),
 		...(milestone.after ? [`${milestone.after} --> ${milestone.id}`] : []),
 	]);
@@ -78,6 +85,7 @@ function groupedDeliveryStatus(deliveries: readonly OverviewDelivery[]): Deliver
 	if (states.length && states.every((state) => state === 'done')) return deliverableStatus.accepted;
 	if (states.includes('note')) return deliverableStatus['implementation-in-progress'];
 	if (states.includes('risk')) return deliverableStatus['dependency-blocked'];
+	if (states.includes('done')) return deliverableStatus['implementation-in-progress'];
 	return deliverableStatus.planned;
 }
 
@@ -101,8 +109,10 @@ function projectsByLevel(projects: readonly OverviewProject[]): string[] {
 	}
 	for (const project of projects)
 		lines.push(diagramStatus(project.id, groupedDeliveryStatus(project.deliveries).tone));
-	for (const project of projects)
-		if (project.after) lines.push(`${project.after} --> ${project.id}`);
+	for (const project of projects) {
+		const prerequisites = project.prerequisites ?? (project.after ? [project.after] : []);
+		for (const prerequisite of prerequisites) lines.push(`${prerequisite} --> ${project.id}`);
+	}
 	return lines;
 }
 
@@ -122,15 +132,14 @@ export function renderInitiativeOverview({
 	projects,
 	decisions,
 	workLogs,
+	context,
 }: InitiativeOverview): string {
 	const deliveries = projects.flatMap((project) => project.deliveries);
 	const directory = readerTable({
 		columns: ['Project', 'Milestones', 'Status', 'Accepted'],
 		rows: projects.map((project) => [
 			readerLink(project.href, project.title),
-			escapeHtml(
-				[...new Set(project.deliveries.map((delivery) => delivery.milestone))].join(', ') || 'None',
-			),
+			escapeHtml([...new Set(project.deliveries.flatMap(deliveryMilestones))].join(', ') || 'None'),
 			groupStatusBadge(project.deliveries),
 			deliveryProgress(project.deliveries),
 		]),
@@ -138,16 +147,21 @@ export function renderInitiativeOverview({
 		empty: 'No projects registered.',
 		id: 'project-directory-table',
 	});
-	const diagrams = `<h2 id="milestones">Milestones</h2><p>Select a milestone to see contributions grouped by project.</p>
-${graph('milestone-chain', 'Milestone sequence', milestoneNodes(milestones, deliveries))}
+	const milestoneGraph = milestones.length
+		? `<h2 id="milestones">Milestones</h2><p>Select a milestone to see contributions grouped by project.</p>
+${graph('milestone-chain', 'Milestone sequence', milestoneNodes(milestones, deliveries))}`
+		: '';
+	const diagrams = `${milestoneGraph}
 <h2 id="projects">Projects by initiative level</h2>
-${graph('project-map', 'Project dependencies', projectsByLevel(projects))}`;
+${projects.length ? graph('project-map', 'Project dependencies', projectsByLevel(projects)) : '<p>No projects registered.</p>'}`;
 	const milestoneDetails = milestones.map((milestone) => {
-		const members = deliveries.filter((delivery) => delivery.milestone === milestone.id);
+		const members = deliveries.filter((delivery) =>
+			deliveryMilestones(delivery).includes(milestone.id),
+		);
 		const projectGroups = projects
 			.map((project) => {
-				const projectMembers = project.deliveries.filter(
-					(delivery) => delivery.milestone === milestone.id,
+				const projectMembers = project.deliveries.filter((delivery) =>
+					deliveryMilestones(delivery).includes(milestone.id),
 				);
 				return projectMembers.length
 					? deliveryGroup({ title: project.title, href: project.href, deliveries: projectMembers })
@@ -170,18 +184,29 @@ ${projectGroups || '<p>No projects contribute to this milestone.</p>'}`,
 <p>${escapeHtml(project.summary)}</p><div class="ex-badge-row">${groupStatusBadge(project.deliveries)} ${deliveryProgress(project.deliveries)}</div>
 ${milestones
 	.map((milestone) => {
-		const members = project.deliveries.filter((delivery) => delivery.milestone === milestone.id);
+		const members = project.deliveries.filter((delivery) =>
+			deliveryMilestones(delivery).includes(milestone.id),
+		);
 		return members.length
 			? deliveryGroup({ title: `${milestone.id} · ${milestone.title}`, deliveries: members })
 			: '';
 	})
 	.join('\n')}
+${
+	project.deliveries.some((delivery) => !deliveryMilestones(delivery).length)
+		? deliveryGroup({
+				title: 'No milestone assigned',
+				deliveries: project.deliveries.filter((delivery) => !deliveryMilestones(delivery).length),
+			})
+		: ''
+}
 <footer>${readerLink(project.href, 'Open project overview')}</footer>`,
 		),
 	);
 	return `
 ${overviewStatus(deliveries)}
 ${overviewTabs('Initiative overview', diagrams, `<section label="Projects Directory" icon="folder"><h2 id="project-directory">Projects directory</h2>${directory}</section>`)}
+${context ?? ''}
 ${renderOverviewPendingDecisions(decisions, 'pending-decisions')}
 ${renderOverviewWorkLogs(workLogs)}
 <div hidden>${[...milestoneDetails, ...projectDetails].join('\n')}</div>`;
@@ -293,6 +318,7 @@ interface ProjectOverview {
 	readonly milestones: readonly OverviewMilestone[];
 	readonly deliveries: readonly OverviewDelivery[];
 	readonly decisions: readonly ProjectDecisionLink[];
+	readonly context?: string;
 }
 
 export function renderProjectOverview({
@@ -300,6 +326,7 @@ export function renderProjectOverview({
 	milestones,
 	deliveries,
 	decisions,
+	context,
 }: ProjectOverview): string {
 	const byId = new Map(deliveries.map((delivery) => [delivery.record.id, delivery]));
 	const findDelivery = (id: string): OverviewDelivery => {
@@ -311,7 +338,7 @@ export function renderProjectOverview({
 		record.blockedBy.map(findDelivery);
 	const members = project.deliveries;
 	const projectMilestones = milestones.filter((milestone) =>
-		members.some((delivery) => delivery.milestone === milestone.id),
+		members.some((delivery) => deliveryMilestones(delivery).includes(milestone.id)),
 	);
 	const memberIds = new Set(members.map(({ record }) => record.id));
 	const external = [
@@ -334,19 +361,19 @@ export function renderProjectOverview({
 		]),
 		...members.flatMap((delivery) => [
 			`${delivery.node}["${nodeLabel(deliveryTitle(delivery))}"]`,
-			`${delivery.milestone} -.- ${delivery.node}`,
+			...deliveryMilestones(delivery).map((milestone) => `${milestone} -.- ${delivery.node}`),
 			...getPrerequisites(delivery).map((need) => `${need.node} --> ${delivery.node}`),
 			diagramStatus(delivery.node, deliverableStatus[delivery.record.state].tone),
 		]),
 	];
 	const diagrams = `<h2 id="delivery-graph">Milestones and deliverables</h2>
 <p>Hexagons show milestones. Dotted lines show membership. Arrows show dependencies. Select a deliverable to inspect its work and evidence.</p>
-${graph('delivery-diagram', `${project.title} milestones and deliverables`, lines)}`;
+${members.length ? graph('delivery-diagram', `${project.title} milestones and deliverables`, lines) : '<p>No deliverables registered.</p>'}`;
 	const directory = readerTable({
 		columns: ['Deliverable', 'Milestone', 'Status', 'Tasks completed'],
 		rows: members.map((delivery) => [
 			readerLink(deliveryHref(delivery), deliveryTitle(delivery)),
-			escapeHtml(delivery.milestone),
+			escapeHtml(deliveryMilestones(delivery).join(', ') || 'None'),
 			deliveryStatusCell(delivery),
 			taskProgress(delivery),
 		]),
@@ -360,13 +387,16 @@ ${graph('delivery-diagram', `${project.title} milestones and deliverables`, line
 			`${milestone.id} · ${milestone.title}`,
 			deliveryGroup({
 				title: project.title,
-				deliveries: members.filter((delivery) => delivery.milestone === milestone.id),
+				deliveries: members.filter((delivery) =>
+					deliveryMilestones(delivery).includes(milestone.id),
+				),
 			}),
 		),
 	);
 	return `
 ${overviewStatus(members, true)}
 ${overviewTabs('Project overview', diagrams, `<section label="Deliverables Directory" icon="folder"><h2 id="deliverables">Deliverables directory</h2>${directory}</section>`)}
+${context ?? ''}
 ${renderOverviewPendingDecisions(decisions)}
 <div hidden>
 ${milestoneDetails.join('\n')}

@@ -14,6 +14,8 @@ const milestoneList = z.array(
 	z.object({
 		id: z.string().min(1),
 		title: z.string().min(1),
+		summary: z.string().optional(),
+		after: z.string().min(1).optional(),
 		core: z.array(z.string().regex(/^[A-Za-z][A-Za-z0-9-]*\/DEL-[A-Za-z0-9-]+$/)),
 	}),
 );

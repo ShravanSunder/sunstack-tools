@@ -1,3 +1,4 @@
+import { checkStateLabels } from '../core/deliverable-status.ts';
 import {
 	type CoreDeliverableView,
 	type DeliverableView,
@@ -28,14 +29,6 @@ const deliveryStateLabels = {
 export function deliveryState(state: DeliverableView['state']): HTMLButtonElement {
 	return glossaryTerm(deliveryStateLabels[state], deliverableStateGlossary[state]);
 }
-
-const checkStateLabels = {
-	missing: 'No result',
-	stale: 'Older build',
-	passed: 'Passed',
-	failed: 'Failed',
-	blocked: 'Blocked',
-} satisfies Record<keyof typeof checkStateGlossary, string>;
 
 function checkState(state: keyof typeof checkStateGlossary): HTMLButtonElement {
 	return glossaryTerm(checkStateLabels[state], checkStateGlossary[state]);

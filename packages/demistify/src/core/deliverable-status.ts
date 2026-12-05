@@ -22,3 +22,11 @@ export const deliverableStatus = {
 export function isDeliverableStatus(state: string): state is keyof typeof deliverableStatus {
 	return Object.hasOwn(deliverableStatus, state);
 }
+
+export const checkStateLabels = {
+	missing: 'No result',
+	stale: 'Older build',
+	passed: 'Passed',
+	failed: 'Failed',
+	blocked: 'Blocked',
+} satisfies Record<CoreDeliverableView['verification']['checks'][number]['state'], string>;

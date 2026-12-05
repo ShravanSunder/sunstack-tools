@@ -1,0 +1,94 @@
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, expect, test } from 'vitest';
+
+import { compileOverviewPage, writeOverviewPage } from './overview-page.ts';
+
+const directories: string[] = [];
+async function fixtureDirectory(): Promise<string> {
+	const directory = await mkdtemp(join(tmpdir(), 'demistify-overview-'));
+	directories.push(directory);
+	return directory;
+}
+
+afterEach(async (): Promise<void> => {
+	await Promise.all(directories.splice(0).map((directory) => rm(directory, { recursive: true })));
+});
+
+function page(body: string): string {
+	return `<!doctype html><html><head><title>Delivery review</title>
+<link rel="stylesheet" href="./theme.css"><script type="module" src="./runtime.js"></script></head>
+<body><ex-document>${body}</ex-document></body></html>`;
+}
+
+test('compiled Initiative renders authored HTML in fixed positions and preserves other page content', async (): Promise<void> => {
+	const directory = await fixtureDirectory();
+	await writeFile(
+		join(directory, 'initiative.generated.json'),
+		JSON.stringify({
+			version: 3,
+			projects: {},
+			order: [],
+			work: { readyNow: [], needsPlan: [], blocksMost: [], builtNotAccepted: [] },
+			records: [],
+			deliverables: {},
+		}),
+	);
+	const source = join(directory, 'review.source.html');
+	const target = join(directory, 'index.html');
+	const html = page(`<ex-initiative-overview src="./initiative.generated.json">
+		<p slot="intro">An authored <em>introduction</em>.</p>
+		<section slot="context"><h2>Rollout context</h2><p>Keep the pilot small.</p></section>
+	</ex-initiative-overview><footer>Unchanged footer</footer>`);
+	await writeFile(source, html);
+
+	await writeOverviewPage(source, target);
+
+	const rendered = await readFile(target, 'utf8');
+	expect(rendered).toMatch(
+		/<h1>Delivery review<\/h1>[\s\S]*An authored <em>introduction<\/em>[\s\S]*Core deliveries[\s\S]*Projects by initiative level[\s\S]*Rollout context[\s\S]*Pending decisions[\s\S]*Unchanged footer/u,
+	);
+	expect(rendered).not.toContain('slot=');
+	expect(rendered).not.toContain('id="milestones"');
+	expect(await readFile(source, 'utf8')).toBe(html);
+});
+
+test('compiled Project places context above scoped decisions, design pages, and work logs', async (): Promise<void> => {
+	const directory = await fixtureDirectory();
+	await writeFile(
+		join(directory, 'deliverables.generated.json'),
+		'{"version":2,"deliverables":{}}',
+	);
+	await writeFile(
+		join(directory, 'project-overview.generated.json'),
+		JSON.stringify({
+			version: 1,
+			deliverables: [],
+			documents: [{ title: 'Project requirements', href: 'requirements.html' }],
+			decisions: [{ status: 'Open', title: 'Choose the pilot', href: 'decision.html#D1' }],
+			workLogs: [{ title: 'Pilot check', date: '2026-12-05', href: 'work-log.html' }],
+		}),
+	);
+	const output = await compileOverviewPage(
+		page(`<ex-project-overview src="./project-overview.generated.json">
+		<div slot="context"><p>Preserve the recorded scope.</p></div>
+	</ex-project-overview>`),
+		directory,
+	);
+
+	expect(output).toMatch(
+		/No deliverables registered[\s\S]*Preserve the recorded scope[\s\S]*Pending decisions[\s\S]*decision.html#D1[\s\S]*Project requirements[\s\S]*2026-12-05/u,
+	);
+});
+
+test.each([
+	['<p slot="context">First</p><p slot="context">Second</p>', 'Duplicate Overview slot: context.'],
+	['<p slot="aside">Wrong</p>', 'Unknown Overview slot: aside.'],
+])('rejects invalid Overview slots in %s', async (slots, error): Promise<void> => {
+	const html = page(
+		`<ex-project-overview src="./project-overview.generated.json">${slots}</ex-project-overview>`,
+	);
+	await expect(compileOverviewPage(html, '.')).rejects.toThrow(error);
+});

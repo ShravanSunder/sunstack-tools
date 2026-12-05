@@ -21,7 +21,7 @@
 				<a href="index.html">Design overview</a> ·
 				<a href="example-pages.json">Open the complete author input</a> ·
 				<a href="examples.html">Run through the examples</a> ·
-				<a href="#overview-slots">See the slots proposal</a>
+				<a href="#overview-slots">See Overview slots</a>
 			</p>
 
 			<h2 id="where-things-go">Where things go on the page</h2>
@@ -254,12 +254,11 @@
 				page declarations are distinct authoring interfaces.
 			</p>
 
-			<h2 id="overview-slots">What an Overview with slots would look like</h2>
+			<h2 id="overview-slots">Build an Overview with slots</h2>
 			<p>
-				<strong>Proposed authoring interface.</strong> The author supplies the records reference and
-				optional HTML in two named positions. Demistify owns the page skeleton and assembles its
-				standard components. The live preview currently takes intro text from its checked input
-				file. The example below shows how rich HTML could enter the same layout.
+				<strong>Authoring interface.</strong> Pass the checked records reference and optional HTML
+				in two named positions. Use the same fixed component layouts for the Initiative and Project
+				Overview. The <code>demistify overview</code> command writes the reader page.
 			</p>
 			<ex-mermaid label="Authored slots and checked data enter two fixed layouts"
 				><script type="text/plain">
@@ -276,7 +275,7 @@
 			>
 
 			<div class="page-map-pair" data-width="canvas">
-				<section class="page-map-body" aria-label="Initiative Overview with proposed slots">
+				<section class="page-map-body" aria-label="Initiative Overview with slots">
 					<strong>Initiative Overview</strong>
 					<a class="page-map-region" href="before/index.html"><strong>Initiative title</strong></a>
 					<span class="page-map-region" data-authoring="free"
@@ -295,7 +294,7 @@
 						><strong>Pending decisions and Work Logs</strong></a
 					>
 				</section>
-				<section class="page-map-body" aria-label="Project Overview with proposed slots">
+				<section class="page-map-body" aria-label="Project Overview with slots">
 					<strong>Project Overview</strong>
 					<a class="page-map-region" href="before/project.html"><strong>Project title</strong></a>
 					<span class="page-map-region" data-authoring="free"
@@ -321,6 +320,17 @@
 			</div>
 
 			<h3 id="overview-slot-markup">What the author writes</h3>
+			<p>
+				<a href="before/initiative-with-slots.html">Open the compiled Initiative Overview</a> ·
+				<a href="before/project-with-slots.html">Open the compiled Project Overview</a> ·
+				<a href="before/initiative-with-slots.source.html.txt" download
+					>Download Initiative HTML source</a
+				>
+				·
+				<a href="before/project-with-slots.source.html.txt" download
+					>Download Project HTML source</a
+				>
+			</p>
 			<pre
 				class="overview-slot-code"
 			><code>&lt;ex-initiative-overview src="./initiative.generated.json"&gt;
@@ -331,10 +341,10 @@
   &lt;/section&gt;
 &lt;/ex-initiative-overview&gt;</code></pre>
 			<p>
-				A Project Overview would use its project records reference and the same two slots. An empty
-				slot leaves out its region. The HTML checker can reject an unknown or duplicate slot. The
-				slots carry explanation and can contain normal HTML or supported Demistify components.
-				Counts, dates, decision status and dependencies come from checked records.
+				A Project Overview uses its project records reference and the same two slots. An omitted
+				slot leaves out its region. The compiler rejects unknown and duplicate slots. The slots
+				carry explanation and can contain normal HTML or supported Demistify components. Counts,
+				dates, decision status and dependencies come from checked records.
 			</p>
 			<p>
 				The Decisions page uses the same boundary at a smaller scale. The TypeScript record drives

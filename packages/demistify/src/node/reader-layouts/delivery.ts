@@ -1,4 +1,4 @@
-import { deliverableStatus } from '../../core/deliverable-status.ts';
+import { checkStateLabels, deliverableStatus } from '../../core/deliverable-status.ts';
 import type { CoreDeliverableView } from '../../core/deliverables-view.ts';
 import { escapeHtml } from '../../core/html-text.ts';
 import {
@@ -12,7 +12,7 @@ import {
 
 export interface OverviewDelivery {
 	readonly node: string;
-	readonly milestone: string;
+	readonly milestone: string | readonly string[];
 	readonly record: CoreDeliverableView;
 	readonly summary: string;
 	readonly prerequisites?: readonly { readonly title: string; readonly href: string }[];
@@ -166,7 +166,7 @@ export function renderDeliveryBody({
 				? statusBadge('Passed', 'done')
 				: state === 'missing'
 					? statusBadge('Pending', 'planned')
-					: statusBadge(state, 'risk');
+					: statusBadge(checkStateLabels[state], 'risk');
 		const reference = checkLink?.destination;
 		const result =
 			'outcome' in check && 'evidence' in check.outcome
