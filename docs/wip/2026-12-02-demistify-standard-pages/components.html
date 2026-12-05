@@ -20,7 +20,8 @@
 			<p>
 				<a href="index.html">Design overview</a> ·
 				<a href="example-pages.json">Open the complete author input</a> ·
-				<a href="examples.html">Run through the examples</a>
+				<a href="examples.html">Run through the examples</a> ·
+				<a href="#overview-slots">See the slots proposal</a>
 			</p>
 
 			<h2 id="where-things-go">Where things go on the page</h2>
@@ -253,6 +254,91 @@
 				page declarations are distinct authoring interfaces.
 			</p>
 
+			<h2 id="overview-slots">What an Overview with slots would look like</h2>
+			<p>
+				<strong>Proposed authoring interface.</strong> The author supplies the records reference and
+				optional HTML in two named positions. Demistify owns the page skeleton and assembles its
+				standard components. The live preview currently takes intro text from its checked input
+				file. The example below shows how rich HTML could enter the same layout.
+			</p>
+			<ex-mermaid label="Authored slots and checked data enter two fixed layouts"
+				><script type="text/plain">
+					flowchart LR
+					  Author["Authored HTML"] --> Intro["intro<br/>after title"]
+					  Author --> Context["context<br/>after diagrams"]
+					  Data["Checked TypeScript records"] --> Shared["Shared components<br/>progress, status, tables, drawers"]
+					  Intro --> Page["Overview page"]
+					  Context --> Page
+					  Shared --> Page
+					  Page --> Initiative["Initiative<br/>milestones and projects"]
+					  Page --> Project["Project<br/>deliverables and prerequisites"]
+				</script></ex-mermaid
+			>
+
+			<div class="page-map-pair" data-width="canvas">
+				<section class="page-map-body" aria-label="Initiative Overview with proposed slots">
+					<strong>Initiative Overview</strong>
+					<a class="page-map-region" href="before/index.html"><strong>Initiative title</strong></a>
+					<span class="page-map-region" data-authoring="free"
+						><strong>intro slot</strong
+						><span class="page-map-note">Why the initiative exists</span></span
+					>
+					<a class="page-map-region" href="before/index.html#milestones"
+						><strong>Status, milestone chain, project map and Projects Directory</strong
+						><span class="page-map-note">The milestone drawer groups by project</span></a
+					>
+					<span class="page-map-region" data-authoring="free"
+						><strong>context slot</strong
+						><span class="page-map-note">Optional prose or a rollout diagram</span></span
+					>
+					<a class="page-map-region" href="before/index.html#pending-decisions"
+						><strong>Pending decisions and Work Logs</strong></a
+					>
+				</section>
+				<section class="page-map-body" aria-label="Project Overview with proposed slots">
+					<strong>Project Overview</strong>
+					<a class="page-map-region" href="before/project.html"><strong>Project title</strong></a>
+					<span class="page-map-region" data-authoring="free"
+						><strong>intro slot</strong
+						><span class="page-map-note">What the project achieves</span></span
+					>
+					<a class="page-map-region" href="before/project.html#delivery-graph"
+						><strong>Related links, status, delivery graph and Deliverables Directory</strong
+						><span class="page-map-note"
+							>The delivery drawer shows prerequisites, tasks and verification</span
+						></a
+					>
+					<span class="page-map-region" data-authoring="free"
+						><strong>context slot</strong
+						><span class="page-map-note"
+							>Optional explanation of a dependency or rollout</span
+						></span
+					>
+					<a class="page-map-region" href="before/project.html#decisions"
+						><strong>Pending decisions, Design pages and Work Logs</strong></a
+					>
+				</section>
+			</div>
+
+			<h3 id="overview-slot-markup">What the author writes</h3>
+			<pre><code>&lt;ex-initiative-overview src="./initiative.generated.json"&gt;
+  &lt;p slot="intro"&gt;Resume work after a restart.&lt;/p&gt;
+  &lt;section slot="context"&gt;
+    &lt;h2&gt;Rollout context&lt;/h2&gt;
+    &lt;p&gt;Try the reconnect paths with a small pilot first.&lt;/p&gt;
+  &lt;/section&gt;
+&lt;/ex-initiative-overview&gt;</code></pre>
+			<p>
+				A Project Overview would use its project records reference and the same two slots. An empty
+				slot leaves out its region. The HTML checker can reject an unknown or duplicate slot. The
+				slots carry explanation and can contain normal HTML or supported Demistify components.
+				Counts, dates, decision status and dependencies come from checked records.
+			</p>
+			<p>
+				The Decisions page uses the same boundary at a smaller scale. The TypeScript record drives
+				the question, choices and status. Authored HTML carries the explanation and diagram around
+				the choice, and these move with the record when it settles.
+			</p>
 			<h2 id="component-reference">Component reference</h2>
 			<details>
 				<summary>Look up component construction and exact author fields</summary>
