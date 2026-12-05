@@ -1,6 +1,7 @@
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { sharedNavigationSchema } from '../../../packages/demistify/src/core/shared-navigation.ts';
 import { compileOverviewPage } from '../../../packages/demistify/src/node/reader-layouts/overview-page.ts';
 
 const writeJson = (directory, name, data) =>
@@ -24,6 +25,29 @@ export async function buildSlotExamples(directory, records, library) {
 	const core = records.projects.flatMap((project) => project.deliveries);
 	const deliverables = Object.fromEntries(core.map(({ record }) => [record.id, record]));
 	const recovery = records.projects[0];
+	const registryPath = join(directory, 'navigation.json');
+	const registry = sharedNavigationSchema.parse(JSON.parse(await readFile(registryPath, 'utf8')));
+	const slottedRegistry = sharedNavigationSchema.parse({
+		...registry,
+		pages: [
+			...registry.pages,
+			{
+				id: 'slotted-initiative',
+				title: 'Initiative with HTML slots',
+				href: 'initiative-with-slots.html',
+				icon: 'rocket',
+				parent: registry.pages[0].id,
+			},
+			{
+				id: 'slotted-project',
+				title: 'Project with HTML slots',
+				href: 'project-with-slots.html',
+				icon: 'package',
+				parent: 'slotted-initiative',
+			},
+		],
+	});
+
 	const decisions = records.decisions.map(({ record }) => ({
 		...record,
 		title: record.kind === 'choice' ? record.question : record.statement,
@@ -44,6 +68,7 @@ export async function buildSlotExamples(directory, records, library) {
 		{ title: records.workLog.title, href: records.workLog.path, date: records.workLog.date },
 	];
 	await Promise.all([
+		writeJson(directory, 'navigation.json', slottedRegistry),
 		writeJson(directory, 'initiative.generated.json', {
 			version: 3,
 			projects,
