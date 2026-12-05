@@ -198,7 +198,7 @@ export class CommentsIsland extends HTMLElement {
 			},
 			{ signal },
 		);
-		root.addEventListener('island-ready', (): void => this.refreshTargets(), { signal });
+		root.addEventListener('island-ready', (): void => this.scheduleTargetRefresh(), { signal });
 		root.addEventListener(
 			'focusin',
 			(event): void => {
@@ -233,10 +233,7 @@ export class CommentsIsland extends HTMLElement {
 				)
 			)
 				return;
-			this.frame ??= requestAnimationFrame((): void => {
-				this.frame = undefined;
-				this.refreshTargets();
-			});
+			this.scheduleTargetRefresh();
 		});
 		this.observer.observe(root, {
 			subtree: true,
@@ -311,6 +308,21 @@ export class CommentsIsland extends HTMLElement {
 				detail: this.review,
 			}),
 		);
+	}
+
+	// Island completion and its DOM mutations can both arrive before the same paint.
+	private scheduleTargetRefresh(): void {
+		this.frame ??= requestAnimationFrame((): void => {
+			this.frame = undefined;
+			this.refreshTargets();
+		});
+	}
+
+	private flushTargetRefresh(): void {
+		if (this.frame === undefined) return;
+		cancelAnimationFrame(this.frame);
+		this.frame = undefined;
+		this.refreshTargets();
 	}
 
 	private refreshTargets(): void {
@@ -426,6 +438,7 @@ export class CommentsIsland extends HTMLElement {
 			)
 		)
 			return;
+		this.flushTargetRefresh();
 		const target = event.target.closest<HTMLElement>('.ex-comment-target');
 		const button = this.selectionButton;
 		if (!target || !this.controls.has(target) || !button) return;
@@ -456,6 +469,7 @@ export class CommentsIsland extends HTMLElement {
 			this.selectionButton.hidden = true;
 			return;
 		}
+		if (selection && !selection.isCollapsed) this.flushTargetRefresh();
 		this.candidate = selection
 			? captureCommentAnchor(selection, this.targets, this.root)
 			: undefined;
@@ -469,6 +483,7 @@ export class CommentsIsland extends HTMLElement {
 	}
 
 	private reveal(comment: PageComment): string | undefined {
+		this.flushTargetRefresh();
 		const target = this.targets.get(comment.anchor.targetId);
 		if (target) revealElement(target.element);
 		const resolved = resolveCommentAnchor(comment.anchor, this.targets);
