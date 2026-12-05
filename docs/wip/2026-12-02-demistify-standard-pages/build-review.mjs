@@ -507,6 +507,7 @@ const reviewFiles = [
 	'companions.html',
 	'examples.html',
 	'components.html',
+	'component-maps.css',
 	'navigation.json',
 	'example-pages.json',
 ];
