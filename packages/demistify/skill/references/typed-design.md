@@ -302,3 +302,27 @@ Show progress with `<ex-deliverables src="./deliverables.generated.json" label="
 ## Brief a deliverable
 
 `demistify brief DEL-01 <project>` prints a Markdown brief with the title, the deliverables it is blocked by, scoped needs, rules, realizations and checks, issues, open owner questions and assumptions, and coverage gaps and notes. It validates the typed inputs without preparing HTML or writing files. Give the helper this brief and run the typed check to validate the pages.
+
+### Compile the standard Overview with optional HTML slots
+
+Use the standard layout when you want Demistify to assemble progress, diagrams, the directory, decisions, and drawers. Keep the heading and reader navigation in the normal HTML shell. Use an Overview element with at most one direct child for each named slot:
+
+```html
+<ex-project-overview src="./project-overview.generated.json" initiative-src="../../initiative.generated.json">
+  <p slot="intro">Show the work that must land before the pilot.</p>
+  <section slot="context">
+    <h2>Rollout context</h2>
+    <p>The team will exercise one staging pair first.</p>
+  </section>
+</ex-project-overview>
+```
+
+The optional `intro` appears before progress. The optional `context` follows the diagram and directory tabs. Both accept ordinary authored HTML and supported Demistify content. An absent slot leaves that region empty. Unknown or duplicate slots are errors. The authoring file stays separate from the generated reader page.
+
+From the checked project directory, use the matching Demistify CLI:
+
+```sh
+demistify overview overview.source.html overview.html
+```
+
+Run the typed check with `--write` first so the generated records exist. For a member project, `initiative-src` lets the layout resolve cross-project prerequisites and declared milestone membership. A standalone project can omit it. The output must sit beside the authoring file so links keep their original base. Open or publish the output HTML with the matching runtime and stylesheet. The standard layout uses the checked records to build the graph and its clickable drawers. Decisions retain their existing record binding and authored HTML around each choice.

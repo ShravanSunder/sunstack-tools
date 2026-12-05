@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Work Log · Demistify page design</title>
+		<link rel="stylesheet" href="https://demistify.getagentstudio.dev/v1/theme.css" />
+		<script type="module" src="https://demistify.getagentstudio.dev/v1/runtime.js"></script>
+	</head>
+	<body>
+		<ex-nav for="content" src="navigation.json"></ex-nav>
+		<ex-document id="content">
+			<h1>Work Log</h1>
+			<p>
+				<a href="index.html">Design home</a> · <a href="requirements.html">Requirements</a> ·
+				<a href="examples.html">Experiments</a>
+			</p>
+			<p>
+				<strong>The Work Log is an explanation of a dated record.</strong> It guides the reader from
+				what needs attention to what was observed. The Full Account is where the underlying entries
+				remain individually addressable.
+				<a href="before/work-log.html">Open the Work Log example</a>
+			</p>
+			<h2 id="layout">Where the four sections sit</h2>
+			<ex-mermaid label="Work Log reading order and evidence link"
+				><script type="text/plain">
+					flowchart TB
+					  Cutoff["Scope and frozen cutoff"] --> Decide["For you to decide"]
+					  Decide --> Delivery["What's done / what's next"]
+					  Delivery --> Changes["What changed and why"]
+					  Changes --> Verification["What was verified, and what was missed"]
+					  Verification --> Entry["Exact Full Account entry"]
+				</script></ex-mermaid
+			>
+			<ol>
+				<li>
+					<strong>For you to decide · From records + skeleton.</strong> Lead with genuine asks from
+					the pending <code>decisions</code> at the cutoff. Read what waits from
+					<code>decisionExplanations[id].wait</code> and link to the canonical decision. When the
+					owner queue is empty, the page says near the top that no answer is due for this cutoff.
+				</li>
+				<li>
+					<strong>What's done / what's next · From records + skeleton.</strong> The sample reads
+					<code>workLog.updates</code> for the delivered change, next step and evidence links. The
+					proposed skeleton also supports authored summaries grounded in recorded work. A completed
+					implementation item is labeled separately from an accepted deliverable. Related rows can
+					be grouped when the grouping explains one outcome.
+				</li>
+				<li>
+					<strong>What changed and why · From records + skeleton.</strong> The author explains
+					significant changes in <code>example-pages.json</code> → <code>workLog.changes</code>.
+					Each item names an exact entry. Link the event and decision to their actual sources.
+					Natural-language interpretation belongs here, while state and authority remain attached to
+					the records.
+				</li>
+				<li>
+					<strong>What was verified, and what was missed · From records.</strong> Use
+					<code>checks</code> for status, observation and evidence entry. Show passed, pending,
+					failed, and uncovered cases distinctly. Any additional explanation is bounded by the
+					underlying observation.
+				</li>
+			</ol>
+			<h2 id="source">What is authored and what is fixed</h2>
+			<p>
+				Demistify owns the four labels, their order, item layout, and verification columns. The
+				prototype accepts authored summaries in What changed and why and a waiting consequence on
+				each open choice. The broader proposal gives the agent bounded grouping and summaries across
+				sections. A summary supplies exact record references. The projection resolves those
+				references against the same cutoff and validates each evidence anchor.
+			</p>
+			<p>
+				The preview validates references against <code>entries</code> from a fixed illustrative
+				cutoff. The history provider and cutoff extraction need a real data adapter before adoption.
+				The restart check observed the same ID and body. The pending expiry row stays visible and
+				links to its own entry.
+				<a href="before/full-account.html#entry-retention">Open the actual sample entry</a>
+			</p>
+
+			<h2 id="grouping">Should the Work Log split these sections?</h2>
+			<p>
+				<strong>Proposed for review.</strong> Keep four entries in the outline. Inside the delivery
+				section, show <strong>Done</strong> and <strong>Next</strong> separately. Inside
+				verification, keep one set of columns and group the rows into <strong>Verified</strong>,
+				<strong>Failed checks</strong>, and <strong>Coverage gaps</strong>. The
+				<a href="before/work-log.html">live example</a> uses the current four sections with combined
+				rows.
+			</p>
+			<ex-mermaid label="Proposed Work Log subsections"
+				><script type="text/plain">
+					flowchart LR
+					  Delivery["Delivery"] --> Done["Done<br/>recorded outcome"]
+					  Delivery --> Next["Next<br/>action and blocker"]
+					  Proof["Verification"] --> Verified["Verified<br/>actual observation"]
+					  Proof --> Failed["Failed<br/>check ran and failed"]
+					  Proof --> Missing["Coverage gaps<br/>not run or evidence missing"]
+				</script></ex-mermaid
+			>
+			<table>
+				<thead>
+					<tr>
+						<th>Layout</th>
+						<th>What the reader gains</th>
+						<th>Cost</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">Combined sections today</th>
+						<td>Compact when there is one update or check.</td>
+						<td>Completed work and the next action can get buried in the same sentence.</td>
+					</tr>
+					<tr>
+						<th scope="row">Groups within each section</th>
+						<td>
+							Scan for the next action and see what still lacks proof without leaving the
+							surrounding context.
+						</td>
+						<td>
+							Additional labels take space. Keep one verification table and show a short empty state
+							where its absence matters.
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">Separate top-level sections</th>
+						<td>
+							Each group gets its own outline destination. Useful when each has substantial content.
+						</td>
+						<td>More scrolling and a longer outline for a short daily log.</td>
+					</tr>
+				</tbody>
+			</table>
+			<p>
+				In this example, “Saved result survives restart” belongs under Done. “Run the expiry check
+				after the retention decision” belongs under Next. The restart observation belongs under
+				Verified, and the waiting expiry check belongs under Coverage gaps. A passed check does not
+				move a delivery into Accepted without an acceptance record.
+			</p>
+
+			<h2 id="data-format">Data format and authoring</h2>
+			<h3 id="current-data">What the running example reads today</h3>
+			<table>
+				<thead>
+					<tr>
+						<th>Region</th>
+						<th>Shape</th>
+						<th>Where it comes from</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">For you to decide</th>
+						<td>Decision ID and authority, plus a waiting consequence.</td>
+						<td>Pending owner decisions plus <code>decisionExplanations[id].wait</code>.</td>
+					</tr>
+					<tr>
+						<th scope="row">What's done / what's next</th>
+						<td>
+							<code>workLog.updates[]</code> with <code>title</code>, <code>summary</code>,
+							<code>target</code> and <code>entry</code>.
+						</td>
+						<td>The fixture's dated updates. No separate Done or Next field yet.</td>
+					</tr>
+					<tr>
+						<th scope="row">What changed and why</th>
+						<td>
+							<code>workLog.changes[]</code> with <code>title</code>, <code>summary</code> and
+							<code>entry</code>.
+						</td>
+						<td>Authored explanation. The build resolves the referenced ID against the cutoff.</td>
+					</tr>
+					<tr>
+						<th scope="row">Verification</th>
+						<td>
+							<code>checks[]</code> with <code>id</code>, <code>label</code>, <code>status</code>,
+							<code>observation</code> and <code>entry</code>.
+						</td>
+						<td>
+							Check records supply <code>passed</code>, <code>failed</code> or <code>pending</code>.
+							Links open exact Full Account entries.
+						</td>
+					</tr>
+				</tbody>
+			</table>
+			<h3 id="proposed-data">What the proposed grouping needs</h3>
+			<pre><code>{
+  "deliveryUpdates": [
+    {
+      "kind": "done",
+      "deliverableId": "recovery/DEL-01",
+      "entryId": "entry-save"
+    },
+    {
+      "kind": "next",
+      "deliverableId": "recovery/DEL-02",
+      "action": "Run the expiry check",
+      "blockedByDecisionId": "D1"
+    }
+  ],
+  "verification": [
+    { "checkId": "V1", "state": "passed", "entryId": "entry-save" },
+    { "checkId": "V2", "state": "not-run", "reason": "Waiting for D1" }
+  ]
+}</code></pre>
+			<p>
+				<strong>Proposed authoring contract.</strong> A Done row needs a recorded outcome and a
+				resolvable source. A Next row needs an action and can reference a blocker. Passed and failed
+				checks need their observation and its source. A check that did not run needs the reason. A
+				check that ran with missing evidence goes under Coverage gaps with that distinction visible.
+				Optional summaries explain significance around those references.
+			</p>
+			<p>
+				Use the <a href="components.html#work-log-components">component guide</a> to see which
+				renderer and fields produce the current layout.
+			</p>
+		</ex-document>
+	</body>
+</html>

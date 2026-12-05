@@ -107,6 +107,10 @@ test.each(['dark', 'light'])(
 		paragraph.after(diagram);
 		diagram.scrollIntoView({ block: 'center' });
 		await expect.poll(() => diagram.querySelector(':scope > svg') !== null).toBe(true);
+		// Comments index newly rendered diagrams in a scheduled frame.
+		await expect
+			.poll(() => diagram.querySelector(':scope > .ex-entity-comment') !== null)
+			.toBe(true);
 		const marker = requiredElement(diagram, ':scope > .ex-entity-comment');
 		const fullscreen = requiredElement(diagram, ':scope > .ex-inspect-controls');
 		const paragraphMarker = requiredElement(paragraph, ':scope > .ex-entity-comment');

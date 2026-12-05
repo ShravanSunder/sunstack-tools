@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Initiative Overview · Demistify page design</title>
+		<link rel="stylesheet" href="https://demistify.getagentstudio.dev/v1/theme.css" />
+		<script type="module" src="https://demistify.getagentstudio.dev/v1/runtime.js"></script>
+	</head>
+	<body>
+		<ex-nav for="content" src="navigation.json"></ex-nav>
+		<ex-document id="content">
+			<h1>Initiative Overview</h1>
+			<p>
+				<a href="index.html">Design home</a> · <a href="requirements.html">Requirements</a> ·
+				<a href="examples.html">Experiments</a>
+			</p>
+			<p>
+				<strong>The Initiative Overview is the portfolio view.</strong> It shows the sequence of
+				milestones, the projects that contribute to each, and the decisions that can affect the
+				initiative. <a href="before/index.html">Open the Initiative Overview example</a>
+			</p>
+			<h2 id="layout">Where each region sits</h2>
+			<ex-mermaid label="Initiative Overview order and drill-down"
+				><script type="text/plain">
+					flowchart TB
+					  Header["Title, context, status and accepted progress"] --> Diagrams["Diagrams and Projects Directory"]
+					  Diagrams --> Pending["Pending decisions"]
+					  Pending --> Logs["Dated Work Logs"]
+					  Diagrams --> Milestone["Milestone drawer<br/>Deliverables grouped by project"]
+					  Diagrams --> Project["Project drawer<br/>Deliverables grouped by milestone"]
+				</script></ex-mermaid
+			>
+			<ol>
+				<li>
+					<strong>Header · From records + free form.</strong> <code>initiative.title</code> and the
+					page registry supply identity. <code>projects[].deliveries[].record.state</code> supplies
+					the accepted/total count. The shared status row puts the ring, count, and status key on
+					one common alignment. The author supplies the purpose under the title in
+					<code>example-pages.json</code> → <code>intro</code>. Readers see what this initiative
+					does before seeing what has moved.
+				</li>
+				<li>
+					<strong>Milestone chain · From records.</strong> Read IDs, titles and edges from
+					<code>milestones</code>. Release markers belong to the production milestone record. This
+					is the leading view because the reader needs to see the next coordination point. A
+					milestone opens its summary and deliverable rows grouped by owning project.
+				</li>
+				<li>
+					<strong>Projects by level · From records.</strong> Use <code>projects[].level</code> and
+					its recorded dependency, shown as <code>after</code> in the sample. Level is placement. An
+					arrow means a recorded dependency. A project opens its deliverables grouped by milestone,
+					with a link to that project's own overview.
+				</li>
+				<li>
+					<strong>Projects Directory · From records.</strong> The alternate tab lists the same
+					<code>projects</code> and groups their <code>deliveries</code> by milestone, with state
+					and accepted/total. It gives a dense scan when a graph is too broad. The row and both
+					drawer views read the same delivery records.
+				</li>
+				<li>
+					<strong>Pending decisions · From records.</strong> Read
+					<code>decisions[].record.authority</code> to include owner choices awaiting answers and
+					unreviewed agent rulings. Make their distinction visible, and link directly to each
+					placement on Decisions. Put these below the project picture so the reader has scope before
+					taking a decision.
+				</li>
+				<li>
+					<strong>Work Logs · From records.</strong> Read <code>workLog.date</code> and
+					<code>workLog.path</code> in the example. Registered logs appear newest first. The
+					Overview summarizes the plan and current state. The logs explain changes and observed
+					results.
+				</li>
+			</ol>
+			<h2 id="exceptions">What happens when there is less to show</h2>
+			<p>
+				The proposed initiative contract starts with the project view and directory when the
+				initiative has no milestones. The prototype exercises a project with zero deliverables using
+				its own empty-state layout. The proposed contract distinguishes a valid empty project
+				inventory from missing or invalid initiative input. The preview exercises valid empty
+				project sections and missing required routes. The selected node changes the drawer's
+				contents while the page outline stays available.
+			</p>
+			<p>
+				The approved Central interaction supplies the grouping and hierarchy. The example uses the
+				same kind of two-way grouping with fewer records so you can open the
+				<a href="before/index.html#milestones">Recovery pilot milestone</a> and then open Sessions
+				by project.
+			</p>
+		</ex-document>
+	</body>
+</html>

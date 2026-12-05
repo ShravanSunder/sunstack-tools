@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Delivery, design, and evidence · Demistify page design</title>
+		<link rel="stylesheet" href="https://demistify.getagentstudio.dev/v1/theme.css" />
+		<script type="module" src="https://demistify.getagentstudio.dev/v1/runtime.js"></script>
+	</head>
+	<body>
+		<ex-nav for="content" src="navigation.json"></ex-nav>
+		<ex-document id="content">
+			<h1>Delivery, design, and evidence</h1>
+			<p>
+				<a href="index.html">Design home</a> · <a href="requirements.html">Requirements</a> ·
+				<a href="examples.html">Experiments</a>
+			</p>
+			<p>
+				Companion destinations give readers enough detail to act without expanding the overview into
+				a long report. They show the difference between a fixed data view, guided design writing,
+				and an underlying evidence record.
+			</p>
+			<h2 id="deliverable">Deliverable and drawer</h2>
+			<p>
+				<strong>From records.</strong> Start with the deliverable ID, title, and reason. Use
+				<code>record.blockedBy</code>, <code>implementation.issues</code> and
+				<code>verification.checks</code>. Show prerequisites first so the reader can tell whether
+				they can act. Label task completion and passed checks separately. The check table shows the
+				observation and its exact evidence link. The drawer adds a permanent delivery or plan link.
+			</p>
+			<p>
+				<strong>Free form + skeleton.</strong> Supply the deliverable's intended outcome and any
+				plan narrative in its owning source. A valid empty prerequisite set says that there are no
+				prerequisites. Zero tasks or checks is shown as missing work definition or evidence as
+				appropriate, never as completion.
+				<a href="before/deliverables.html#resume-session">Open DEL-02</a> ·
+				<a href="before/pilot-deliverables.html#verify-pilot">Open the empty-check example</a>
+			</p>
+
+			<h2 id="guidance">Engineering pages with a writing skeleton</h2>
+			<p>
+				Here the agent writes technical content under a guided skeleton. Demistify supplies the
+				prompts, headings, record placements and navigation. The project registers each file.
+				Governing outcomes, rules, design items, and checks retain their record identity, and the
+				prose explains those records in context.
+			</p>
+			<table>
+				<thead>
+					<tr>
+						<th>Page</th>
+						<th>Question to answer</th>
+						<th>What the agent supplies</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row"><a href="before/requirements.html">Requirements</a></th>
+						<td>Who needs what outcome?</td>
+						<td>The user need, the observable outcome, and the scope.</td>
+					</tr>
+					<tr>
+						<th scope="row"><a href="before/specification.html">Specification</a></th>
+						<td>Which rules and failure behavior must hold?</td>
+						<td>A governing rule, an example, and a rejected case in the sample.</td>
+					</tr>
+					<tr>
+						<th scope="row"><a href="before/program-design.html">Program Design</a></th>
+						<td>Which component owns each responsibility?</td>
+						<td>Ownership, interactions, interfaces, and failure paths.</td>
+					</tr>
+					<tr>
+						<th scope="row"><a href="before/verification-design.html">Verification Design</a></th>
+						<td>What would prove each obligation?</td>
+						<td>Setup, action, expected observation, and negative cases.</td>
+					</tr>
+				</tbody>
+			</table>
+			<p>
+				The four examples are small specimens of guided writing. Their fields under
+				<code>documents[projectId]</code> are validated. Verification cases use setup, action,
+				expected observation and a failing condition. Production engineering pages also retain the
+				existing checked record placements, diagrams, and cross references.
+			</p>
+
+			<h2 id="account">Full Account and free-form context</h2>
+			<p>
+				The Full Account projects <code>entries</code> with IDs, observations, and evidence limits.
+				The page freezes the same cutoff as the Work Log and keeps stable fragment links.
+				Introductory connective prose can explain scope. The evidence entry carries the actual
+				observation. <a href="before/full-account.html#entry-save">Open the restart observation</a>
+			</p>
+			<p>
+				A free-form explanatory page has ordinary Demistify composition. A one-off diagram can also
+				live in a named context area if that extension is adopted. It describes relationships or
+				rationale around the recorded state. It leaves authoring of the standard data panels to the
+				page type.
+			</p>
+		</ex-document>
+	</body>
+</html>

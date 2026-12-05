@@ -1,3 +1,4 @@
+import { checkStateLabels } from '../core/deliverable-status.ts';
 import {
 	type CoreDeliverableView,
 	type DeliverableView,
@@ -28,14 +29,6 @@ const deliveryStateLabels = {
 export function deliveryState(state: DeliverableView['state']): HTMLButtonElement {
 	return glossaryTerm(deliveryStateLabels[state], deliverableStateGlossary[state]);
 }
-
-const checkStateLabels = {
-	missing: 'No result',
-	stale: 'Older build',
-	passed: 'Passed',
-	failed: 'Failed',
-	blocked: 'Blocked',
-} satisfies Record<keyof typeof checkStateGlossary, string>;
 
 function checkState(state: keyof typeof checkStateGlossary): HTMLButtonElement {
 	return glossaryTerm(checkStateLabels[state], checkStateGlossary[state]);
@@ -78,6 +71,7 @@ export function deliveryDetails(
 	item: CoreDeliverableView,
 	source: URL,
 	showAssignments = true,
+	showCurrentChecks = true,
 ): HTMLDetailsElement {
 	const details = document.createElement('details');
 	const summary = document.createElement('summary');
@@ -94,7 +88,7 @@ export function deliveryDetails(
 		if (item.implementer) add(`Implementer: ${item.implementer}`);
 		if (item.verifier) add(`Verifier: ${item.verifier}`);
 		if (item.reviewer) add(`Reviewer: ${item.reviewer}`);
-		if (item.blockedBy.length) {
+		if (showCurrentChecks && item.blockedBy.length) {
 			const dependencies = add('Delivery dependencies ');
 			for (const [index, id] of item.blockedBy.entries())
 				dependencies.append(index ? ', ' : '', id, explainRecord(id, 'deliverable'));
@@ -102,7 +96,7 @@ export function deliveryDetails(
 	}
 	if (item.implementation.candidate) add(`Candidate: ${item.implementation.candidate}`);
 	if (item.verification.build) add(`Verification build: ${item.verification.build}`);
-	for (const check of item.verification.checks) {
+	for (const check of showCurrentChecks ? item.verification.checks : []) {
 		const reason = 'reason' in check ? check.reason : undefined;
 		const entry = add(check.id);
 		entry.append(explainRecord(check.id, 'planned-check'), ' · ', checkState(check.state));

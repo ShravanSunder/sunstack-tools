@@ -1,0 +1,198 @@
+{
+  "version": 1,
+  "pages": [
+    {
+      "id": "initiative",
+      "title": "Session handoff initiative",
+      "href": "index.html",
+      "icon": "rocket",
+      "kind": "home"
+    },
+    {
+      "id": "recovery",
+      "title": "Session recovery project",
+      "href": "project.html",
+      "icon": "package",
+      "kind": "overview",
+      "parent": "initiative"
+    },
+    {
+      "id": "pilot",
+      "title": "Pilot verification project",
+      "href": "pilot.html",
+      "icon": "test-tube",
+      "kind": "overview",
+      "parent": "initiative"
+    },
+    {
+      "id": "decisions",
+      "title": "Retention decision before the answer",
+      "href": "decisions.html",
+      "icon": "git-branch",
+      "kind": "decisions",
+      "parent": "initiative"
+    },
+    {
+      "id": "resolved",
+      "title": "Retention decision after the answer",
+      "href": "decisions-settled.html",
+      "icon": "shield-check",
+      "kind": "decisions",
+      "parent": "decisions"
+    },
+    {
+      "id": "work-log",
+      "title": "Session recovery work log",
+      "href": "work-log.html",
+      "icon": "file",
+      "kind": "work-log",
+      "parent": "recovery"
+    },
+    {
+      "id": "full-account",
+      "title": "Session recovery full account",
+      "href": "full-account.html",
+      "icon": "book-open",
+      "kind": "page",
+      "parent": "work-log"
+    },
+    {
+      "id": "components",
+      "title": "Reader component examples",
+      "href": "components.html",
+      "icon": "stack",
+      "kind": "page",
+      "parent": "initiative"
+    },
+    {
+      "id": "recovery-deliverables",
+      "title": "Session recovery deliverables",
+      "href": "deliverables.html",
+      "icon": "package",
+      "kind": "page",
+      "parent": "recovery"
+    },
+    {
+      "id": "pilot-deliverables",
+      "title": "Pilot verification deliverables",
+      "href": "pilot-deliverables.html",
+      "icon": "test-tube",
+      "kind": "page",
+      "parent": "pilot"
+    }
+  ],
+  "map": [
+    {
+      "id": "recovery-map",
+      "kind": "project",
+      "title": "Session recovery",
+      "icon": "package",
+      "target": {
+        "page": "recovery"
+      },
+      "children": [
+        {
+          "id": "save-map",
+          "kind": "deliverable",
+          "title": "DEL-01 \u00b7 Save the result",
+          "icon": "package",
+          "status": "Done",
+          "target": {
+            "page": "recovery-deliverables",
+            "fragment": "save-result"
+          }
+        },
+        {
+          "id": "resume-map",
+          "kind": "deliverable",
+          "title": "DEL-02 \u00b7 Resume the session",
+          "icon": "package",
+          "status": "In progress",
+          "target": {
+            "page": "recovery-deliverables",
+            "fragment": "resume-session"
+          },
+          "children": [
+            {
+              "kind": "decision",
+              "title": "D1 \u00b7 Choose retention",
+              "icon": "git-branch",
+              "target": {
+                "page": "decisions",
+                "fragment": "D1"
+              }
+            },
+            {
+              "kind": "check",
+              "title": "Expiry verification",
+              "icon": "test-tube",
+              "target": {
+                "page": "full-account",
+                "fragment": "entry-retention"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pilot-map",
+      "kind": "project",
+      "title": "Pilot verification",
+      "icon": "test-tube",
+      "target": {
+        "page": "pilot"
+      },
+      "children": [
+        {
+          "id": "pilot-proof-map",
+          "kind": "deliverable",
+          "title": "DEL-01 \u00b7 Verify the recovery pilot",
+          "icon": "package",
+          "target": {
+            "page": "pilot-deliverables",
+            "fragment": "verify-pilot"
+          }
+        }
+      ]
+    }
+  ],
+  "walkthroughs": [
+    {
+      "id": "recovery-review",
+      "home": "recovery",
+      "title": "Follow a session recovery delivery",
+      "description": "Read the dependency chain, find DEL-02, and inspect its evidence.",
+      "steps": [
+        {
+          "target": {
+            "page": "recovery",
+            "fragment": "delivery-graph"
+          },
+          "narration": "Follow the solid arrow from the saved result to session resume. Select DEL-02 to check what it waits on."
+        },
+        {
+          "target": {
+            "page": "recovery",
+            "fragment": "directory-table"
+          },
+          "narration": "Find the recovery milestone and the current state of DEL-02 in the directory."
+        },
+        {
+          "target": {
+            "page": "recovery-deliverables",
+            "fragment": "resume-session"
+          },
+          "narration": "Read the delivery plan and find the decision that controls expiry."
+        },
+        {
+          "target": {
+            "page": "work-log",
+            "fragment": "verification"
+          },
+          "narration": "Compare the restart receipt with the expiry check and open the backing evidence."
+        }
+      ]
+    }
+  ]
+}

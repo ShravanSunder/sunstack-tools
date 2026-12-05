@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Project Overview · Demistify page design</title>
+		<link rel="stylesheet" href="https://demistify.getagentstudio.dev/v1/theme.css" />
+		<script type="module" src="https://demistify.getagentstudio.dev/v1/runtime.js"></script>
+	</head>
+	<body>
+		<ex-nav for="content" src="navigation.json"></ex-nav>
+		<ex-document id="content">
+			<h1>Project Overview</h1>
+			<p>
+				<a href="index.html">Design home</a> · <a href="requirements.html">Requirements</a> ·
+				<a href="examples.html">Experiments</a>
+			</p>
+			<p>
+				<strong>The Project Overview is the delivery view.</strong> It puts one project's progress,
+				dependency graph, deliverables, and pending decisions within reach.
+				<a href="before/project.html">Open the Session recovery Project Overview</a>
+			</p>
+			<h2 id="layout">Where each region sits</h2>
+			<ex-mermaid label="Project Overview order and drill-down"
+				><script type="text/plain">
+					flowchart TB
+					  Header["Title, purpose, destinations and progress"] --> Diagrams["Delivery graph and Deliverables Directory"]
+					  Diagrams --> Pending["Pending decisions for this project"]
+					  Pending --> Design["Registered design pages and dated Work Logs"]
+					  Diagrams --> Drawer["Deliverable drawer<br/>Prerequisites, tasks, checks, evidence"]
+					  Drawer --> Delivery["Permanent deliverable destination"]
+				</script></ex-mermaid
+			>
+			<ol>
+				<li>
+					<strong>Header · From records + free form.</strong> <code>projects[].title</code>,
+					registered <code>pages</code> and accepted deliveries supply identity, links and progress.
+					The author explains the intended outcome in <code>projectIntros[projectId]</code>.
+					Overview, Decisions, and Work Log are real links, styled as a consistent compact
+					navigation row. Graph and directory tabs change the view on this page.
+				</li>
+				<li>
+					<strong>Milestones and deliverables · From records.</strong> Open on the deliverable
+					dependency graph. Use each delivery’s <code>milestone</code> for membership and
+					<code>record.blockedBy</code> for directed dependency arrows. External prerequisites stay
+					identifiable and resolve to their owner. Selecting a project milestone shows only this
+					project's deliverables.
+				</li>
+				<li>
+					<strong>Deliverables Directory · From records.</strong> Use <code>record.id</code>,
+					<code>record.title</code>, <code>record.state</code>, <code>milestone</code> and
+					<code>implementation.issues</code> for the labeled columns. The graph and directory reach
+					the same destination. Blockers sit beside the item they affect, so readers can tell why
+					work has stopped.
+				</li>
+				<li>
+					<strong>Pending decisions · From records.</strong> Filter <code>decisions</code> by its
+					recorded <code>project</code> and pending authority. Include a direct link to each
+					relevant decision and show an explicit empty state when none need attention. The decision
+					itself appears on Decisions.
+				</li>
+				<li>
+					<strong>Design pages and Work Logs · From records.</strong> Resolve the four design pages
+					from <code>pages</code> scoped to this project and each Work Log from its dated
+					registration. Name an unregistered destination as a gap. Show dated relevant logs here and
+					keep the navigation row above for quick access.
+				</li>
+			</ol>
+			<h2 id="details">How drawer and page share the work</h2>
+			<p>
+				Opening DEL-02 in the diagram shows its current reason, prerequisites, task and verification
+				rows, and a link to the permanent deliverable anchor. The page and drawer use the same
+				content renderer. A prerequisite link, evidence link, or plan link leads to the exact anchor
+				rather than depending on the drawer's current state.
+			</p>
+			<p>
+				A standalone project is proposed to omit the initiative link and milestone membership. This
+				experiment exercises initiative members. Pilot verification demonstrates an empty decision
+				queue derived from the ledger. Pilot has registered work, a dependency on Recovery, and zero
+				checks of its own. The dependency can lead to Recovery’s decision without duplicating it in
+				Pilot’s pending queue. Rollout planning shows a labeled empty progress state in place of a
+				0/0 gauge. <a href="before/pilot.html">Open the Pilot project</a> ·
+				<a href="before/pilot-deliverables.html#verify-pilot">See the absent checks</a> ·
+				<a href="before/planning.html#deliverables">See the zero-deliverable project</a>
+			</p>
+		</ex-document>
+	</body>
+</html>

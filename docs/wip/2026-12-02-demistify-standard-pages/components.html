@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Component guide · Demistify page design</title>
+		<link rel="stylesheet" href="overview-theme.css" />
+		<link rel="stylesheet" href="component-maps.css" />
+		<script type="module" src="https://demistify.getagentstudio.dev/v1/runtime.js"></script>
+	</head>
+	<body>
+		<ex-nav for="content" src="navigation.json"></ex-nav>
+		<ex-document id="content">
+			<h1>Component guide</h1>
+			<p>
+				To make a standard page, declare its type and scope. Edit the authoritative records for
+				status and evidence. Add explanations in the named author fields. The page renderer selects
+				the parts and puts them in order.
+			</p>
+			<p>
+				<a href="index.html">Design overview</a> ·
+				<a href="example-pages.json">Open the complete author input</a> ·
+				<a href="examples.html">Run through the examples</a> ·
+				<a href="#overview-slots">See Overview slots</a>
+			</p>
+
+			<h2 id="where-things-go">Where things go on the page</h2>
+			<p>
+				Read the center column top to bottom. The left outline follows those headings. Selecting a
+				diagram node opens the right drawer. Each labeled area links to its live example.
+			</p>
+			<div class="page-map-key" aria-label="Where content comes from">
+				<span class="page-map-region">From records</span>
+				<span class="page-map-region" data-authoring="free">Free-form text</span>
+				<span class="page-map-region" data-authoring="guided">Guided author input</span>
+			</div>
+
+			<h3 id="initiative-page-map">Initiative Overview</h3>
+			<figure class="page-map" data-width="canvas">
+				<div class="page-map-window">
+					<div class="page-map-chrome">
+						<strong>Pages</strong><span>Search · Theme · Comments · Map</span>
+					</div>
+					<div class="page-map-outline">
+						<strong>On this page</strong
+						><span class="page-map-note"
+							>Milestones<br />Projects by initiative level<br />Pending decisions<br />Work
+							logs</span
+						>
+					</div>
+					<div class="page-map-body">
+						<a class="page-map-region" href="before/index.html"
+							><strong>Initiative title</strong
+							><span class="page-map-note">From the initiative record</span></a
+						>
+						<a class="page-map-region" data-authoring="free" href="before/index.html"
+							><strong>Purpose paragraph</strong
+							><span class="page-map-note">Author writes <code>intro</code></span></a
+						>
+						<a class="page-map-region" href="before/index.html"
+							><strong>Core deliveries and status key</strong
+							><span class="page-map-note">Progress and legend share two aligned columns</span></a
+						>
+						<a class="page-map-region" href="before/index.html#milestones"
+							><strong>Diagrams ↔ Projects Directory</strong
+							><span class="page-map-note"
+								>Milestone chain and project dependencies, or projects as rows</span
+							></a
+						>
+						<a class="page-map-region" href="before/index.html#pending-decisions"
+							><strong>Pending decisions</strong
+							><span class="page-map-note"
+								>Status chip and direct link to each choice or ruling</span
+							></a
+						>
+						<a class="page-map-region" href="before/index.html#work-logs"
+							><strong>Work Logs</strong><span class="page-map-note">Linked title and date</span></a
+						>
+					</div>
+					<div class="page-map-drawer">
+						<strong>Opens beside the diagram</strong>
+						<a class="page-map-region" href="before/index.html#milestones"
+							><strong>Milestone drawer</strong
+							><span class="page-map-note">Select M2. Deliverables are grouped by project.</span></a
+						>
+						<a class="page-map-region" href="before/index.html#projects"
+							><strong>Project drawer</strong
+							><span class="page-map-note"
+								>Select a project. Deliverables are grouped by milestone.</span
+							></a
+						>
+					</div>
+				</div>
+				<figcaption>
+					Page placement shown schematically. The drawer is visible when a node is selected.
+				</figcaption>
+			</figure>
+
+			<h3 id="project-page-map">Project Overview</h3>
+			<figure class="page-map" data-width="canvas">
+				<div class="page-map-window">
+					<div class="page-map-chrome">
+						<strong>Pages</strong><span>Search · Theme · Comments · Map</span>
+					</div>
+					<div class="page-map-outline">
+						<strong>On this page</strong
+						><span class="page-map-note"
+							>Milestones and deliverables<br />Pending decisions<br />Design pages<br />Work
+							logs</span
+						>
+					</div>
+					<div class="page-map-body">
+						<a class="page-map-region" href="before/project.html"
+							><strong>Project title</strong
+							><span class="page-map-note">Scoped to Session recovery</span></a
+						>
+						<a class="page-map-region" data-authoring="free" href="before/project.html"
+							><strong>Purpose paragraph</strong
+							><span class="page-map-note"
+								>Author writes <code>projectIntros.Recovery</code></span
+							></a
+						>
+						<a class="page-map-region" href="before/project.html"
+							><strong>Related page links</strong
+							><span class="page-map-note">Initiative, Decisions, and Work Log</span></a
+						>
+						<a class="page-map-region" href="before/project.html"
+							><strong>Core deliveries and status key</strong
+							><span class="page-map-note">Uses this project's deliverable records</span></a
+						>
+						<a class="page-map-region" href="before/project.html#delivery-graph"
+							><strong>Diagrams ↔ Deliverables Directory</strong
+							><span class="page-map-note"
+								>Delivery dependencies and milestones, or deliverables as rows</span
+							></a
+						>
+						<a class="page-map-region" href="before/project.html#decisions"
+							><strong>Pending decisions</strong
+							><span class="page-map-note">Restricted to this project</span></a
+						>
+						<a class="page-map-region" href="before/project.html#design-pages"
+							><strong>Design pages</strong
+							><span class="page-map-note"
+								>Icon links to the four registered design documents</span
+							></a
+						>
+						<a class="page-map-region" href="before/project.html#work-logs"
+							><strong>Work Logs</strong><span class="page-map-note">Linked title and date</span></a
+						>
+					</div>
+					<div class="page-map-drawer">
+						<strong>Opens beside the diagram</strong>
+						<a class="page-map-region" href="before/project.html#delivery-graph"
+							><strong>Deliverable drawer</strong
+							><span class="page-map-note"
+								>Select DEL-02. See status, prerequisites, tasks, checks, and a permanent
+								link.</span
+							></a
+						>
+						<a class="page-map-region" href="before/deliverables.html#resume-session"
+							><strong>Permanent page linked from drawer</strong
+							><span class="page-map-note"
+								>Open delivery details and follow the evidence from there.</span
+							></a
+						>
+					</div>
+				</div>
+				<figcaption>
+					On a phone, the drawer becomes a sheet. The page keeps the same reading order.
+				</figcaption>
+			</figure>
+
+			<h3 id="record-page-maps">Decisions and Work Log</h3>
+			<div class="page-map-pair" data-width="canvas">
+				<section class="page-map-body" aria-label="Decisions page map">
+					<strong>Decisions</strong>
+					<a class="page-map-region" href="before/decisions.html#D1"
+						><strong>For you to decide</strong
+						><span class="page-map-note">The ledger places the record by authority.</span></a
+					>
+					<a class="page-map-region" data-authoring="guided" href="before/decisions.html#D1"
+						><strong>Choice explanation and option summaries</strong
+						><span class="page-map-note"
+							>Author writes context and tradeoffs against recorded IDs.</span
+						></a
+					>
+					<a class="page-map-region" href="before/decisions.html#D2"
+						><strong>Agent rulings</strong
+						><span class="page-map-note">Rulings awaiting owner review</span></a
+					>
+					<a class="page-map-region" href="after/decisions.html#D1"
+						><strong>Settled</strong
+						><span class="page-map-note">Same decision ID after the recorded answer</span></a
+					>
+				</section>
+				<section class="page-map-body" aria-label="Work Log page map">
+					<strong>Work Log</strong>
+					<a class="page-map-region" data-authoring="guided" href="before/work-log.html#decide"
+						><strong>For you to decide</strong
+						><span class="page-map-note"
+							>Open choice plus the authored consequence of waiting</span
+						></a
+					>
+					<a class="page-map-region" href="before/work-log.html#delivery"
+						><strong>What's done / what's next</strong
+						><span class="page-map-note">Updates and their source entries</span></a
+					>
+					<a class="page-map-region" data-authoring="guided" href="before/work-log.html#changes"
+						><strong>What changed and why</strong
+						><span class="page-map-note">Authored explanation linked to a source entry</span></a
+					>
+					<a class="page-map-region" href="before/work-log.html#verification"
+						><strong>What was verified, and what was missed</strong
+						><span class="page-map-note">Check result and exact Full Account link</span></a
+					>
+				</section>
+			</div>
+
+			<h3 id="input-to-output">One example from input to screen</h3>
+			<ex-mermaid label="One delivery record feeds the graph, directory, and drawer"
+				><script type="text/plain">
+					flowchart LR
+					  Record["DEL-02 delivery record"] --> Graph["Graph node<br/>status and prerequisite edge"]
+					  Record --> Directory["Directory row<br/>title and tasks completed"]
+					  Record --> Drawer["Drawer<br/>prerequisites, tasks, checks"]
+					  Drawer --> Proof["Full Account<br/>specific evidence entry"]
+				</script></ex-mermaid
+			>
+			<p>
+				The project declaration selects this screen. The authored purpose supplies the title's
+				introduction. Changing DEL-02's record updates its three appearances together.
+			</p>
+			<h2 id="assembly">How the parts are assembled</h2>
+			<ex-mermaid label="The page renderer reads records and authored fields"
+				><script type="text/plain">
+					flowchart LR
+					  Scope["Page declaration<br/>kind, path, project"] --> Layout["Fixed layout<br/>chosen by page kind"]
+					  Records["Checked records<br/>deliveries, decisions, evidence"] --> Layout
+					  Text["Authored explanation<br/>plain text and guided fields"] --> Layout
+					  Layout --> Shell["Reader shell<br/>title, Pages, outline"]
+					  Layout --> Views["Body<br/>status, diagrams, tables and drawers"]
+				</script></ex-mermaid
+			>
+			<pre><code>{
+  "kind": "project",
+  "path": "project.html",
+  "project": "Recovery"
+}</code></pre>
+			<p>
+				This declaration comes from the sample's <code>pages[]</code>. Set
+				<code>projectIntros.Recovery</code> to write the paragraph under the title. A page
+				declaration cannot take a custom <code>content</code> field. Preview-approved formatting
+				belongs in the shared renderers and theme. The released Overview elements and the build-time
+				page declarations are distinct authoring interfaces.
+			</p>
+
+			<h2 id="overview-slots">Build an Overview with slots</h2>
+			<p>
+				<strong>Authoring interface.</strong> Pass the checked records reference and optional HTML
+				in two named positions. Use the same fixed component layouts for the Initiative and Project
+				Overview. The <code>demistify overview</code> command writes the reader page.
+			</p>
+			<ex-mermaid label="Authored slots and checked data enter two fixed layouts"
+				><script type="text/plain">
+					flowchart TB
+					  Author["Authored HTML"] --> Intro["intro<br/>after title"]
+					  Author --> Context["context<br/>after diagrams"]
+					  Data["Checked TypeScript records"] --> Shared["Shared components<br/>progress, status, tables, drawers"]
+					  Intro --> Page["Overview page"]
+					  Context --> Page
+					  Shared --> Page
+					  Page --> Initiative["Initiative<br/>milestones and projects"]
+					  Page --> Project["Project<br/>deliverables and prerequisites"]
+				</script></ex-mermaid
+			>
+
+			<div class="page-map-pair" data-width="canvas">
+				<section class="page-map-body" aria-label="Initiative Overview with slots">
+					<strong>Initiative Overview</strong>
+					<a class="page-map-region" href="before/index.html"><strong>Initiative title</strong></a>
+					<span class="page-map-region" data-authoring="free"
+						><strong>intro slot</strong
+						><span class="page-map-note">Why the initiative exists</span></span
+					>
+					<a class="page-map-region" href="before/index.html#milestones"
+						><strong>Status, milestone chain, project map and Projects Directory</strong
+						><span class="page-map-note">The milestone drawer groups by project</span></a
+					>
+					<span class="page-map-region" data-authoring="free"
+						><strong>context slot</strong
+						><span class="page-map-note">Optional prose or a rollout diagram</span></span
+					>
+					<a class="page-map-region" href="before/index.html#pending-decisions"
+						><strong>Pending decisions and Work Logs</strong></a
+					>
+				</section>
+				<section class="page-map-body" aria-label="Project Overview with slots">
+					<strong>Project Overview</strong>
+					<a class="page-map-region" href="before/project.html"><strong>Project title</strong></a>
+					<span class="page-map-region" data-authoring="free"
+						><strong>intro slot</strong
+						><span class="page-map-note">What the project achieves</span></span
+					>
+					<a class="page-map-region" href="before/project.html#delivery-graph"
+						><strong>Related links, status, delivery graph and Deliverables Directory</strong
+						><span class="page-map-note"
+							>The delivery drawer shows prerequisites, tasks and verification</span
+						></a
+					>
+					<span class="page-map-region" data-authoring="free"
+						><strong>context slot</strong
+						><span class="page-map-note"
+							>Optional explanation of a dependency or rollout</span
+						></span
+					>
+					<a class="page-map-region" href="before/project.html#decisions"
+						><strong>Pending decisions, Design pages and Work Logs</strong></a
+					>
+				</section>
+			</div>
+
+			<h3 id="overview-slot-markup">What the author writes</h3>
+			<p>
+				<a href="before/initiative-with-slots.html">Open the compiled Initiative Overview</a> ·
+				<a href="before/project-with-slots.html">Open the compiled Project Overview</a> ·
+				<a href="before/initiative-with-slots.source.html.txt" download
+					>Download Initiative HTML source</a
+				>
+				·
+				<a href="before/project-with-slots.source.html.txt" download
+					>Download Project HTML source</a
+				>
+			</p>
+			<pre
+				class="overview-slot-code"
+			><code>&lt;ex-initiative-overview src="./initiative.generated.json"&gt;
+  &lt;p slot="intro"&gt;Resume work after a restart.&lt;/p&gt;
+  &lt;section slot="context"&gt;
+    &lt;h2&gt;Rollout context&lt;/h2&gt;
+    &lt;p&gt;Try the reconnect paths with a small pilot first.&lt;/p&gt;
+  &lt;/section&gt;
+&lt;/ex-initiative-overview&gt;</code></pre>
+			<p>
+				A Project Overview uses its project records reference and the same two slots. An omitted
+				slot leaves out its region. The compiler rejects unknown and duplicate slots. The slots
+				carry explanation and can contain normal HTML or supported Demistify components. Counts,
+				dates, decision status and dependencies come from checked records.
+			</p>
+			<p>
+				The Decisions page uses the same boundary at a smaller scale. The TypeScript record drives
+				the question, choices and status. Authored HTML carries the explanation and diagram around
+				the choice, and these move with the record when it settles.
+			</p>
+			<h2 id="component-reference">Component reference</h2>
+			<details>
+				<summary>Look up component construction and exact author fields</summary>
+				<h2 id="overview-components">Initiative and Project Overview</h2>
+				<div class="ex-table-scroll">
+					<table>
+						<thead>
+							<tr>
+								<th>Component and live example</th>
+								<th>How it is constructed</th>
+								<th>Author input</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">
+									<a href="before/index.html">Page header and reader navigation</a>
+								</th>
+								<td>
+									One <code>ex-document</code> shell and <code>ex-nav</code> with the registered
+									pages. Heading markup supplies the outline. The title comes from the scoped
+									record.
+								</td>
+								<td>
+									Declare a route in <code>pages[]</code>. Write the purpose in
+									<code>intro</code> or <code>projectIntros[projectId]</code>.
+								</td>
+							</tr>
+							<tr>
+								<th scope="row"><a href="before/index.html">Progress and status key</a></th>
+								<td>
+									One grid, with labels in the first column and <code>ex-progress</code> and
+									<code>ex-badge</code> in the second. Diagrams and badges share the same status
+									calculation.
+								</td>
+								<td>
+									Update the delivery's status in its record. The renderer calculates counts and
+									colors.
+								</td>
+							</tr>
+							<tr>
+								<th scope="row">
+									<a href="before/index.html#milestones">Milestones and project map</a>
+								</th>
+								<td>
+									Generated <code>ex-mermaid</code> flowcharts. Shape separates milestones and
+									projects, and color follows status. Edges come from dependencies. Each node opens
+									its detail panel.
+								</td>
+								<td>
+									Register milestones, project levels, memberships, and dependencies. Authors never
+									position nodes.
+								</td>
+							</tr>
+							<tr>
+								<th scope="row"><a href="before/project.html#delivery-graph">Delivery graph</a></th>
+								<td>
+									Mermaid nodes share the status colors. Hexagons are milestones, dotted links show
+									membership, and arrows show prerequisites. A dependency can point to work owned by
+									another project.
+								</td>
+								<td>Set delivery IDs, <code>milestone</code> and <code>record.blockedBy</code>.</td>
+							</tr>
+							<tr>
+								<th scope="row"><a href="before/index.html#milestones">Directory tabs</a></th>
+								<td>
+									<code>ex-tabs</code> switches between the diagram and a data table. Project rows
+									show milestone membership and accepted counts. Delivery rows show named task
+									progress and link to the delivery.
+								</td>
+								<td>Supply the same records as the graph. No separate directory data.</td>
+							</tr>
+							<tr>
+								<th scope="row">
+									<a href="before/index.html#projects">Milestone and project drawers</a>
+								</th>
+								<td>
+									<code>ex-overview-details</code> uses the shared inspection panel. Milestones
+									group by project. Projects group by milestone. The status column lines up across
+									the group tables.
+								</td>
+								<td>
+									Write the record summary and blocker reason. A blocker note stays in sentence case
+									below the linked title.
+								</td>
+							</tr>
+							<tr>
+								<th scope="row">
+									<a href="before/deliverables.html#resume-session">Deliverable detail</a>
+								</th>
+								<td>
+									The drawer and permanent page use one renderer for prerequisites, task rows,
+									checks and evidence. A separate acceptance record determines accepted status.
+								</td>
+								<td>
+									Supply the task, verification and acceptance records. Put explanation in the
+									delivery summary.
+								</td>
+							</tr>
+							<tr>
+								<th scope="row">
+									<a href="before/index.html#pending-decisions">Pending decisions</a>
+								</th>
+								<td>
+									A shared table renders an amber <strong>Open</strong> chip or teal
+									<strong>Needs review</strong> chip and a link to the canonical decision. Project
+									Overview filters by owning project.
+								</td>
+								<td>
+									Record the decision authority and project. Valid empty queues render an
+									explanation.
+								</td>
+							</tr>
+							<tr>
+								<th scope="row"><a href="before/project.html#design-pages">Design pages</a></th>
+								<td>
+									Compact links use each document's icon and lead to registered destinations.
+									Missing registrations are named.
+								</td>
+								<td>
+									Declare each design route and its project. Supply the guided fields in
+									<code>documents[projectId]</code>.
+								</td>
+							</tr>
+							<tr>
+								<th scope="row"><a href="before/project.html#work-logs">Work Logs index</a></th>
+								<td>
+									One table uses linked titles and a separate date column, newest first. The same
+									renderer serves both overviews.
+								</td>
+								<td>Register the title, route, and date of each log.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h2 id="decisions-components">Decisions</h2>
+				<div class="ex-table-scroll">
+					<table>
+						<thead>
+							<tr>
+								<th>Component and live example</th>
+								<th>How it is constructed</th>
+								<th>Author input</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row"><a href="before/decisions.html#D1">Decision sections</a></th>
+								<td>
+									<code>ex-section</code> groups <code>ex-section-item</code> by authority. The
+									record ID is the stable link.
+								</td>
+								<td>
+									Set the decision state in the ledger. Avoid repeating the decision on the
+									overview.
+								</td>
+							</tr>
+							<tr>
+								<th scope="row"><a href="before/decisions.html#D1">Choice and options</a></th>
+								<td>
+									<code>ex-choice</code> contains an <code>ex-option</code> for each recorded
+									option. The option contains its required summary. The component resolves the
+									recorded titles and IDs.
+								</td>
+								<td>
+									Use <code>decisionExplanations[id].context</code> and one
+									<code>options[optionId]</code> summary per actual option. The context can include
+									a separate Mermaid field.
+								</td>
+							</tr>
+							<tr>
+								<th scope="row">
+									<a href="before/decisions.html#D2">Ruling</a> and
+									<a href="after/decisions.html#D1">settled choice</a>
+								</th>
+								<td>
+									The renderer places the record by its authority and supplies the stable
+									destination. Settled choices keep their previous identity.
+								</td>
+								<td>
+									For a ruling write <code>context</code> and <code>tradeoff</code>. Link an
+									evidence <code>entry</code> when relevant.
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h2 id="work-log-components">Work Log and evidence</h2>
+				<div class="ex-table-scroll">
+					<table>
+						<thead>
+							<tr>
+								<th>Component and live example</th>
+								<th>How it is constructed</th>
+								<th>Author input</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row"><a href="before/work-log.html#decide">Owner requests</a></th>
+								<td>
+									One section uses the open owner choices at the cutoff. Each summary links to the
+									canonical decision.
+								</td>
+								<td>Write what waits in <code>decisionExplanations[id].wait</code>.</td>
+							</tr>
+							<tr>
+								<th scope="row"><a href="before/work-log.html#delivery">Delivery updates</a></th>
+								<td>
+									Section items compose the title, short explanation, and links from the dated
+									updates. The design shows a possible Done and Next split.
+								</td>
+								<td>Supply the dated update with its delivery route and exact supporting entry.</td>
+							</tr>
+							<tr>
+								<th scope="row">
+									<a href="before/work-log.html#changes">Changes and rationale</a>
+								</th>
+								<td>
+									One repeated section item per explanation. The build resolves the entry against
+									the current cutoff.
+								</td>
+								<td>
+									Write <code>workLog.changes[]</code> with <code>title</code>,
+									<code>summary</code> and <code>entry</code>.
+								</td>
+							</tr>
+							<tr>
+								<th scope="row"><a href="before/work-log.html#verification">Checks</a></th>
+								<td>
+									The shared table shows status, claim, observation, and the link that supports it.
+									Passing the check and accepting the delivery are separate events.
+								</td>
+								<td>
+									Supply the check result and its source entry in the records. The Work Log supplies
+									no invented proof.
+								</td>
+							</tr>
+							<tr>
+								<th scope="row"><a href="before/full-account.html#entry-save">Full Account</a></th>
+								<td>
+									One section per source entry, with its original ID, observation, and limits.
+								</td>
+								<td>The evidence source owns the entry. Other pages use its ID.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<p>
+					<a href="work-log.html#grouping">Compare Work Log grouping options and data formats</a>
+				</p>
+
+				<h2 id="engineering-components">Engineering companions</h2>
+				<p>
+					Define the scope and register the page under <code>pages[]</code>. The example renderer
+					uses the matching skeleton from <code>documents[projectId][pageKind]</code>.
+				</p>
+				<div class="ex-table-scroll">
+					<table>
+						<thead>
+							<tr>
+								<th>Live component</th>
+								<th>Fixed structure</th>
+								<th>Author input</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row"><a href="before/requirements.html">Requirements</a></th>
+								<td>Reader need, observable outcome, scope.</td>
+								<td><code>need</code>, <code>outcome</code>, <code>scope</code>.</td>
+							</tr>
+							<tr>
+								<th scope="row"><a href="before/specification.html">Specification</a></th>
+								<td>Governing rule, example, rejected case.</td>
+								<td><code>rule</code>, <code>example</code>, <code>failure</code>.</td>
+							</tr>
+							<tr>
+								<th scope="row"><a href="before/program-design.html">Program Design</a></th>
+								<td>Ownership, interaction, interfaces, failure path.</td>
+								<td>
+									<code>ownership</code>, <code>interaction</code>, <code>interfaces</code>,
+									<code>failure</code>.
+								</td>
+							</tr>
+							<tr>
+								<th scope="row">
+									<a href="before/verification-design.html">Verification Design</a>
+								</th>
+								<td>
+									One repeated block per verification case, with a setup, action, expected
+									observation and failing condition.
+								</td>
+								<td>
+									<code>cases[]</code> with <code>title</code>, <code>setup</code>,
+									<code>action</code>, <code>expected</code>, <code>negative</code>.
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</details>
+			<h2 id="authoring-walkthrough">Try it as an author</h2>
+			<ol>
+				<li>
+					Edit the purpose paragraph using <code>projectIntros.Recovery</code>. The heading, graph,
+					status, directory, and drawers keep their structure.
+				</li>
+				<li>
+					Explain the choice between one day and seven days using
+					<code>decisionExplanations.D1.options.day</code> and <code>options.week</code>. The
+					checker verifies those IDs against the decision record. Try a wrong key to see the
+					failure.
+				</li>
+				<li>
+					Add a Work Log explanation using <code>workLog.changes[]</code>. Pick an
+					<a href="before/full-account.html">existing entry</a> and link by its ID. An unknown entry
+					fails before the page is built.
+				</li>
+			</ol>
+			<p>
+				The examples use a fictional initiative. The input is the experiment's authoring surface.
+				Production schema and open design choices remain documented in the
+				<a href="index.html#enforcement">design overview</a>.
+			</p>
+
+			<h2 id="luna-trial">Luna authoring trial</h2>
+			<p>
+				<strong>First build passed.</strong> A fresh Luna session changed the Recovery introduction,
+				wrote the seven-day tradeoff, and added a Work Log entry linked to the restart observation.
+				It changed only three fields in its copy of the author JSON and left all renderer source and
+				page structure alone.
+			</p>
+			<div class="ex-table-scroll">
+				<table>
+					<thead>
+						<tr>
+							<th>Change</th>
+							<th>Field used</th>
+							<th>Page that showed it</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">Project introduction</th>
+							<td><code>projectIntros.Recovery</code></td>
+							<td>Project Overview</td>
+						</tr>
+						<tr>
+							<th scope="row">Seven-day tradeoff</th>
+							<td><code>decisionExplanations.D1.options.week</code></td>
+							<td>D1 option in Decisions</td>
+						</tr>
+						<tr>
+							<th scope="row">Restart observation</th>
+							<td><code>workLog.changes[]</code> with <code>entry: "entry-save"</code></td>
+							<td>What changed and why, with an exact Full Account link</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<p>
+				The friction was finding the evidence ID. Luna tried a generated HTML path before building,
+				then read the sample record source to resolve the ID. The links above open the built pages.
+				When working in a checkout, build the example first and copy the fragment after
+				<code>#</code> from a Full Account link, or look up the ID in
+				<code>example-records.mjs</code>. This was one guided editing trial. Authoring a new
+				collection from scratch remains untested.
+			</p>
+		</ex-document>
+	</body>
+</html>

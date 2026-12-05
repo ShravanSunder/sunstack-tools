@@ -1,3 +1,4 @@
+import { deliverableStatus } from '../core/deliverable-status.ts';
 import { parseDeliverablesView, type DeliverablesView } from '../core/deliverables-view.ts';
 import { createIconButton } from '../core/icons.ts';
 import { reportIssue } from '../core/issues.ts';
@@ -6,7 +7,9 @@ import {
 	type ProjectOverviewView,
 } from '../core/project-overview-view.ts';
 import { registerReviewSource, type ReviewSourceResult } from '../core/review-document.ts';
-import { deliveryDetails, deliveryState, implementationTasks, linkTo } from './deliverables.ts';
+import { renderDeliveryBody } from '../node/reader-layouts/delivery.ts';
+import { statusBadge } from '../node/reader-layouts/markup.ts';
+import { deliveryDetails, deliveryState, linkTo } from './deliverables.ts';
 import { glossaryTerm } from './glossary.ts';
 import { openOverviewDetails } from './overview-details.ts';
 
@@ -222,9 +225,30 @@ export class ProjectOverviewIsland extends HTMLElement {
 					status.textContent = 'Delivery details are unavailable.';
 					return;
 				}
-				const tasks = implementationTasks(item);
-				const evidence = deliveryDetails(item, source);
-				content.replaceChildren(...(tasks ? [tasks, evidence] : [evidence]));
+				const markup = document.createElement('template');
+				markup.innerHTML = renderDeliveryBody({
+					record: item,
+					prerequisites: item.blockedBy.map((dependency) => {
+						const prerequisite = view.deliverables[dependency];
+						if (prerequisite?.kind !== 'core') return { title: dependency, status: '' };
+						const { label, tone } = deliverableStatus[prerequisite.state];
+						const { page, fragment } = prerequisite.links.plan;
+						return {
+							title: `${dependency.split('/').at(-1)} · ${prerequisite.title}`,
+							status: statusBadge(label, tone),
+							href: `${page}#${fragment}`,
+						};
+					}),
+				});
+				for (const link of markup.content.querySelectorAll<HTMLAnchorElement>('a[href]')) {
+					const href = link.getAttribute('href');
+					if (href) link.href = new URL(href, source).href;
+				}
+				const body = document.createElement('ex-overview-details');
+				body.setAttribute('data-inspector-copy', '');
+				body.setAttribute('label', title);
+				body.append(markup.content, deliveryDetails(item, source, true, false));
+				content.replaceChildren(body);
 			},
 			(): void => {
 				status.textContent =

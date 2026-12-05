@@ -269,6 +269,21 @@ async function main(): Promise<number> {
 		write(usage);
 		return 1;
 	}
+	if (command === 'overview') {
+		const [source, output] = rest;
+		if (source === '--help') {
+			write('Usage: demistify overview <source.html> <output.html>');
+			return 0;
+		}
+		if (rest.length !== 2 || !source?.endsWith('.html') || !output?.endsWith('.html')) {
+			write('Usage: demistify overview <source.html> <output.html>');
+			return 1;
+		}
+		const { writeOverviewPage } = await import('../src/node/reader-layouts/overview-page.ts');
+		await writeOverviewPage(source, output);
+		write(`Compiled Overview at ${output}.`);
+		return 0;
+	}
 	if (command === 'prepare') {
 		const [directory] = rest;
 		if (!directory || rest.length !== 1) {
@@ -337,7 +352,7 @@ async function main(): Promise<number> {
 	}
 	if (command !== 'check') {
 		write(
-			'Usage: demistify check [--fix] [--render] [--no-diagrams] [--site-root <directory>] [--write] [--json] <page.html | directory …>\n       demistify check --hook\n       demistify open <page.html> [--site-root <directory>] [--no-browser]\n       demistify design --help\n       demistify brief <deliverable> [directory] [--site-root <directory>]\n       demistify initiative check [directory] [--site-root <directory>] [--write]\n       demistify initiative status [directory] [--site-root <directory>] [--json]\n       demistify initiative answer <review.md|-> [directory] [--site-root <directory>] [--decided-on <yyyy-mm-dd>] [--write]\n       demistify initiative add <choice|ruling|assumption> [directory] --namespace <initiative|project> --page <page.html> [--words <owner words>] [--author <alias>] [--site-root <directory>] [--write]',
+			'Usage: demistify check [--fix] [--render] [--no-diagrams] [--site-root <directory>] [--write] [--json] <page.html | directory …>\n       demistify check --hook\n       demistify open <page.html> [--site-root <directory>] [--no-browser]\n       demistify overview <source.html> <output.html>\n       demistify design --help\n       demistify brief <deliverable> [directory] [--site-root <directory>]\n       demistify initiative check [directory] [--site-root <directory>] [--write]\n       demistify initiative status [directory] [--site-root <directory>] [--json]\n       demistify initiative answer <review.md|-> [directory] [--site-root <directory>] [--decided-on <yyyy-mm-dd>] [--write]\n       demistify initiative add <choice|ruling|assumption> [directory] --namespace <initiative|project> --page <page.html> [--words <owner words>] [--author <alias>] [--site-root <directory>] [--write]',
 		);
 		return !command || ['--help', '-h', 'help'].includes(command) ? 0 : 1;
 	}

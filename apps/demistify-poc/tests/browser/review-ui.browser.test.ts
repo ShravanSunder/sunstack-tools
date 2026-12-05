@@ -1209,9 +1209,7 @@ test.each([1400, 390])(
 			.element(delivery.getByRole('heading', { name: 'Implementation tasks' }))
 			.toBeVisible();
 		await expect.element(delivery.getByText(/Persist the completed result/)).toBeVisible();
-		await expect
-			.element(delivery.getByRole('button', { name: 'Closed', exact: true }))
-			.toBeVisible();
+		await expect.element(delivery.getByText('Done', { exact: true }).last()).toBeVisible();
 		await delivery.getByRole('button', { name: 'Close', exact: true }).click();
 		await expect.element(deliveryTrigger).toHaveFocus();
 		const tables = owner.querySelectorAll('table');

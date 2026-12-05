@@ -138,3 +138,9 @@ The overview opens with projects grouped by number. Select a project to open its
 ## Trees on an older layout
 
 A tree still on 1.32.1 records, or on `project.ts`, is converted from a sunstack-tools source checkout, not with this CLI: first the 1.32.1 record migration from the 1.33.0 release commit (`git checkout a9e9a34c`, then `node packages/demistify/scripts/migrate-lean-design-records.ts --released-lean …` as that commit's guide describes), then `packages/demistify/scripts/initiative-migration/` at the 1.36.1 release commit (`git checkout da3363b6`), whose README gives the command. Run each with its dry run first.
+
+### Compile the standard Initiative Overview
+
+Use `<ex-initiative-overview src="./initiative.generated.json">` as the declaration inside `ex-document` in a separate authoring file. It accepts the same optional `intro` and `context` HTML slots as the Project Overview. The Initiative layout uses the checked initiative order and dependencies, the milestone IDs and membership declared in `milestones.ts`, and the canonical decision and Work Log destinations. A document without declared milestones opens on the project diagram and directory. A project that has no milestone membership stays visible in the project diagram and its drawer.
+
+After `demistify initiative check --write`, run `demistify overview index.source.html index.html` in the initiative directory. Keep the page's `ex-nav` and matching asset links in the authoring file. See [Compile the standard Overview with optional HTML slots](typed-design.md#compile-the-standard-overview-with-optional-html-slots) for the slot positions and build rules.

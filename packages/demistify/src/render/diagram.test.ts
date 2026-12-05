@@ -2,6 +2,14 @@ import { renderMermaidSVG } from 'beautiful-mermaid';
 import { expect, test } from 'vitest';
 
 import { renderThemedDiagram } from './diagram.ts';
+import { hasGraphEdges } from './graph-source.ts';
+
+test('style tokens and quoted labels are not Mermaid edges', (): void => {
+	const source =
+		'flowchart LR\n  checkpoint["API -- checkpoint"]\n  classDef done fill:var(--tone-added-surface)';
+	expect(hasGraphEdges(source)).toBe(false);
+	expect(hasGraphEdges(`${source}\n  checkpoint-->next`)).toBe(true);
+});
 
 test('category declarations work with CRLF source', (): void => {
 	const svg = renderThemedDiagram(
