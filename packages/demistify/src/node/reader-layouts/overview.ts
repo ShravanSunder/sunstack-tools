@@ -41,7 +41,25 @@ interface InitiativeOverview {
 }
 
 function nodeLabel(value: string): string {
-	return value.replace(/\s+/gu, ' ');
+	return (
+		value
+			.replace(/\s+/gu, ' ')
+			// The renderer uses literal closing delimiters for node shapes. Keep record labels
+			// readable, without allowing title punctuation to terminate their Mermaid node.
+			.replace(
+				/["[\]{}()]/gu,
+				(character): string =>
+					({
+						'"': '″',
+						'[': '［',
+						']': '］',
+						'{': '｛',
+						'}': '｝',
+						'(': '（',
+						')': '）',
+					})[character] ?? character,
+			)
+	);
 }
 
 const diagramStatusStyles = [

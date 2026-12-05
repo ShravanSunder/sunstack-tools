@@ -104,7 +104,7 @@ test('compiled milestone labels are literal HTML text and non-numbered milestone
 		page('<ex-initiative-overview src="./initiative.generated.json"></ex-initiative-overview>'),
 		directory,
 	);
-	expect(html).toContain('milestone_pilot_2d_ready{{"pilot-ready · A &amp; B &lt; C > "D""}}');
+	expect(html).toContain('milestone_pilot_2d_ready{{"pilot-ready · A &amp; B &lt; C > ″D″"}}');
 	expect(html).toContain('<ex-overview-details id="milestone_pilot_2d_ready"');
 });
 
