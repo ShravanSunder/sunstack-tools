@@ -1,5 +1,6 @@
 import { localDeliveryHref } from '../../core/deliverables-view.ts';
 import { escapeHtml } from '../../core/html-text.ts';
+import type { subjectIcons } from '../../core/subject-icons.ts';
 import type { ToneName } from '../../core/tone-names.ts';
 
 interface ReaderPage {
@@ -80,4 +81,23 @@ ${items}`;
 
 export function readerSectionItem(section: string, title: string, content: string): string {
 	return `<ex-section-item section="${escapeHtml(section)}"><h4>${escapeHtml(title)}</h4>${content}</ex-section-item>`;
+}
+
+export function renderProjectOverviewLinks(
+	links: readonly {
+		readonly href: string;
+		readonly title: string;
+		readonly icon?: (typeof subjectIcons)[number];
+	}[],
+	label = 'Related project pages',
+): string {
+	if (!links.length) return '';
+	return `<nav class="ex-project-links" aria-label="${escapeHtml(label)}">
+${links
+	.map(
+		({ href, title, icon }) =>
+			`<a href="${escapeHtml(localDeliveryHref.parse(href))}">${icon ? `<i class="ph ph-${icon}" aria-hidden="true"></i>` : ''}<span>${escapeHtml(title)}</span></a>`,
+	)
+	.join('\n')}
+</nav>`;
 }

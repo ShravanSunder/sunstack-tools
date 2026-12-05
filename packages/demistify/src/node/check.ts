@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { type DefaultTreeAdapterMap, parse } from 'parse5';
 
 import { parseDeliverablesView } from '../core/deliverables-view.ts';
+import { directoryFilterSchema } from '../core/directory-filters.ts';
 import { availableHeadingFragment, headingSlug } from '../core/heading-fragments.ts';
 import { parseInitiativeView } from '../core/initiative-view.ts';
 import { parseMarkdownSource } from '../core/markdown-source.ts';
@@ -473,6 +474,37 @@ export async function checkHtml(source: string, options: CheckOptions = {}): Pro
 				'gallery-page',
 				'A Gallery needs a dedicated page: one <ex-gallery> directly in <ex-document>, with only an optional preceding <h1>. Move prose to another page and link here; use an ordinary <figure> for an inline picture.',
 			);
+		if (name === 'ex-directory-filters') {
+			if (elements.filter((item) => item.tagName === 'ex-directory-filters').length > 1)
+				report(element, 'error', 'directory-filters', 'Use one directory filter per page.');
+			try {
+				const filterSource = element.childNodes
+					.filter(isElement)
+					.find(
+						(child) =>
+							child.tagName === 'script' && attributeMap(child).get('type') === 'application/json',
+					);
+				const data = directoryFilterSchema.parse(
+					JSON.parse(filterSource ? textOf(filterSource) : 'null'),
+				);
+				const rows = [...walk(element)].filter(
+					(child) =>
+						child.tagName === 'tr' &&
+						child.parentNode &&
+						isElement(child.parentNode) &&
+						child.parentNode.tagName === 'tbody',
+				);
+				if (rows.length !== data.rows.length)
+					throw new Error('Directory rows and filter records must match.');
+			} catch (error) {
+				report(
+					element,
+					'error',
+					'directory-filters',
+					error instanceof Error ? error.message : 'Invalid directory filter data.',
+				);
+			}
+		}
 		if (name === 'link' && /theme\.css(\?|$)/.test(attributes.get('href') ?? '')) loadsTheme = true;
 		if (name === 'script' && runtimeSource.test(attributes.get('src') ?? '')) loadsRuntime = true;
 		if (name === 'style')
@@ -700,7 +732,16 @@ export async function checkHtml(source: string, options: CheckOptions = {}): Pro
 		}
 
 		if (
-			['ex-deliverables', 'ex-initiative-overview', 'ex-project-overview'].includes(name) &&
+			[
+				'ex-deliverables',
+				'ex-initiative-overview',
+				'ex-project-overview',
+				'ex-milestone-overview',
+				'ex-milestones-directory',
+				'ex-decisions-directory',
+				'ex-work-log-directory',
+				'ex-work-log-page',
+			].includes(name) &&
 			options.readSource
 		) {
 			const file = attributes.get('src')?.trim();

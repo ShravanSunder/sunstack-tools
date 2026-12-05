@@ -1,0 +1,313 @@
+import { isAbsolute, relative, resolve, sep } from 'node:path';
+
+import { parse, type DefaultTreeAdapterMap } from 'parse5';
+
+import { isDecision } from '../../core/decision-record.ts';
+import type { InitiativeView } from '../../core/initiative-view.ts';
+import {
+	milestonePrerequisites,
+	type AuthoredReader,
+	type MilestoneRecord,
+} from '../../core/scoped-reader-view.ts';
+import type { NavigationPage } from '../../core/shared-navigation.ts';
+import { documentFragmentIds } from '../check.ts';
+import type { NavigationRegistry } from './design-navigation.ts';
+
+export function readerPagePath(root: string, href: string): string {
+	const file = resolve(root, href);
+	const child = relative(root, file);
+	if (
+		!child ||
+		isAbsolute(href) ||
+		href.includes('\\') ||
+		!href.endsWith('.html') ||
+		child === '..' ||
+		child.startsWith(`..${sep}`)
+	)
+		throw new Error(`Reader page must stay inside the initiative: ${href}.`);
+	return file;
+}
+
+export function readerPageHref(root: string, path: string): string {
+	return relative(root, readerPagePath(root, path)).split(sep).map(encodeURIComponent).join('/');
+}
+
+export function projectReaderMetadata(
+	root: string,
+	reader: AuthoredReader,
+): { directories: AuthoredReader['directories']; workLogs: AuthoredReader['workLogs'] } {
+	return {
+		directories: {
+			milestones: readerPageHref(root, reader.directories.milestones),
+			decisions: readerPageHref(root, reader.directories.decisions),
+			workLogs: readerPageHref(root, reader.directories.workLogs),
+		},
+		workLogs: reader.workLogs.map((log) =>
+			Object.assign({}, log, {
+				page: readerPageHref(root, log.page),
+				...(log.fullAccount && { fullAccount: readerPageHref(root, log.fullAccount) }),
+				entries: log.entries.map((entry) =>
+					Object.assign({}, entry, {
+						evidence: entry.evidence.map((evidence) => ({
+							page: readerPageHref(root, evidence.page),
+							fragment: evidence.fragment,
+						})),
+					}),
+				),
+			}),
+		),
+	};
+}
+
+export function projectMilestonePages(
+	root: string,
+	milestones: readonly MilestoneRecord[],
+): MilestoneRecord[] {
+	return milestones.map((record) =>
+		record.overview
+			? Object.assign({}, record, { overview: readerPageHref(root, record.overview) })
+			: record,
+	);
+}
+
+export function validateMilestoneRecords(
+	milestones: readonly MilestoneRecord[],
+	deliverables: InitiativeView['deliverables'],
+): void {
+	const byId = new Map(milestones.map((record) => [record.id, record]));
+	if (byId.size !== milestones.length) throw new Error('Duplicate milestone ID.');
+	const complete = new Set<string>();
+	const visiting = new Set<string>();
+	function visit(id: string): void {
+		if (complete.has(id)) return;
+		if (visiting.has(id)) throw new Error(`Milestone prerequisite cycle at ${id}.`);
+		const record = byId.get(id);
+		if (!record) throw new Error(`Unknown milestone prerequisite ${id}.`);
+		visiting.add(id);
+		for (const parent of milestonePrerequisites(record)) visit(parent);
+		visiting.delete(id);
+		complete.add(id);
+	}
+	for (const milestone of milestones) {
+		if (
+			new Set(milestonePrerequisites(milestone)).size !== milestonePrerequisites(milestone).length
+		)
+			throw new Error(`${milestone.id}: duplicate milestone prerequisite.`);
+		if (milestone.after && milestone.prerequisites)
+			throw new Error(`${milestone.id}: declare prerequisite membership once.`);
+		visit(milestone.id);
+		if (new Set(milestone.core).size !== milestone.core.length)
+			throw new Error(`Duplicate delivery membership in ${milestone.id}.`);
+		for (const id of milestone.core)
+			if (deliverables[id]?.kind !== 'core')
+				throw new Error(`${milestone.id}: unknown core deliverable ${id}.`);
+	}
+}
+
+export function validateDecisionApplicability(
+	view: InitiativeView,
+	milestones: readonly MilestoneRecord[],
+): void {
+	const milestoneIds = new Set(milestones.map((record) => record.id));
+	for (const record of view.records)
+		if (isDecision(record)) {
+			const initiative = record.id.startsWith('initiative/');
+			if (record.scope === 'milestone' && (!initiative || !record.appliesTo?.milestones?.length))
+				throw new Error(
+					`${record.id}: milestone decisions need initiative ownership and explicit milestone applicability.`,
+				);
+			if (
+				(record.scope === 'project' && initiative) ||
+				(record.scope === 'initiative' && !initiative)
+			)
+				throw new Error(`${record.id}: decision scope conflicts with ownership.`);
+			for (const project of record.appliesTo?.projects ?? [])
+				if (!view.projects[project]) throw new Error(`${record.id}: unknown project ${project}.`);
+			for (const milestone of record.appliesTo?.milestones ?? [])
+				if (!milestoneIds.has(milestone))
+					throw new Error(`${record.id}: unknown milestone ${milestone}.`);
+		}
+}
+
+function* readerPageDeclarations(node: DefaultTreeAdapterMap['node']): Generator<string> {
+	if ('tagName' in node) {
+		const attrs = new Map(node.attrs.map((attr) => [attr.name, attr.value]));
+		if (node.tagName === 'meta' && attrs.get('name') === 'demistify-reader-page')
+			yield attrs.get('content') ?? '';
+		if (
+			['ex-milestones-directory', 'ex-decisions-directory', 'ex-work-log-directory'].includes(
+				node.tagName,
+			)
+		)
+			yield node.tagName;
+		if (node.tagName === 'ex-milestone-overview')
+			yield `${node.tagName}:${attrs.get('milestone') ?? ''}`;
+		if (node.tagName === 'ex-work-log-page') yield `${node.tagName}:${attrs.get('log') ?? ''}`;
+	}
+	if ('childNodes' in node)
+		for (const child of node.childNodes) yield* readerPageDeclarations(child);
+}
+function declaredReaderPage(html: string): string | undefined {
+	const declarations = [...readerPageDeclarations(parse(html))];
+	if (declarations.length > 1)
+		throw new Error('A reader page must declare exactly one standard page identity.');
+	return declarations[0];
+}
+
+interface ReaderValidation {
+	readonly reader: AuthoredReader;
+	readonly milestones: readonly MilestoneRecord[];
+	readonly view: InitiativeView;
+	readonly root: string;
+	readonly read: (file: string) => Promise<string>;
+}
+
+export async function validateReaderRecords({
+	reader,
+	milestones,
+	view,
+	root,
+	read,
+}: ReaderValidation): Promise<void> {
+	const milestoneIds = new Set(milestones.map((record) => record.id));
+	const recordIds = new Map(view.records.map((record) => [record.id, record]));
+	const rolePages = [
+		{ page: reader.directories.milestones, role: 'ex-milestones-directory', legacy: false },
+		{ page: reader.directories.decisions, role: 'ex-decisions-directory', legacy: false },
+		{ page: reader.directories.workLogs, role: 'ex-work-log-directory', legacy: false },
+		...milestones.flatMap((milestone) =>
+			milestone.overview
+				? [
+						{
+							page: milestone.overview,
+							role: `ex-milestone-overview:${milestone.id}`,
+							legacy: false,
+						},
+					]
+				: [],
+		),
+		...reader.workLogs.map((log) => ({
+			page: log.page,
+			role: `ex-work-log-page:${log.id}`,
+			legacy: true,
+		})),
+	];
+	await Promise.all(
+		rolePages.map(async ({ page, role, legacy }) => {
+			const declared = declaredReaderPage(await read(readerPagePath(root, page)));
+			if ((declared || !legacy) && declared !== role)
+				throw new Error(
+					`${page}: expected ${role}, found ${declared ?? 'no standard page declaration'}.`,
+				);
+		}),
+	);
+	const logIds = new Set<string>();
+	const fragments = new Map<string, Promise<ReadonlySet<string>>>();
+	const targets: { page: string; fragment: string }[] = [];
+	async function requireFragment(page: string, fragment: string): Promise<void> {
+		const file = readerPagePath(root, page);
+		let ids = fragments.get(file);
+		if (!ids) {
+			ids = read(file).then((html) => documentFragmentIds(html));
+			fragments.set(file, ids);
+		}
+		if (!(await ids).has(fragment))
+			throw new Error(`Missing work log or evidence target ${page}#${fragment}.`);
+	}
+	for (const log of reader.workLogs) {
+		if (logIds.has(log.id)) throw new Error(`Duplicate work log ID ${log.id}.`);
+		logIds.add(log.id);
+		for (const project of [
+			...log.projects,
+			...(log.scope.kind === 'project' ? [log.scope.project] : []),
+		])
+			if (!view.projects[project]) throw new Error(`${log.id}: unknown project ${project}.`);
+		for (const milestone of [
+			...log.milestones,
+			...(log.scope.kind === 'milestone' ? [log.scope.milestone] : []),
+		])
+			if (!milestoneIds.has(milestone))
+				throw new Error(`${log.id}: unknown milestone ${milestone}.`);
+		if (new Set(log.entries.map((entry) => entry.id)).size !== log.entries.length)
+			throw new Error(`${log.id}: duplicate work log entry ID.`);
+		for (const entry of log.entries) {
+			targets.push({ page: log.page, fragment: entry.id });
+			for (const reference of entry.references) {
+				const record = recordIds.get(reference.id);
+				const known =
+					reference.kind === 'decision'
+						? isDecision(record) && Boolean(record?.destination)
+						: reference.kind === 'check'
+							? record?.kind === 'planned-check' && Boolean(record.destination)
+							: view.deliverables[reference.id]?.kind === 'core';
+				if (!known)
+					throw new Error(`${log.id}/${entry.id}: unknown ${reference.kind} ${reference.id}.`);
+			}
+			targets.push(...entry.evidence);
+		}
+	}
+	await Promise.all(targets.map(({ page, fragment }) => requireFragment(page, fragment)));
+}
+
+export function scopedNavigationRegistry(
+	root: string,
+	registry: NavigationRegistry,
+	reader: AuthoredReader,
+	milestones: readonly MilestoneRecord[],
+	projects: InitiativeView['projects'],
+	ownedPages: ReadonlyMap<string, string> = new Map(),
+): NavigationRegistry {
+	const result = new Map(registry);
+	const rootPage = result.values().next().value;
+	if (!rootPage) throw new Error('Reader directories need an initiative root.');
+	const assigned = new Set<string>();
+	const projectOverviews = new Set(
+		Object.values(projects).flatMap((project) =>
+			project.firstPage ? [resolve(root, decodeURIComponent(project.firstPage))] : [],
+		),
+	);
+	const assign = (
+		href: string,
+		parent: string,
+		kind: NonNullable<NavigationPage['kind']>,
+		allowedOwner?: string,
+	): NavigationPage => {
+		const file = readerPagePath(root, href);
+		const page = result.get(file);
+		const owner = ownedPages.get(file);
+		if (projectOverviews.has(file) || (owner !== undefined && owner !== allowedOwner))
+			throw new Error(`Reader page conflicts with project ownership: ${href}.`);
+		if (!page || page.id === rootPage.id)
+			throw new Error(`Reader page is not registered or is the initiative root: ${href}.`);
+		if (assigned.has(file)) throw new Error(`Multiple canonical reader roles for ${href}.`);
+		assigned.add(file);
+		const next = { ...page, parent, kind };
+		result.set(file, next);
+		return next;
+	};
+	const milestonesDirectory = assign(reader.directories.milestones, rootPage.id, 'page');
+	const decisionsDirectory = assign(reader.directories.decisions, rootPage.id, 'decisions');
+	const workLogsDirectory = assign(reader.directories.workLogs, rootPage.id, 'work-log');
+	for (const milestone of milestones)
+		if (milestone.overview) assign(milestone.overview, milestonesDirectory.id, 'overview');
+	for (const page of reader.decisionPages) assign(page, decisionsDirectory.id, 'decisions');
+	for (const page of reader.milestonePages) assign(page, milestonesDirectory.id, 'page');
+	for (const page of reader.workLogPages) assign(page, workLogsDirectory.id, 'work-log');
+	for (const log of reader.workLogs) {
+		const project = log.scope.kind === 'project' ? projects[log.scope.project] : undefined;
+		const overview = project?.firstPage
+			? result.get(resolve(root, decodeURIComponent(project.firstPage)))
+			: undefined;
+		if (log.scope.kind === 'project' && !overview)
+			throw new Error(`${log.id}: project overview is not registered.`);
+		const allowedOwner = log.scope.kind === 'project' ? log.scope.project : undefined;
+		const logPage = assign(
+			log.page,
+			overview?.id ?? workLogsDirectory.id,
+			'work-log',
+			allowedOwner,
+		);
+		if (log.fullAccount) assign(log.fullAccount, logPage.id, 'page', allowedOwner);
+	}
+	return result;
+}

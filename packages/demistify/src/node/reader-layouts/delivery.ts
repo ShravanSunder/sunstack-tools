@@ -6,15 +6,25 @@ import {
 	progressCount,
 	readerLink,
 	readerTable,
+	renderProjectOverviewLinks,
 	statusBadge,
 	type TableLayout,
 } from './markup.ts';
+
+export interface OverviewLaterPrerequisite {
+	readonly id: string;
+	readonly node: string;
+	readonly title: string;
+	readonly href?: string;
+}
 
 export interface OverviewDelivery {
 	readonly node: string;
 	readonly milestone: string | readonly string[];
 	readonly record: CoreDeliverableView;
 	readonly summary: string;
+	readonly owningProject?: { readonly href: string; readonly title: string };
+	readonly laterPrerequisites?: readonly OverviewLaterPrerequisite[];
 	readonly prerequisites?: readonly { readonly title: string; readonly href: string }[];
 }
 
@@ -107,6 +117,9 @@ export function renderOverviewDelivery({
 			title: deliveryTitle(need),
 			href: deliveryHref(need),
 		})),
+		...(delivery.laterPrerequisites ?? []).map(({ href, title }) =>
+			Object.assign({ status: statusBadge('Later', 'planned'), title }, href ? { href } : {}),
+		),
 		...(delivery.prerequisites ?? []).map(({ href, title }) => ({
 			status: statusBadge('Open choice', 'risk'),
 			title,
@@ -116,6 +129,7 @@ export function renderOverviewDelivery({
 	return renderDeliveryBody({
 		record: delivery.record,
 		summary: delivery.summary,
+		owningProject: delivery.owningProject,
 		prerequisites: rows,
 		showPlanLink,
 	});
@@ -124,6 +138,7 @@ export function renderOverviewDelivery({
 interface DeliveryBody {
 	readonly record: CoreDeliverableView;
 	readonly summary?: string;
+	readonly owningProject?: OverviewDelivery['owningProject'];
 	readonly showPlanLink?: boolean;
 	readonly prerequisites: readonly {
 		readonly status: string;
@@ -148,6 +163,7 @@ ${readerTable(table)}
 export function renderDeliveryBody({
 	record,
 	summary,
+	owningProject,
 	prerequisites,
 	showPlanLink = true,
 }: DeliveryBody): string {
@@ -187,6 +203,7 @@ export function renderDeliveryBody({
 	]);
 	return `<div class="ex-delivery-details">
 <div class="ex-delivery-summary">
+${owningProject ? renderProjectOverviewLinks([{ ...owningProject, icon: 'folder' }], 'Owning project overview') : ''}
 ${deliveryStatusCell({ record })}
 ${summary ? `<p>${escapeHtml(summary)}</p>` : ''}
 </div>

@@ -4,6 +4,7 @@ import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path
 import typescript from 'typescript';
 import { z } from 'zod';
 
+import { authoredReaderSchema } from '../../core/scoped-reader-view.ts';
 import { containsPath } from '../local-site.ts';
 import { findDesignInput } from './design-location.ts';
 import { designDeclarationFilename, readLiteral, unwrapExpression } from './read-design.ts';
@@ -29,6 +30,7 @@ const manifestSchema = z.strictObject({
 	 * initiative's records and any project's, by qualified ID.
 	 */
 	pages: z.array(filePath).default([]),
+	reader: authoredReaderSchema.optional(),
 	decisions: filePath.optional(),
 	assumptions: filePath.optional(),
 	identities: filePath.optional(),
@@ -106,7 +108,24 @@ export function readInitiativeManifest(file: string, text: string): InitiativeMa
 	check(manifest.decisions, ['initiative-decisions.ts']);
 	check(manifest.assumptions, ['initiative-assumptions.ts']);
 	check(manifest.identities, ['agents-identity.ts']);
-	return { ...manifest, pages: initiativePages(file, manifest.pages) };
+	const readerPages = manifest.reader
+		? [
+				...Object.values(manifest.reader.directories),
+				...manifest.reader.decisionPages,
+				...manifest.reader.milestonePages,
+				...manifest.reader.workLogPages,
+				...manifest.reader.workLogs.flatMap((log) => [
+					log.page,
+					...(log.fullAccount ? [log.fullAccount] : []),
+				]),
+			]
+		: [];
+	return {
+		...manifest,
+		pages: [
+			...new Set([...initiativePages(file, manifest.pages), ...initiativePages(file, readerPages)]),
+		],
+	};
 }
 
 /** Resolve each initiative page beside initiative.ts; it stays inside the initiative. */

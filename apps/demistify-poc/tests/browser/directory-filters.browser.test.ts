@@ -1,0 +1,113 @@
+import { afterEach, expect, test } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+
+import { browserScreenshotPath } from './browser-evidence.ts';
+import { openFixture, requiredElement } from './fixture-page.ts';
+
+afterEach(async (): Promise<void> => {
+	document.body.replaceChildren();
+	await page.viewport(1600, 1000);
+});
+
+test.each([
+	{ width: 1600, theme: 'dark' },
+	{ width: 390, theme: 'dark' },
+	{ width: 1600, theme: 'light' },
+	{ width: 390, theme: 'light' },
+])(
+	'keyboard-first directory filter uses URL state and fits $width px $theme',
+	async ({ width, theme }): Promise<void> => {
+		await page.viewport(width, width === 390 ? 720 : 1000);
+		const { document: fixture, frame } = await openFixture(
+			'ui',
+			'?milestone=M2&status=open',
+			'directory-filters.html',
+		);
+		fixture.documentElement.dataset['theme'] = theme;
+		await expect.element(frame.getByText('2 of 3 records', { exact: true })).toBeVisible();
+		const filter = frame.getByRole('combobox', { name: 'Filter records' });
+		await filter.click();
+		await expect.element(frame.getByRole('listbox', { name: 'Filter options' })).toBeVisible();
+		const bar = requiredElement(fixture, '.ex-directory-filter-bar');
+		const panel = requiredElement(fixture, '.ex-directory-panel');
+		const bounds = panel.getBoundingClientRect();
+		expect(bounds.left).toBeCloseTo(bar.getBoundingClientRect().left, 0);
+		expect(bounds.right).toBeLessThanOrEqual(fixture.documentElement.clientWidth);
+		expect(bounds.bottom).toBeLessThanOrEqual(fixture.documentElement.clientHeight);
+		const list = requiredElement(panel, '.ex-directory-options');
+		expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth);
+		expect(fixture.defaultView?.getComputedStyle(list).scrollbarWidth).toBe('thin');
+		await page.screenshot({
+			path: browserScreenshotPath(`directory-filter-open-${width}-${theme}.png`),
+		});
+		await filter.fill('Session recovery');
+		await userEvent.keyboard('{Enter}');
+		await expect.element(frame.getByText('1 of 3 records', { exact: true })).toBeVisible();
+		expect(new URL(fixture.URL).searchParams.get('project')).toBe('recovery');
+		await expect.element(frame.getByRole('listbox', { name: 'Filter options' })).toBeVisible();
+		await filter.fill('Pilot verification');
+		await frame.getByRole('option', { name: /Pilot verification/ }).click();
+		expect(fixture.activeElement).toBe(requiredElement(fixture, '[role="combobox"]'));
+		await expect.element(frame.getByText('2 of 3 records', { exact: true })).toBeVisible();
+		expect(new URL(fixture.URL).searchParams.getAll('project')).toEqual(['pilot', 'recovery']);
+		await userEvent.keyboard('{Escape}');
+		expect(panel.hasAttribute('hidden')).toBe(true);
+		await page.screenshot({
+			path: browserScreenshotPath(`directory-filter-active-${width}-${theme}.png`),
+		});
+		await frame.getByRole('button', { name: 'Remove filter: Project: Pilot verification' }).click();
+		await expect.element(frame.getByText('1 of 3 records', { exact: true })).toBeVisible();
+		await filter.fill('');
+		await userEvent.keyboard('{Backspace}{Backspace}');
+		await expect.element(frame.getByText('2 of 3 records', { exact: true })).toBeVisible();
+		await frame.getByRole('button', { name: 'Clear all' }).click();
+		await expect.element(frame.getByText('3 of 3 records', { exact: true })).toBeVisible();
+		expect(new URL(fixture.URL).search).toBe('');
+	},
+);
+
+test('unknown deep link stays visible and date range filters records with known dates', async (): Promise<void> => {
+	const { document: fixture, frame } = await openFixture(
+		'ui',
+		'?project=retired',
+		'directory-filters.html',
+	);
+	await expect.element(frame.getByText('0 of 3 records', { exact: true })).toBeVisible();
+	await expect
+		.element(frame.getByRole('button', { name: 'Remove filter: Project: retired (not found)' }))
+		.toBeVisible();
+	await frame.getByRole('button', { name: 'Clear all' }).click();
+	const filter = frame.getByRole('combobox', { name: 'Filter records' });
+	await filter.click();
+	await filter.fill('date');
+	await userEvent.keyboard('{Enter}');
+	await frame.getByLabelText('From', { exact: true }).fill('2026-12-03');
+	await frame.getByRole('button', { name: 'Done' }).click();
+	await expect.element(frame.getByText('1 of 3 records', { exact: true })).toBeVisible();
+	await expect.element(frame.getByRole('rowheader', { name: 'Pilot evidence' })).toBeVisible();
+	expect(new URL(fixture.URL).searchParams.get('from')).toBe('2026-12-03');
+});
+
+test('clear all resets an open date form and invalid dates are visibly removable', async (): Promise<void> => {
+	const { document: fixture, frame } = await openFixture(
+		'ui',
+		'?from=not-a-date',
+		'directory-filters.html',
+	);
+	await expect
+		.element(frame.getByRole('button', { name: 'Remove filter: From: not-a-date (invalid date)' }))
+		.toBeVisible();
+	const filter = frame.getByRole('combobox', { name: 'Filter records' });
+	await filter.click();
+	await filter.fill('date');
+	await userEvent.keyboard('{Enter}');
+	expect(requiredElement(fixture, '[role="combobox"]').getAttribute('aria-expanded')).toBe('false');
+	await frame.getByLabelText('From', { exact: true }).fill('2026-12-02');
+	await frame.getByRole('button', { name: 'Clear all' }).click();
+	await expect.element(frame.getByText('3 of 3 records', { exact: true })).toBeVisible();
+	expect(fixture.querySelector('.ex-directory-date-panel')).toBeNull();
+	await filter.click();
+	await filter.fill('date');
+	await userEvent.keyboard('{Enter}');
+	await expect.element(frame.getByLabelText('From', { exact: true })).toHaveValue('');
+});

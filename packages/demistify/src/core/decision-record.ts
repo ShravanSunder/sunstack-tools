@@ -55,7 +55,17 @@ const identity = {
 	title: text.optional(),
 	sources: z.array(decisionSource).optional(),
 };
-const decisionIdentity = { ...identity, supersedes: recordReference.optional() };
+export const decisionApplicabilitySchema = z.strictObject({
+	projects: z.array(designRecordId).optional(),
+	milestones: z.array(designRecordId).optional(),
+});
+const decisionIdentity = {
+	...identity,
+	supersedes: recordReference.optional(),
+	raisedOn: z.iso.date().optional(),
+	scope: z.enum(['initiative', 'milestone', 'project']).optional(),
+	appliesTo: decisionApplicabilitySchema.optional(),
+};
 const choiceAnswer = { chosen: designRecordId, decision: text };
 export const choiceRecord = z.strictObject({
 	...decisionIdentity,

@@ -1,7 +1,12 @@
 import { z } from 'zod';
 
-import { decisionActorField, recordActor } from './decision-record.ts';
+import { decisionActorField, decisionApplicabilitySchema, recordActor } from './decision-record.ts';
 import { deliverableViewSchema, localDeliveryHref } from './deliverables-view.ts';
+import {
+	milestoneRecordsSchema,
+	readerDirectoriesSchema,
+	workLogRecordSchema,
+} from './scoped-reader-view.ts';
 
 const projectRecord = z.looseObject({
 	id: z.string().min(1),
@@ -22,6 +27,9 @@ const projectRecord = z.looseObject({
 		.optional(),
 	status: z.string().optional(),
 	supersedes: z.string().optional(),
+	raisedOn: z.iso.date().optional(),
+	scope: z.enum(['initiative', 'milestone', 'project']).optional(),
+	appliesTo: decisionApplicabilitySchema.optional(),
 	relationships: z.array(z.object({ relation: z.string(), targetId: z.string() })).optional(),
 });
 
@@ -71,6 +79,10 @@ export const initiativeViewSchema = z.strictObject({
 	order: z.array(z.string()),
 	records: z.array(projectRecord),
 	deliverables: z.record(z.string(), deliverableViewSchema),
+	milestones: milestoneRecordsSchema.optional(),
+	directories: readerDirectoriesSchema.optional(),
+	overviewPage: localDeliveryHref.optional(),
+	workLogs: z.array(workLogRecordSchema).optional(),
 });
 
 export type InitiativeView = z.infer<typeof initiativeViewSchema>;
