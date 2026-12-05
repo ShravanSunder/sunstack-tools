@@ -198,7 +198,16 @@ export class CommentsIsland extends HTMLElement {
 			},
 			{ signal },
 		);
-		root.addEventListener('island-ready', (): void => this.scheduleTargetRefresh(), { signal });
+		root.addEventListener(
+			'island-ready',
+			(event): void => {
+				this.scheduleTargetRefresh();
+				// Choice controls and their option markers become available together.
+				if (event.target instanceof Element && event.target.matches('ex-choice'))
+					this.flushTargetRefresh();
+			},
+			{ signal },
+		);
 		root.addEventListener(
 			'focusin',
 			(event): void => {
