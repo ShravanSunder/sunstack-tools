@@ -263,7 +263,7 @@
 			</p>
 			<ex-mermaid label="Authored slots and checked data enter two fixed layouts"
 				><script type="text/plain">
-					flowchart LR
+					flowchart TB
 					  Author["Authored HTML"] --> Intro["intro<br/>after title"]
 					  Author --> Context["context<br/>after diagrams"]
 					  Data["Checked TypeScript records"] --> Shared["Shared components<br/>progress, status, tables, drawers"]
@@ -321,7 +321,9 @@
 			</div>
 
 			<h3 id="overview-slot-markup">What the author writes</h3>
-			<pre><code>&lt;ex-initiative-overview src="./initiative.generated.json"&gt;
+			<pre
+				class="overview-slot-code"
+			><code>&lt;ex-initiative-overview src="./initiative.generated.json"&gt;
   &lt;p slot="intro"&gt;Resume work after a restart.&lt;/p&gt;
   &lt;section slot="context"&gt;
     &lt;h2&gt;Rollout context&lt;/h2&gt;
