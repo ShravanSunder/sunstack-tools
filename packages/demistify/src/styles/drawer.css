@@ -82,6 +82,11 @@ ex-overview-details > ex-mermaid > svg {
 	letter-spacing: normal;
 	overflow-wrap: anywhere;
 }
+.ex-delivery-blocker {
+	display: block;
+	margin-block-start: var(--space-1);
+	color: var(--ink-soft);
+}
 .ex-delivery-group tbody th[scope='row'] a {
 	color: inherit;
 	text-decoration: none;

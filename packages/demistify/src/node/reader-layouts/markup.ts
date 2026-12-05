@@ -56,7 +56,7 @@ export interface TableLayout {
 
 export function readerTable(layout: TableLayout): string {
 	if (!layout.rows.length) return `<p>${escapeHtml(layout.empty)}</p>`;
-	return `<div class="ex-table-scroll"${layout.id ? ` id="${escapeHtml(layout.id)}"` : ''}><table>
+	return `<div class="ex-table-scroll ex-reader-table"${layout.id ? ` id="${escapeHtml(layout.id)}"` : ''}><table>
 <thead><tr>${layout.columns.map((column) => `<th scope="col">${escapeHtml(column)}</th>`).join('')}</tr></thead>
 <tbody>${layout.rows.map((row) => `<tr>${row.map((cell, index) => (index === layout.rowHeading ? `<th scope="row">${cell}</th>` : `<td>${cell}</td>`)).join('')}</tr>`).join('\n')}</tbody>
 </table></div>`;

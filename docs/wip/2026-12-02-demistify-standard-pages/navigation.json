@@ -55,6 +55,13 @@
 			"href": "examples.html",
 			"icon": "test-tube",
 			"parent": "index"
+		},
+		{
+			"id": "components",
+			"title": "Component guide",
+			"href": "components.html",
+			"icon": "stack",
+			"parent": "index"
 		}
 	]
 }

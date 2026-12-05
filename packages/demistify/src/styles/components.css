@@ -589,7 +589,12 @@ ex-markdown.ex-inspectable:has(
 	top: calc(var(--space-1) - var(--space-8));
 }
 
-.ex-project-overview-status,
+.ex-project-overview-status {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	align-items: start;
+	gap: var(--space-3) var(--space-5);
+}
 .ex-project-links {
 	display: flex;
 	align-items: center;
@@ -602,4 +607,29 @@ ex-markdown.ex-inspectable:has(
 .ex-project-links a {
 	display: inline-flex;
 	align-items: center;
+	gap: var(--space-2);
+	max-inline-size: 100%;
+	padding: var(--space-2) var(--space-3);
+	border: 1px solid var(--rule);
+	border-radius: var(--radius-sm);
+	color: var(--ink);
+	font-size: var(--text-sm);
+	font-weight: 600;
+	text-decoration: none;
+}
+.ex-project-links a .ph {
+	color: var(--ink-soft);
+}
+.ex-project-links a:is(:hover, :focus-visible) {
+	background: var(--keep-bg);
+	border-color: var(--accent);
+}
+
+.ex-reader-table tbody th[scope='row'] {
+	text-transform: none;
+	letter-spacing: normal;
+	overflow-wrap: anywhere;
+}
+#pending-decisions-table thead th:first-child {
+	width: 8rem;
 }

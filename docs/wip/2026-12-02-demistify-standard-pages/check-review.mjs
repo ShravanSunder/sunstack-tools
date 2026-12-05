@@ -53,7 +53,7 @@ for (const [name, { edges }] of pages) {
 		checked++;
 	}
 }
-assert.equal(pages.size, 34);
+assert.equal(pages.size, 35);
 for (const [snapshot, initiativeAccepted, projectAccepted] of [
 	['before', 1, 1],
 	['after', 2, 2],
@@ -75,6 +75,21 @@ for (const [snapshot, initiativeAccepted, projectAccepted] of [
 assert(pages.get('before/index.html').html.includes('decisions.html#D1'));
 assert(!pages.get('after/index.html').html.includes('decisions.html#D1'));
 assert(pages.get('after/project.html').html.includes('decisions.html#D2'));
+for (const snapshot of ['before', 'after']) {
+	const initiative = pages.get(`${snapshot}/index.html`).html;
+	const project = pages.get(`${snapshot}/project.html`).html;
+	assert.match(initiative, /aria-label="Review navigation"[\s\S]*ph-path/);
+	assert.match(project, /aria-label="Design documents"[\s\S]*ph-book-open/);
+	for (const overview of [initiative, project]) {
+		assert.match(overview, /<th scope="col">Date<\/th>/);
+		assert.match(overview, /<time datetime="2026-11-26">2026-11-26<\/time>/);
+		assert.match(overview, /<ex-badge tone="note">Needs review<\/ex-badge>/);
+		assert.match(overview, /href="\.\.\/overview-theme\.css"/);
+	}
+}
+assert.match(pages.get('before/index.html').html, /class Planning planned/);
+assert.match(pages.get('before/index.html').html, /class Pilot risk/);
+assert.match(pages.get('after/index.html').html, /class Recovery done/);
 assert(pages.get('before/project.html').html.includes('class Resume current'));
 assert(pages.get('after/project.html').html.includes('class Resume done'));
 for (const snapshot of ['before', 'after']) {

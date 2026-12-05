@@ -3,6 +3,8 @@ export type { CoreDeliverableView } from '../../core/deliverables-view.ts';
 export { renderReaderPage } from './markup.ts';
 export {
 	renderInitiativeOverview,
+	renderOverviewPendingDecisions,
+	renderOverviewWorkLogs,
 	renderProjectOverview,
 	renderProjectOverviewLinks,
 } from './overview.ts';

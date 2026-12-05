@@ -102,7 +102,7 @@ export function readerDemoPages(resumeAccepted = false): Readonly<Record<string,
 	const openDecision = decisionPage(false);
 	const settledDecision = decisionPage(true);
 	const workLogTitle = 'Session recovery work log';
-	const workLogs = [{ href: 'work-log.html', title: workLogTitle }];
+	const workLogs = [{ href: 'work-log.html', title: workLogTitle, date: '2026-11-26' }];
 	const overview = renderInitiativeOverview({
 		milestones,
 		projects,

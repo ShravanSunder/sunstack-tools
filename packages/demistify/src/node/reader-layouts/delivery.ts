@@ -73,7 +73,7 @@ ${readerTable({
 		const reason = deliverableStatus[state].tone === 'risk' ? reasons[0] : undefined;
 		return [
 			deliveryBadge(delivery),
-			`<code>${escapeHtml(id.split('/').at(-1) ?? id)}</code> ${readerLink(deliveryHref(delivery), deliveryName)}${reason ? `<br><small>${escapeHtml(reason)}</small>` : ''}`,
+			`<code>${escapeHtml(id.split('/').at(-1) ?? id)}</code> ${readerLink(deliveryHref(delivery), deliveryName)}${reason ? `<small class="ex-delivery-blocker">${escapeHtml(reason)}</small>` : ''}`,
 		];
 	}),
 	rowHeading: 1,

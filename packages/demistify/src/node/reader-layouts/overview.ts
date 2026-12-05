@@ -1,5 +1,7 @@
 import { deliverableStatus } from '../../core/deliverable-status.ts';
+import { localDeliveryHref } from '../../core/deliverables-view.ts';
 import { escapeHtml } from '../../core/html-text.ts';
+import { type subjectIcons } from '../../core/subject-icons.ts';
 import {
 	deliveryStatusCell,
 	deliveryDetails,
@@ -32,39 +34,56 @@ export interface OverviewProject {
 interface InitiativeOverview {
 	readonly milestones: readonly OverviewMilestone[];
 	readonly projects: readonly OverviewProject[];
-	readonly decisions: readonly {
-		readonly href: string;
-		readonly title: string;
-		readonly status: string;
-	}[];
-	readonly workLogs: readonly { readonly href: string; readonly title: string }[];
+	readonly decisions: readonly ProjectDecisionLink[];
+	readonly workLogs: readonly OverviewWorkLog[];
 }
 
 function nodeLabel(value: string): string {
 	return escapeHtml(value).replace(/\s+/gu, ' ');
 }
 
+const diagramStatusStyles = [
+	'classDef done fill:var(--tone-added-surface),stroke:var(--tone-added)',
+	'classDef current fill:var(--tone-note-surface),stroke:var(--accent)',
+	'classDef risk fill:var(--tone-risk-surface),stroke:var(--tone-risk)',
+	'classDef planned fill:var(--surface-content),stroke:var(--ink-soft)',
+];
+
 function graph(id: string, label: string, lines: readonly string[]): string {
 	return `<ex-mermaid id="${id}" label="${escapeHtml(label)}"><script type="text/plain">
 flowchart LR
-${lines.join('\n')}
+${[...lines, ...diagramStatusStyles].join('\n')}
 </script></ex-mermaid>`;
 }
 
-function milestoneNodes(milestones: readonly OverviewMilestone[]): string[] {
+function milestoneNodes(
+	milestones: readonly OverviewMilestone[],
+	deliveries: readonly OverviewDelivery[],
+): string[] {
 	return milestones.flatMap((milestone) => [
 		`${milestone.id}{{"${nodeLabel(`${milestone.id} · ${milestone.title}`)}"}}`,
+		diagramStatus(
+			milestone.id,
+			groupedDeliveryStatus(deliveries.filter((delivery) => delivery.milestone === milestone.id))
+				.tone,
+		),
 		...(milestone.after ? [`${milestone.after} --> ${milestone.id}`] : []),
 	]);
 }
 
-function groupStatus(deliveries: readonly OverviewDelivery[]): string {
+type DeliveryStatus = (typeof deliverableStatus)[keyof typeof deliverableStatus];
+
+function groupedDeliveryStatus(deliveries: readonly OverviewDelivery[]): DeliveryStatus {
 	const states = deliveries.map(({ record }) => deliverableStatus[record.state].tone);
-	if (states.length && states.every((state) => state === 'done'))
-		return statusBadge('Done', 'done');
-	if (states.includes('note')) return statusBadge('In progress', 'note');
-	if (states.includes('risk')) return statusBadge('Blocked', 'risk');
-	return statusBadge('Not started', 'planned');
+	if (states.length && states.every((state) => state === 'done')) return deliverableStatus.accepted;
+	if (states.includes('note')) return deliverableStatus['implementation-in-progress'];
+	if (states.includes('risk')) return deliverableStatus['dependency-blocked'];
+	return deliverableStatus.planned;
+}
+
+function groupStatusBadge(deliveries: readonly OverviewDelivery[]): string {
+	const { label, tone } = groupedDeliveryStatus(deliveries);
+	return statusBadge(label, tone);
 }
 
 function projectsByLevel(projects: readonly OverviewProject[]): string[] {
@@ -81,13 +100,14 @@ function projectsByLevel(projects: readonly OverviewProject[]): string[] {
 		lines.push('end');
 	}
 	for (const project of projects)
+		lines.push(diagramStatus(project.id, groupedDeliveryStatus(project.deliveries).tone));
+	for (const project of projects)
 		if (project.after) lines.push(`${project.after} --> ${project.id}`);
 	return lines;
 }
 
-function diagramStatus(delivery: OverviewDelivery): string {
-	const tone = deliverableStatus[delivery.record.state].tone;
-	return tone === 'note' ? 'current' : tone;
+function diagramStatus(node: string, tone: DeliveryStatus['tone']): string {
+	return `class ${node} ${tone === 'note' ? 'current' : tone}`;
 }
 
 function overviewTabs(label: string, diagrams: string, directory: string): string {
@@ -111,7 +131,7 @@ export function renderInitiativeOverview({
 			escapeHtml(
 				[...new Set(project.deliveries.map((delivery) => delivery.milestone))].join(', ') || 'None',
 			),
-			groupStatus(project.deliveries),
+			groupStatusBadge(project.deliveries),
 			deliveryProgress(project.deliveries),
 		]),
 		rowHeading: 0,
@@ -119,7 +139,7 @@ export function renderInitiativeOverview({
 		id: 'project-directory-table',
 	});
 	const diagrams = `<h2 id="milestones">Milestones</h2><p>Select a milestone to see contributions grouped by project.</p>
-${graph('milestone-chain', 'Milestone sequence', milestoneNodes(milestones))}
+${graph('milestone-chain', 'Milestone sequence', milestoneNodes(milestones, deliveries))}
 <h2 id="projects">Projects by initiative level</h2>
 ${graph('project-map', 'Project dependencies', projectsByLevel(projects))}`;
 	const milestoneDetails = milestones.map((milestone) => {
@@ -138,7 +158,7 @@ ${graph('project-map', 'Project dependencies', projectsByLevel(projects))}`;
 			milestone.id,
 			`${milestone.id} · ${milestone.title}`,
 			`
-<p>${escapeHtml(milestone.summary)}</p><div class="ex-badge-row">${groupStatus(members)} ${deliveryProgress(members)}</div>
+<p>${escapeHtml(milestone.summary)}</p><div class="ex-badge-row">${groupStatusBadge(members)} ${deliveryProgress(members)}</div>
 ${projectGroups || '<p>No projects contribute to this milestone.</p>'}`,
 		);
 	});
@@ -147,7 +167,7 @@ ${projectGroups || '<p>No projects contribute to this milestone.</p>'}`,
 			project.id,
 			project.title,
 			`
-<p>${escapeHtml(project.summary)}</p><div class="ex-badge-row">${groupStatus(project.deliveries)} ${deliveryProgress(project.deliveries)}</div>
+<p>${escapeHtml(project.summary)}</p><div class="ex-badge-row">${groupStatusBadge(project.deliveries)} ${deliveryProgress(project.deliveries)}</div>
 ${milestones
 	.map((milestone) => {
 		const members = project.deliveries.filter((delivery) => delivery.milestone === milestone.id);
@@ -162,10 +182,8 @@ ${milestones
 	return `
 ${overviewStatus(deliveries)}
 ${overviewTabs('Initiative overview', diagrams, `<section label="Projects Directory" icon="folder"><h2 id="project-directory">Projects directory</h2>${directory}</section>`)}
-<h2 id="pending-decisions">Pending decisions</h2>
-${readerTable({ columns: ['Status', 'Decision'], rows: decisions.map((decision) => [escapeHtml(decision.status), readerLink(decision.href, decision.title)]), rowHeading: 1, empty: 'No pending decisions.' })}
-<h2 id="work-logs">Work logs</h2>
-${readerTable({ columns: ['Work log'], rows: workLogs.map((log) => [readerLink(log.href, log.title)]), rowHeading: 0, empty: 'No work logs registered.' })}
+${renderOverviewPendingDecisions(decisions, 'pending-decisions')}
+${renderOverviewWorkLogs(workLogs)}
 <div hidden>${[...milestoneDetails, ...projectDetails].join('\n')}</div>`;
 }
 
@@ -175,13 +193,64 @@ interface ProjectDecisionLink {
 	readonly status: 'Open' | 'Needs review';
 }
 
+export function renderOverviewPendingDecisions(
+	decisions: readonly ProjectDecisionLink[],
+	headingId = 'decisions',
+): string {
+	return `<h2 id="${escapeHtml(headingId)}">Pending decisions</h2>
+${readerTable({
+	columns: ['Status', 'Decision'],
+	rows: decisions.map(({ status, href, title }) => [
+		statusBadge(status, status === 'Open' ? 'question' : 'note'),
+		readerLink(href, title),
+	]),
+	rowHeading: 1,
+	empty:
+		headingId === 'decisions'
+			? 'No decisions need your attention for this project.'
+			: 'No pending decisions.',
+	id: 'pending-decisions-table',
+})}`;
+}
+
 export function renderProjectOverviewLinks(
-	links: readonly { readonly href: string; readonly title: string }[],
+	links: readonly {
+		readonly href: string;
+		readonly title: string;
+		readonly icon?: (typeof subjectIcons)[number];
+	}[],
+	label = 'Related project pages',
 ): string {
 	if (!links.length) return '';
-	return `<nav class="ex-project-links" aria-label="Related project pages">
-${links.map(({ href, title }) => readerLink(href, title)).join('\n')}
+	return `<nav class="ex-project-links" aria-label="${escapeHtml(label)}">
+${links
+	.map(
+		({ href, title, icon }) =>
+			`<a href="${escapeHtml(localDeliveryHref.parse(href))}">${icon ? `<i class="ph ph-${icon}" aria-hidden="true"></i>` : ''}<span>${escapeHtml(title)}</span></a>`,
+	)
+	.join('\n')}
 </nav>`;
+}
+
+interface OverviewWorkLog {
+	readonly href: string;
+	readonly title: string;
+	readonly date: string;
+}
+
+export function renderOverviewWorkLogs(workLogs: readonly OverviewWorkLog[]): string {
+	return `<h2 id="work-logs">Work logs</h2>
+${readerTable({
+	columns: ['Work log', 'Date'],
+	rows: workLogs
+		.toSorted((left, right) => right.date.localeCompare(left.date))
+		.map(({ href, title, date }) => [
+			readerLink(href, title),
+			`<time datetime="${escapeHtml(date)}">${escapeHtml(date)}</time>`,
+		]),
+	rowHeading: 0,
+	empty: 'No work logs registered.',
+})}`;
 }
 
 interface OverviewStatus {
@@ -204,8 +273,10 @@ export function renderOverviewStatus({
 		deliverableStatus.accepted,
 	];
 	return `<div${id ? ` id="${escapeHtml(id)}"` : ''} class="ex-project-overview-status">
-<div class="ex-badge-row"><strong>Core deliveries</strong> ${progressCount('Core deliveries accepted', accepted, total)}</div>
-<div class="ex-badge-row"><strong>Status key</strong> ${key.map(({ label, tone }) => statusBadge(label, tone)).join(' ')}${includeLater ? ' <ex-badge>Later</ex-badge>' : ''}</div>
+<strong>Core deliveries</strong>
+<div class="ex-badge-row">${progressCount('Core deliveries accepted', accepted, total)}</div>
+<strong>Status key</strong>
+<div class="ex-badge-row">${key.map(({ label, tone }) => statusBadge(label, tone)).join(' ')}${includeLater ? ' <ex-badge>Later</ex-badge>' : ''}</div>
 </div>`;
 }
 
@@ -252,21 +323,18 @@ export function renderProjectOverview({
 					? milestone
 					: { id: milestone.id, title: milestone.title, summary: milestone.summary },
 			),
+			members,
 		),
 		...external.flatMap((delivery) => [
 			`${delivery.node}(["${nodeLabel(deliveryTitle(delivery))}"])`,
-			`class ${delivery.node} ${diagramStatus(delivery)}`,
+			diagramStatus(delivery.node, deliverableStatus[delivery.record.state].tone),
 		]),
 		...members.flatMap((delivery) => [
 			`${delivery.node}["${nodeLabel(deliveryTitle(delivery))}"]`,
 			`${delivery.milestone} -.- ${delivery.node}`,
 			...getPrerequisites(delivery).map((need) => `${need.node} --> ${delivery.node}`),
-			`class ${delivery.node} ${diagramStatus(delivery)}`,
+			diagramStatus(delivery.node, deliverableStatus[delivery.record.state].tone),
 		]),
-		'classDef done fill:var(--tone-added-surface),stroke:var(--tone-added)',
-		'classDef current fill:var(--tone-note-surface),stroke:var(--tone-note)',
-		'classDef risk fill:var(--tone-risk-surface),stroke:var(--tone-risk)',
-		'classDef planned fill:var(--tone-planned-surface),stroke:var(--tone-planned)',
 	];
 	const diagrams = `<h2 id="delivery-graph">Milestones and deliverables</h2>
 <p>Hexagons show milestones. Dotted lines show membership. Arrows show dependencies. Select a deliverable to inspect its work and evidence.</p>
@@ -296,16 +364,7 @@ ${graph('delivery-diagram', `${project.title} milestones and deliverables`, line
 	return `
 ${overviewStatus(members, true)}
 ${overviewTabs('Project overview', diagrams, `<section label="Deliverables Directory" icon="folder"><h2 id="deliverables">Deliverables directory</h2>${directory}</section>`)}
-<h2 id="decisions">Pending decisions</h2>
-${readerTable({
-	columns: ['Status', 'Decision'],
-	rows: decisions.map(({ status, href, title }) => [
-		statusBadge(status, status === 'Open' ? 'question' : 'note'),
-		readerLink(href, title),
-	]),
-	rowHeading: 1,
-	empty: 'No decisions need your attention for this project.',
-})}
+${renderOverviewPendingDecisions(decisions)}
 <div hidden>
 ${milestoneDetails.join('\n')}
 ${[...members, ...external].map((delivery) => deliveryDetails({ delivery, prerequisites: getPrerequisites(delivery) })).join('\n')}

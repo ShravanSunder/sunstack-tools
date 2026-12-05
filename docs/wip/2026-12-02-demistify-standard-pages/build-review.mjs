@@ -12,6 +12,8 @@ import {
 	recordRegistrationScript,
 	renderDecisionsPage,
 	renderInitiativeOverview,
+	renderOverviewPendingDecisions,
+	renderOverviewWorkLogs,
 	renderOverviewDelivery,
 	renderProjectOverview,
 	renderProjectOverviewLinks,
@@ -23,6 +25,9 @@ import { loadExampleRecords } from './example-records.mjs';
 const source = dirname(fileURLToPath(import.meta.url));
 const destination = resolve(process.argv[2] ?? 'tmp/standard-pages-review/site');
 const library = 'https://demistify.getagentstudio.dev/v1/';
+const themeSource = resolve(source, '../../../packages/demistify/dist/theme.css');
+const previewTheme = (await readFile(themeSource, 'utf8')).replaceAll("url('./", `url('${library}`);
+
 const prose = z.string().trim().min(1);
 const pathField = z.string().regex(/^[a-z][a-z0-9-]*\.html$/);
 const identifier = z.string().regex(/^[A-Za-z][A-Za-z0-9-]*$/);
@@ -184,10 +189,6 @@ function link(label, href) {
 	return `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
 }
 
-function listLinks(links) {
-	return `<ul>${links.map(({ title, href }) => `<li>${link(title, href)}</li>`).join('')}</ul>`;
-}
-
 function makeDecisionLayout(records) {
 	const registered = new Map(records.entries.map((entry) => [entry.id, entry]));
 	const knownDecisions = new Set(records.decisions.map(({ record }) => record.id));
@@ -254,10 +255,10 @@ function designPages(project) {
 	const missing = [];
 	for (const [key, { title }] of Object.entries(documentLayouts)) {
 		const entry = registered.get(key);
-		if (entry) links.push(pageLink(title, entry.path));
+		if (entry) links.push({ ...pageLink(title, entry.path), icon: documentLayouts[key].icon });
 		else missing.push(title);
 	}
-	return `${links.length ? listLinks(links) : '<p>No design pages are registered for this project.</p>'}
+	return `${links.length ? renderProjectOverviewLinks(links, 'Design documents') : '<p>No design pages are registered for this project.</p>'}
 ${missing.length ? `<p>Unregistered destinations include ${missing.join(', ')}.</p>` : ''}`;
 }
 
@@ -403,7 +404,7 @@ function emptyProjectSections(pending) {
 	return `<p><strong>Deliverable progress.</strong> No deliverables are registered for this project.</p>
 <h2 id="delivery-graph">Milestones and deliverables</h2><p>The diagram will show dependencies once deliverables are registered.</p>
 <h2 id="deliverables">Deliverables Directory</h2><p>The directory will list deliverables once they are registered.</p>
-<h2 id="decisions">Pending decisions</h2>${pending.length ? listLinks(pending) : '<p>No decisions need your attention for this project.</p>'}`;
+${renderOverviewPendingDecisions(pending)}`;
 }
 
 function buildSnapshot(records, after, alternative) {
@@ -411,10 +412,10 @@ function buildSnapshot(records, after, alternative) {
 	const deliveries = records.projects.flatMap((project) => project.deliveries);
 	const pending = pendingDecisions(records.decisions);
 	const decisionLayout = makeDecisionLayout(records);
-	const workLogLink = pageLink(
-		`${records.workLog.title} · ${records.workLog.date}`,
-		records.workLog.path,
-	);
+	const workLogLink = {
+		...pageLink(records.workLog.title, records.workLog.path),
+		date: records.workLog.date,
+	};
 	const pages = input.pages.map((page) => ({
 		...pageIdentity(page, records, byProject),
 		href: page.path,
@@ -439,8 +440,14 @@ function buildSnapshot(records, after, alternative) {
 		})),
 	});
 	const content = {
-		initiative:
-			() => `<p>${escapeHtml(input.intro)}</p><p>${link(after ? 'Before the recorded changes' : 'After the answer, evidence, and acceptance', alternative)} · ${link('Back to the design', '../index.html')}</p>
+		initiative: () => `<p>${escapeHtml(input.intro)}</p>
+${renderProjectOverviewLinks(
+	[
+		{ ...pageLink(after ? 'Before changes' : 'After changes', alternative), icon: 'path' },
+		{ ...pageLink('Design overview', '../index.html'), icon: 'book-open' },
+	],
+	'Review navigation',
+)}
 ${renderInitiativeOverview({ milestones: records.milestones, projects: records.projects, decisions: pending, workLogs: [workLogLink] })}`,
 		project: (page) => {
 			const project = byProject.get(page.project);
@@ -454,7 +461,7 @@ ${renderInitiativeOverview({ milestones: records.milestones, projects: records.p
 ${renderProjectOverviewLinks([pageLink('Initiative overview', 'index.html'), pageLink('Decisions', 'decisions.html'), workLogLink])}
 ${overview}
 <h2 id="design-pages">Design pages</h2>${designPages(project)}
-<h2 id="work-logs">Work logs</h2>${listLinks([workLogLink])}`;
+${renderOverviewWorkLogs([workLogLink])}`;
 		},
 		delivery: (page) =>
 			renderDeliveryPage(page, byProject.get(page.project), deliveries, records.acceptance),
@@ -472,7 +479,7 @@ ${overview}
 			library,
 			navigation: 'navigation.json',
 			...(page.kind === 'decisions' && { records: 'records.generated.js' }),
-		}),
+		}).replace(`${library}theme.css`, '../overview-theme.css'),
 	]);
 	return [
 		...files,
@@ -499,6 +506,7 @@ const reviewFiles = [
 	'work-log.html',
 	'companions.html',
 	'examples.html',
+	'components.html',
 	'navigation.json',
 	'example-pages.json',
 ];
@@ -509,6 +517,7 @@ await Promise.all([
 	...reviewFiles.map((name) => cp(join(source, name), join(destination, name))),
 	...before.map(([name, text]) => writeFile(join(destination, 'before', name), text)),
 	...after.map(([name, text]) => writeFile(join(destination, 'after', name), text)),
+	writeFile(join(destination, 'overview-theme.css'), previewTheme),
 ]);
 process.stdout.write(
 	`Built ${input.pages.length} example routes per snapshot at ${destination}.\n`,

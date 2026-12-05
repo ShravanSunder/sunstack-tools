@@ -10,9 +10,18 @@ Start with [the requirements](requirements.html) and then [the design](index.htm
 From the repository root, after installing the workspace dependencies:
 
 ```sh
+pnpm --filter @sunstack/demistify build
 node docs/wip/2026-12-02-demistify-standard-pages/build-review.mjs
 node docs/wip/2026-12-02-demistify-standard-pages/check-review.mjs
 python3 -m http.server 53260 --bind 127.0.0.1 --directory tmp/standard-pages-review/site
 ```
 
-The review opens at [the local review URL](http://127.0.0.1:53260/index.html). The HTML imports the shared Demistify runtime and theme from its v1 CDN. The example records are fictional. The review does not change the public component API or adopt the layouts in Central.
+To try a change, copy `example-pages.json` to a scratch file, edit it, and pass its path as the generator's third argument:
+
+```sh
+node docs/wip/2026-12-02-demistify-standard-pages/build-review.mjs tmp/standard-pages-review/author-draft tmp/author-draft.json
+```
+
+The `before/` and `after/` routes are generated. Resolve an evidence ID from the Full Account in a built preview or from `example-records.mjs`.
+
+The review opens at [the local review URL](http://127.0.0.1:53260/index.html). The HTML imports the 1.47.2 Demistify runtime and fonts from the v1 CDN. The sample pages load the theme built from this review branch, including its drawer and navigation styles. The example records are fictional. The review does not change the public component API or adopt the layouts in Central.

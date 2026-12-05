@@ -135,6 +135,34 @@ test.each([
 		await page.viewport(width, 1000);
 		const { document: fixture, frame } = await openFixture('reader-demo');
 		fixture.documentElement.dataset['theme'] = theme;
+		await expect
+			.poll(
+				(): number =>
+					fixture.querySelectorAll('#milestone-chain[prepared], #project-map[prepared]').length,
+			)
+			.toBe(2);
+		const view = fixture.defaultView;
+		if (!view) throw new Error('Fixture has no browser window.');
+		const cases = [
+			{ diagram: 'milestone-chain', node: 'M1', tone: 'done' },
+			{ diagram: 'milestone-chain', node: 'M2', tone: 'note' },
+			{ diagram: 'project-map', node: 'Recovery', tone: 'note' },
+			{ diagram: 'project-map', node: 'Pilot', tone: 'risk' },
+		];
+		for (const { diagram, node, tone } of cases) {
+			const shape = requiredElement(
+				fixture,
+				`#${diagram} .node[data-id="${node}"] > :is(rect, polygon, path)`,
+			);
+			const badge = requiredElement(
+				fixture,
+				`.ex-project-overview-status ex-badge[tone="${tone}"]`,
+			);
+			expect(view.getComputedStyle(shape).stroke, node).toBe(view.getComputedStyle(badge).color);
+			expect(view.getComputedStyle(shape).fill, node).toBe(
+				view.getComputedStyle(badge).backgroundColor,
+			);
+		}
 		await frame.getByRole('button', { name: `Open ${milestone}`, exact: true }).click();
 		const drawer = requiredElement(
 			fixture,
@@ -157,6 +185,8 @@ test.each([
 		);
 		expect(fixture.defaultView?.getComputedStyle(deliveryCell).textTransform).toBe('none');
 		expect(requiredElement(deliveryCell, 'a').textContent).toMatch(/^[A-Z][a-z]+ the [a-z]+$/u);
+		const tableTop = requiredElement(firstGroup, 'table').getBoundingClientRect().top;
+		expect(tableTop - heading.getBoundingClientRect().bottom).toBeGreaterThan(4);
 		const drawerBounds = drawer.getBoundingClientRect();
 		for (const group of groups) {
 			const bounds = group.getBoundingClientRect();
@@ -176,9 +206,12 @@ test.each([
 				expect(column.getBoundingClientRect().left).toBeCloseTo(firstColumn.left, 0);
 			const blocked = requiredElement(drawer, '.ex-delivery-group:last-child tbody tr');
 			expect(blocked.querySelector('td:first-child')?.textContent?.trim()).toBe('Blocked');
-			expect(requiredElement(blocked, 'th[scope="row"] small').textContent).toContain(
-				'Waiting for DEL-02',
-			);
+			const blocker = requiredElement(blocked, 'th[scope="row"] small');
+			expect(blocker.textContent).toContain('Waiting for DEL-02');
+			const blockerStyle = view.getComputedStyle(blocker);
+			expect(blockerStyle.textTransform).toBe('none');
+			expect(blockerStyle.display).toBe('block');
+			expect(blockerStyle.fontWeight).toBe('400');
 		}
 		await page.screenshot({
 			path: browserScreenshotPath(`reader-demo-milestone-${width}-${theme}.png`),
@@ -255,26 +288,33 @@ test('the delivery walkthrough opens the directory and crosses into the work log
 });
 
 test.each([
-	{ filename: 'index.html', name: 'Initiative', accepted: '1/3' },
-	{ filename: 'project.html', name: 'Project', accepted: '1/2' },
+	{ filename: 'index.html', name: 'Initiative', accepted: '1/3', width: 1600 },
+	{ filename: 'index.html', name: 'Initiative', accepted: '1/3', width: 390 },
+	{ filename: 'project.html', name: 'Project', accepted: '1/2', width: 1600 },
+	{ filename: 'project.html', name: 'Project', accepted: '1/2', width: 390 },
 ])(
-	'$name aligns progress with its status key in the built overview',
-	async ({ filename, accepted }): Promise<void> => {
-		await page.viewport(1600, 1000);
+	'$name aligns the progress and status-key columns at $width px',
+	async ({ filename, accepted, width }): Promise<void> => {
+		await page.viewport(width, 1000);
 		const { document: fixture, frame } = await openFixture('reader-demo', '', filename);
 		const status = requiredElement(fixture, '.ex-project-overview-status');
 		const progress = requiredElement(status, 'ex-progress');
-		const legend = requiredElement(status, '.ex-badge-row:last-child');
+		const firstChip = requiredElement(status, 'ex-badge');
 		await expect.poll((): string => progress.textContent ?? '').toContain(accepted);
-		const countBounds = progress.getBoundingClientRect();
-		const keyBounds = legend.getBoundingClientRect();
-		expect(countBounds.top + countBounds.height / 2).toBeCloseTo(
-			keyBounds.top + keyBounds.height / 2,
+		expect(firstChip.getBoundingClientRect().left).toBeCloseTo(
+			progress.getBoundingClientRect().left,
 			0,
 		);
-		expect(keyBounds.left - countBounds.right).toBeLessThan(40);
+		expect(firstChip.getBoundingClientRect().top).toBeGreaterThan(
+			progress.getBoundingClientRect().bottom,
+		);
+		expect(status.scrollWidth).toBeLessThanOrEqual(status.clientWidth);
 		await expect
 			.element(frame.getByRole('heading', { name: 'Pending decisions', exact: true }))
 			.toBeVisible();
+		const decisions = requiredElement(fixture, '#pending-decisions-table');
+		expect(requiredElement(decisions, 'ex-badge[tone="question"]').textContent?.trim()).toBe(
+			'Open',
+		);
 	},
 );
