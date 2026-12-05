@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { commands, page } from 'vitest/browser';
 
 import { commentStorageKey } from '../../../../packages/demistify/src/core/comment-store.ts';
@@ -106,6 +106,76 @@ test('Code and individual Mermaid nodes retain independent comments instead of s
 		.poll((): number => reopened.document.querySelectorAll('.ex-comments-trigger').length)
 		.toBe(1);
 	expect(readCurrentReview(reopened.document).comments).toEqual(saved);
+});
+
+test('a burst of new islands indexes comment targets in one frame', async (): Promise<void> => {
+	const { document: fixture, frame } = await openFixture('review', '', 'targets.html');
+	const root = requiredElement(fixture, 'ex-document');
+	await expect
+		.element(frame.getByRole('button', { name: 'Comments (0)', exact: true }))
+		.toBeVisible();
+	await expect.poll((): number => fixture.querySelectorAll('ex-mermaid[prepared]').length).toBe(3);
+	const query = vi.spyOn(root, 'querySelectorAll');
+
+	try {
+		const wrapper = fixture.createElement('div');
+		root.append(wrapper);
+		for (let index = 0; index < 12; index += 1) {
+			const paragraph = fixture.createElement('p');
+			paragraph.id = `new-review-target-${index}`;
+			paragraph.textContent = `New review target ${index}`;
+			wrapper.append(paragraph);
+			paragraph.dispatchEvent(new Event('island-ready', { bubbles: true }));
+		}
+
+		const scans = (): number =>
+			query.mock.calls.filter(([selector]) => selector === 'table,tr,td,th').length;
+		expect(scans()).toBe(0);
+		const view = fixture.defaultView;
+		if (!view) throw new Error('The fixture has no browser window.');
+		// The owner document schedules its own frame, independently of the test runner.
+		await new Promise<void>((resolve) => view.requestAnimationFrame(() => resolve()));
+		expect(scans()).toBe(1);
+	} finally {
+		query.mockRestore();
+	}
+
+	const added = requiredElement(fixture, '#new-review-target-11');
+	await fixtureLocator(frame, added).hover();
+	await fixtureLocator(frame, requiredElement(added, '[data-comment-control]')).click();
+	await frame
+		.getByRole('textbox', { name: 'Your comment', exact: true })
+		.fill('New island comment');
+	await frame.getByRole('button', { name: 'Add comment', exact: true }).click();
+	expect(readCurrentReview(fixture).comments[0]?.anchor.targetId).toBe('new-review-target-11');
+});
+
+test('immediate text selection anchors to an island waiting to be indexed', async (): Promise<void> => {
+	const { document: fixture, frame } = await openFixture('review', '', 'targets.html');
+	await expect
+		.element(frame.getByRole('button', { name: 'Comments (0)', exact: true }))
+		.toBeVisible();
+	const paragraph = fixture.createElement('p');
+	paragraph.id = 'new-passage';
+	paragraph.textContent = 'Newly rendered passage';
+	requiredElement(fixture, 'ex-document').prepend(paragraph);
+	paragraph.dispatchEvent(new Event('island-ready', { bubbles: true }));
+
+	const selection = fixture.getSelection();
+	if (!selection) throw new Error('The fixture has no selection.');
+	const range = fixture.createRange();
+	range.selectNodeContents(paragraph);
+	selection.removeAllRanges();
+	selection.addRange(range);
+	// Deliver selection while the island's queued refresh has yet to run.
+	fixture.dispatchEvent(new Event('selectionchange'));
+
+	await frame.getByRole('button', { name: 'Comment on selected text', exact: true }).click();
+	await frame
+		.getByRole('textbox', { name: 'Your comment', exact: true })
+		.fill('Selected just after render');
+	await frame.getByRole('button', { name: 'Add comment', exact: true }).click();
+	expect(readCurrentReview(fixture).comments[0]?.anchor.targetId).toBe('new-passage');
 });
 
 test.each([1600, 390])(
