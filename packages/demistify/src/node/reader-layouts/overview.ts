@@ -41,7 +41,7 @@ interface InitiativeOverview {
 }
 
 function nodeLabel(value: string): string {
-	return escapeHtml(value).replace(/\s+/gu, ' ');
+	return value.replace(/\s+/gu, ' ');
 }
 
 const diagramStatusStyles = [
@@ -52,14 +52,23 @@ const diagramStatusStyles = [
 ];
 
 function graph(id: string, label: string, lines: readonly string[]): string {
-	return `<ex-mermaid id="${id}" label="${escapeHtml(label)}"><script type="text/plain">
-flowchart LR
-${[...lines, ...diagramStatusStyles].join('\n')}
-</script></ex-mermaid>`;
+	const source = ['flowchart LR', ...lines, ...diagramStatusStyles].join('\n');
+	// Template text decodes once before Mermaid. Keep record titles literal and HTML inert.
+	const template = source.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+	return `<ex-mermaid id="${id}" label="${escapeHtml(label)}"><template>
+${template}
+</template></ex-mermaid>`;
 }
 
 function deliveryMilestones({ milestone }: OverviewDelivery): readonly string[] {
 	return typeof milestone === 'string' ? [milestone] : milestone;
+}
+
+function milestoneNode(id: string): string {
+	// Keep the numbered milestones' existing links and drawer IDs.
+	return /^M[0-9]+$/u.test(id)
+		? id
+		: `milestone_${id.replace(/[^a-z0-9]/giu, (character) => `_${character.codePointAt(0)?.toString(16)}_`)}`;
 }
 
 function milestoneNodes(
@@ -67,14 +76,16 @@ function milestoneNodes(
 	deliveries: readonly OverviewDelivery[],
 ): string[] {
 	return milestones.flatMap((milestone) => [
-		`${milestone.id}{{"${nodeLabel(`${milestone.id} · ${milestone.title}`)}"}}`,
+		`${milestoneNode(milestone.id)}{{"${nodeLabel(`${milestone.id} · ${milestone.title}`)}"}}`,
 		diagramStatus(
-			milestone.id,
+			milestoneNode(milestone.id),
 			groupedDeliveryStatus(
 				deliveries.filter((delivery) => deliveryMilestones(delivery).includes(milestone.id)),
 			).tone,
 		),
-		...(milestone.after ? [`${milestone.after} --> ${milestone.id}`] : []),
+		...(milestone.after
+			? [`${milestoneNode(milestone.after)} --> ${milestoneNode(milestone.id)}`]
+			: []),
 	]);
 }
 
@@ -169,7 +180,7 @@ ${projects.length ? graph('project-map', 'Project dependencies', projectsByLevel
 			})
 			.join('\n');
 		return overviewDetails(
-			milestone.id,
+			milestoneNode(milestone.id),
 			`${milestone.id} · ${milestone.title}`,
 			`
 <p>${escapeHtml(milestone.summary)}</p><div class="ex-badge-row">${groupStatusBadge(members)} ${deliveryProgress(members)}</div>
@@ -361,7 +372,9 @@ export function renderProjectOverview({
 		]),
 		...members.flatMap((delivery) => [
 			`${delivery.node}["${nodeLabel(deliveryTitle(delivery))}"]`,
-			...deliveryMilestones(delivery).map((milestone) => `${milestone} -.- ${delivery.node}`),
+			...deliveryMilestones(delivery).map(
+				(milestone) => `${milestoneNode(milestone)} -.- ${delivery.node}`,
+			),
 			...getPrerequisites(delivery).map((need) => `${need.node} --> ${delivery.node}`),
 			diagramStatus(delivery.node, deliverableStatus[delivery.record.state].tone),
 		]),
@@ -383,7 +396,7 @@ ${members.length ? graph('delivery-diagram', `${project.title} milestones and de
 	});
 	const milestoneDetails = projectMilestones.map((milestone) =>
 		overviewDetails(
-			milestone.id,
+			milestoneNode(milestone.id),
 			`${milestone.id} · ${milestone.title}`,
 			deliveryGroup({
 				title: project.title,

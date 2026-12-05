@@ -139,6 +139,10 @@ ${renderOverviewWorkLogs(input.workLogs)}`;
 	return `${html.slice(0, location.startOffset)}${header}${intro}\n${body}${html.slice(location.endOffset)}`;
 }
 
+function comparablePath(path: string): string {
+	return path.normalize('NFC').toLowerCase();
+}
+
 export async function writeOverviewPage(source: string, output: string): Promise<void> {
 	const sourceFile = resolve(source);
 	const outputFile = resolve(output);
@@ -152,7 +156,13 @@ export async function writeOverviewPage(source: string, output: string): Promise
 		if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return outputFile;
 		throw error;
 	});
-	if (sourcePath === outputPath || sourceFile === outputFile)
+	// Also guard aliases when the output filename was spelled with a different case.
+	const siblingOutput = resolve(dirname(sourcePath), basename(outputFile));
+	if (
+		comparablePath(sourcePath) === comparablePath(outputPath) ||
+		comparablePath(sourcePath) === comparablePath(siblingOutput) ||
+		comparablePath(sourceFile) === comparablePath(outputFile)
+	)
 		throw new Error('Use a separate output file for the compiled Overview.');
 	const html = await compileOverviewPage(await readFile(sourceFile, 'utf8'), directory);
 	const checked = await checkHtml(html, {

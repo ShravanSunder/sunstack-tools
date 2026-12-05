@@ -120,7 +120,11 @@ function overviewDeliveries(
 }
 
 function namespace(deliverableId: string): string {
-	return deliverableId.slice(0, deliverableId.indexOf('/'));
+	const separator = deliverableId.indexOf('/');
+	if (separator > 0) return deliverableId.slice(0, separator);
+	throw new Error(
+		`Initiative delivery must have a project-qualified ID: ${deliverableId}. Run the initiative check again.`,
+	);
 }
 
 export async function loadInitiativeOverview(

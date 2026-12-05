@@ -83,6 +83,43 @@ test('compiled Project places context above scoped decisions, design pages, and 
 	);
 });
 
+test('compiled milestone labels are literal HTML text and non-numbered milestones keep their drawers', async (): Promise<void> => {
+	const directory = await fixtureDirectory();
+	await writeFile(
+		join(directory, 'initiative.generated.json'),
+		JSON.stringify({
+			version: 3,
+			projects: {},
+			order: [],
+			work: { readyNow: [], needsPlan: [], blocksMost: [], builtNotAccepted: [] },
+			records: [],
+			deliverables: {},
+		}),
+	);
+	await writeFile(
+		join(directory, 'milestones.ts'),
+		`export const milestones = [{id:'pilot-ready',title:'A & B < C > "D"',core:[]}];`,
+	);
+	const html = await compileOverviewPage(
+		page('<ex-initiative-overview src="./initiative.generated.json"></ex-initiative-overview>'),
+		directory,
+	);
+	expect(html).toContain('milestone_pilot_2d_ready{{"pilot-ready · A &amp; B &lt; C > "D""}}');
+	expect(html).toContain('<ex-overview-details id="milestone_pilot_2d_ready"');
+});
+
+test('rejects a case-only source alias without writing the author file', async (): Promise<void> => {
+	const directory = await fixtureDirectory();
+	const source = join(directory, 'Overview.html');
+	const html = page('<p>Keep this source.</p>');
+	await writeFile(source, html);
+
+	await expect(writeOverviewPage(source, join(directory, 'overview.html'))).rejects.toThrow(
+		'separate output file',
+	);
+	expect(await readFile(source, 'utf8')).toBe(html);
+});
+
 test.each([
 	['<p slot="context">First</p><p slot="context">Second</p>', 'Duplicate Overview slot: context.'],
 	['<p slot="aside">Wrong</p>', 'Unknown Overview slot: aside.'],
