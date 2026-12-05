@@ -307,6 +307,27 @@ test('reopening a node edits its saved comment instead of adding another', async
 	});
 });
 
+test('new choices expose their comment controls in the island-ready event', async (): Promise<void> => {
+	const { document: fixture } = await openReviewFixture();
+	const root = requiredElement(fixture, 'ex-document');
+	const choice = fixture.createElement('ex-choice');
+	choice.id = 'new-feedback-choice';
+	choice.setAttribute('title', 'Which sample?');
+	choice.innerHTML = `<ex-option id="new-feedback-option" title="First sample">
+		<template slot="summary">A sample with a comment target.</template>
+	</ex-option>`;
+
+	const ready = new Promise<number>((resolve) => {
+		root.addEventListener('island-ready', (event): void => {
+			if (event.target === choice)
+				resolve(choice.querySelectorAll('#new-feedback-option > [data-comment-control]').length);
+		});
+	});
+	root.append(choice);
+
+	await expect(ready).resolves.toBe(1);
+});
+
 test('choice cards, table rows and inline details keep one stable option comment target', async (): Promise<void> => {
 	const { document: fixture } = await openReviewFixture();
 	const options = [...fixture.querySelectorAll('.ex-choice-option')];
