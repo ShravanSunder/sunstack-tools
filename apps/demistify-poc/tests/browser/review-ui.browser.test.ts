@@ -1299,10 +1299,9 @@ test.each([1600, 390])(
 		const currentPage = requiredElement(menu, 'a[aria-current="page"]');
 		expect(currentPage.textContent).toBe('Long work-log outline');
 		expect(fixture.defaultView?.getComputedStyle(currentPage).textDecorationLine).toBe('none');
-		const morePages = frame.getByRole('button', { name: 'More pages · 1' });
-		await morePages.click();
-		await expect.element(frame.getByRole('combobox', { name: 'Search documents' })).toBeVisible();
-		await userEvent.keyboard('{Escape}');
+		const sibling = frame.getByRole('link', { name: 'Rich content spacing', exact: true });
+		await expect.element(sibling).toBeVisible();
+		await userEvent.keyboard('{Escape}p');
 		await expect.poll(() => menu.matches(':popover-open')).toBe(true);
 		expect(menu.getBoundingClientRect().left).toBeCloseTo(buttonBounds.left, 0);
 		expect(menu.scrollWidth).toBeLessThanOrEqual(menu.clientWidth);

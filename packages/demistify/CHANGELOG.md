@@ -1,5 +1,17 @@
 # @sunstack/demistify
 
+## 1.47.2
+
+### Patch Changes
+
+- 56c08a3: Show the current page's siblings directly in the Pages menu. Keep the parent and the current page's direct children in view, with the current page highlighted.
+
+## 1.47.1
+
+### Patch Changes
+
+- 5c046ae: Place the Pages menu beneath its toolbar button and let it scroll vertically without a horizontal scrollbar.
+
 ## 1.47.0
 
 ### Minor Changes

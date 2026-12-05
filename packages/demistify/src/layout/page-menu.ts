@@ -1,14 +1,11 @@
-import type { SearchDestination } from '../core/document-search.ts';
 import { createPhosphorIcon } from '../core/icons.ts';
 import type { NavigationPage } from '../core/shared-navigation.ts';
 import { NavigationGuide } from './navigation-guide.ts';
 import type { LoadedNavigation } from './shared-navigation.ts';
 
 interface PageMenuContent {
-	readonly controls: readonly (HTMLAnchorElement | HTMLButtonElement)[];
+	readonly controls: readonly HTMLAnchorElement[];
 }
-
-export type OpenSiblingPages = (pages: readonly SearchDestination[], restore: () => void) => void;
 
 function pageAddress(href: string, base: string): string {
 	const address = new URL(href, base);
@@ -26,7 +23,7 @@ export function currentNavigationPage(source: LoadedNavigation): NavigationPage 
 export class PageMenuIsland extends HTMLElement {
 	private readonly rows = document.createElement('div');
 	private readonly guide = new NavigationGuide(this.rows);
-	private controls: readonly (HTMLAnchorElement | HTMLButtonElement)[] = [];
+	private controls: readonly HTMLAnchorElement[] = [];
 
 	connectedCallback(): void {
 		this.guide.replaceRows(this.controls);
@@ -36,23 +33,17 @@ export class PageMenuIsland extends HTMLElement {
 		this.guide.disconnect();
 	}
 
-	render(
-		source: LoadedNavigation,
-		current: NavigationPage,
-		openSiblingPages: OpenSiblingPages,
-	): PageMenuContent {
+	render(source: LoadedNavigation, current: NavigationPage): PageMenuContent {
 		const pages = source.navigation.pages;
 		const parent = pages.find((page) => page.id === current.parent);
-		const siblings = pages.filter(
-			(page) => page.parent === current.parent && page.id !== current.id,
-		);
+		const peers = pages.filter((page) => page.parent === current.parent);
 		const currentDepth = parent ? 1 : 0;
 		const children = pages.filter((page) => page.parent === current.id);
 		this.setAttribute('role', 'navigation');
 
 		function link(
 			page: NavigationPage,
-			relation: 'parent' | 'current' | 'child',
+			relation: 'parent' | 'sibling' | 'current' | 'child',
 		): HTMLAnchorElement {
 			const entry = document.createElement('a');
 			entry.href = new URL(page.href, source.sourceUrl).href;
@@ -70,40 +61,13 @@ export class PageMenuIsland extends HTMLElement {
 			return entry;
 		}
 
-		const controls: (HTMLAnchorElement | HTMLButtonElement)[] = parent
-			? [link(parent, 'parent')]
-			: [];
-		if (siblings.length) {
-			const browse = document.createElement('button');
-			browse.type = 'button';
-			browse.dataset['pageRelation'] = 'more';
-			browse.dataset['pageDepth'] = String(currentDepth);
-			browse.setAttribute('aria-haspopup', 'dialog');
-			const label = document.createElement('span');
-			label.textContent = `More pages · ${siblings.length}`;
-			browse.append(createPhosphorIcon('list'), label);
-			browse.addEventListener('click', (): void => {
-				this.hidePopover();
-				openSiblingPages(
-					siblings.map((sibling): SearchDestination => ({
-						kind: 'page',
-						title: sibling.title,
-						pageTitle: sibling.title,
-						ancestors: parent ? [parent.title] : [],
-						href: new URL(sibling.href, source.sourceUrl).href,
-						icon: sibling.icon,
-					})),
-					(): void => {
-						if (!this.isConnected) return;
-						this.showPopover();
-						browse.focus({ preventScroll: true });
-					},
-				);
-			});
-			controls.push(browse);
-		}
+		const controls = parent ? [link(parent, 'parent')] : [];
 		const currentLink = link(current, 'current');
-		controls.push(currentLink, ...children.map((page) => link(page, 'child')));
+		for (const peer of peers) {
+			if (peer.id === current.id)
+				controls.push(currentLink, ...children.map((page) => link(page, 'child')));
+			else controls.push(link(peer, 'sibling'));
+		}
 		this.controls = controls;
 		this.rows.classList.add('ex-page-menu-links');
 		this.replaceChildren(this.rows);

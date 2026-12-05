@@ -308,7 +308,10 @@ test('Cmd-K keeps the live directory URL for the current page and its Map record
 	fixture.defaultView?.history.replaceState(null, '', liveAddress);
 	await frame.getByRole('button', { name: 'Search documents', exact: true }).click();
 	const dialog = frame.getByRole('dialog', { name: 'Search documents', exact: true });
-	const entry = dialog.getByRole('option', { name: /Directory page/ });
+	const entry = dialog.getByRole('option', {
+		name: 'Initiative › Project › Directory page',
+		exact: true,
+	});
 	await expect.element(entry).toHaveAttribute('href', liveAddress);
 	await expect.element(entry).toHaveAttribute('aria-current', 'page');
 	await entry.click();
@@ -767,7 +770,7 @@ test.each([
 	{ width: 390, theme: 'light' },
 	{ width: 390, theme: 'dark' },
 ])(
-	'hierarchical Pages preserves its placement and sibling search at $width in $theme',
+	'hierarchical Pages shows its direct family and preserves its placement at $width in $theme',
 	async ({ width, theme }): Promise<void> => {
 		await page.viewport(width, 1000);
 		const { document: fixture, frame } = await openFixture(
@@ -811,18 +814,25 @@ test.each([
 		await trigger.click();
 		const menu = requiredElement(fixture, 'ex-page-menu:popover-open');
 		const links = [...menu.querySelectorAll('a')];
-		expect(links.map((link) => [link.textContent, link.dataset['pageRelation']])).toEqual([
-			['Project', 'parent'],
-			['Specification', 'current'],
+		expect(
+			links.map((link) => [
+				link.textContent,
+				link.dataset['pageRelation'],
+				link.dataset['pageDepth'],
+			]),
+		).toEqual([
+			['Project', 'parent', '0'],
+			['Requirements', 'sibling', '1'],
+			['Specification', 'current', '1'],
+			['Examples', 'child', '2'],
+			['Directory page', 'sibling', '1'],
 		]);
 		const selection = requiredElement(menu, 'a[aria-current="page"]');
 		expect(selection.textContent).toBe('Specification');
-		const more = requiredElement(menu, 'button[data-page-relation="more"]');
-		expect(more.textContent).toBe('More pages · 1');
-		expect(more.nextElementSibling).toBe(selection);
-		expect(more.getBoundingClientRect().x).toBe(selection.getBoundingClientRect().x);
-		expect(more.getBoundingClientRect().width).toBe(selection.getBoundingClientRect().width);
-		expect(more.getBoundingClientRect().height).toBe(selection.getBoundingClientRect().height);
+		expect(fixture.activeElement).toBe(selection);
+		const sibling = requiredElement(menu, 'a[data-page-relation="sibling"]');
+		expect(sibling.getBoundingClientRect().x).toBe(selection.getBoundingClientRect().x);
+		expect(sibling.getBoundingClientRect().width).toBe(selection.getBoundingClientRect().width);
 		await expect
 			.poll(() => menu.querySelector('.ex-nav-guide path')?.getAttribute('d') ?? '')
 			.toMatch(/C/);
@@ -853,23 +863,19 @@ test.each([
 		await userEvent.keyboard('p');
 		expect(menu.matches(':popover-open')).toBe(false);
 		await userEvent.keyboard('p{ArrowUp}');
-		expect(fixture.activeElement).toBe(more);
-		await userEvent.keyboard('{Enter}');
+		expect(fixture.activeElement).toBe(sibling);
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+		expect(fixture.activeElement?.textContent).toBe('Examples');
+		await userEvent.keyboard('{End}');
+		expect(fixture.activeElement?.textContent).toBe('Directory page');
+		await userEvent.keyboard('{Home}');
+		expect(fixture.activeElement?.textContent).toBe('Project');
+		await userEvent.keyboard('p{Control>}k{/Control}');
 		const search = frame.getByRole('dialog', {
 			name: 'Search documents',
 			exact: true,
 			includeHidden: true,
 		});
-		await expect.element(search).toBeVisible();
-		expect(menu.matches(':popover-open')).toBe(false);
-		expect(
-			[...fixture.querySelectorAll('.ex-command-results strong')].map((row) => row.textContent),
-		).toEqual(['Directory page']);
-		await userEvent.keyboard('{Escape}');
-		await expect.poll(() => fixture.activeElement).toBe(more);
-		expect(menu.matches(':popover-open')).toBe(true);
-		expect(selection.getAttribute('aria-current')).toBe('page');
-		await userEvent.keyboard('p{Control>}k{/Control}');
 		await expect.element(search).toBeVisible();
 		expect(fixture.querySelectorAll('.ex-command-results strong').length).toBeGreaterThan(1);
 		await userEvent.keyboard('{Control>}k{/Control}');

@@ -169,15 +169,6 @@ export class DocumentSearch {
 		this.showSearch(scope, this.withHierarchy(this.entries()), placeholder);
 	}
 
-	openSiblingPages(pages: readonly SearchDestination[], restore: () => void): void {
-		this.restoreFocus = restore;
-		this.showSearch(
-			'pages',
-			pages,
-			`Search ${pages.length} other ${pages.length === 1 ? 'page' : 'pages'}`,
-		);
-	}
-
 	private showSearch(
 		scope: SearchScope,
 		destinations: readonly SearchDestination[],
