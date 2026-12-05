@@ -1,4 +1,4 @@
-import { renderOverviewDelivery } from '@sunstack/demistify/reader-layouts';
+import { renderOverviewDelivery, renderProjectOverview } from '@sunstack/demistify/reader-layouts';
 import { parse } from 'parse5';
 import { expect, test } from 'vitest';
 
@@ -46,6 +46,21 @@ test('a changed delivery reaches the initiative and project graph, directory and
 	expect(accepted['full-account.html']).toContain('The expiry check passed');
 });
 
+test('a prerequisite loaded from a separate snapshot is rendered once under its own project', (): void => {
+	const { milestones, projects } = readerDemoRecords();
+	const recovery = projects[0];
+	if (!recovery) throw new Error('Missing Recovery project');
+	const cards = structuredClone(projects.flatMap(({ deliveries }) => deliveries));
+	const html = renderProjectOverview({
+		project: recovery,
+		milestones,
+		deliveries: cards,
+		decisions: [],
+	});
+
+	expect(html.match(/<ex-overview-details id="Save"/gu)).toHaveLength(1);
+	expect(byId(html, 'delivery-diagram')).toContain('Save --> Resume');
+});
 test('a delivery with no tasks and checks keeps descriptive empties without gauges or tables', (): void => {
 	const delivery = readerDemoRecords().projects[0]?.deliveries[0];
 	if (!delivery) throw new Error('Missing example delivery');

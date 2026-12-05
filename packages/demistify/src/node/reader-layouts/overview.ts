@@ -313,9 +313,12 @@ export function renderProjectOverview({
 	const projectMilestones = milestones.filter((milestone) =>
 		members.some((delivery) => delivery.milestone === milestone.id),
 	);
-	const external = [...new Set(members.flatMap(getPrerequisites))].filter(
-		(delivery) => !members.includes(delivery),
-	);
+	const memberIds = new Set(members.map(({ record }) => record.id));
+	const external = [
+		...new Map(
+			members.flatMap(getPrerequisites).map((delivery) => [delivery.record.id, delivery]),
+		).values(),
+	].filter(({ record }) => !memberIds.has(record.id));
 	const lines = [
 		...milestoneNodes(
 			projectMilestones.map((milestone) =>

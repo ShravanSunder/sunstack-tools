@@ -25,3 +25,15 @@ node docs/wip/2026-12-02-demistify-standard-pages/build-review.mjs tmp/standard-
 The `before/` and `after/` routes are generated. Resolve an evidence ID from the Full Account in a built preview or from `example-records.mjs`.
 
 The review opens at [the local review URL](http://127.0.0.1:53260/index.html). The HTML imports the 1.47.2 Demistify runtime and fonts from the v1 CDN. The sample pages load the theme built from this review branch, including its drawer and navigation styles. The example records are fictional. The review does not change the public component API or adopt the layouts in Central.
+
+## Authoring against real records
+
+For delivery status, read the delivery's `record.state`. Read the check result from
+`record.verification.checks[].state`. When a historical receipt and the current structured
+status differ, attribute both to their sources and keep the structured status in the overview.
+Copy the exact fragment from the check's evidence URL to link a Work Log claim.
+
+In the local Wakes exercise, `initiative.intro.html` and `project.intro.html` fill the two
+intro positions, and `d99.body.html` fills the decision explanation. The structured record
+supplies the decision text, options, state, and selected answer. These filenames belong to
+the local exercise adapter. The user-facing slot syntax is still a proposal.
