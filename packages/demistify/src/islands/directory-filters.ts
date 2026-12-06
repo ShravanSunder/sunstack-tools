@@ -578,6 +578,10 @@ export class DirectoryFiltersIsland extends HTMLElement {
 			if (values.size) this.selected.set(choice.facet.key, [...values]);
 			else this.selected.delete(choice.facet.key);
 			if (!this.split || this.input.value) this.facet = undefined;
+			else {
+				this.facet = choice.facet;
+				this.previewFacet = choice.facet;
+			}
 			this.input.value = '';
 			this.refresh(this.split && this.facet !== undefined);
 			if (this.split && this.facet) {

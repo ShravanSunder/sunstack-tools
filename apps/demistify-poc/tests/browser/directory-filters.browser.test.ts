@@ -146,6 +146,17 @@ test('desktop category preview is not committed and value toggles retain keyboar
 	expect(active && fixture.getElementById(active)?.textContent).toContain('Pilot verification');
 	await userEvent.keyboard('{Enter}');
 	expect(new URL(fixture.URL).searchParams.has('project')).toBe(false);
+	await userEvent.keyboard('{ArrowLeft}');
+	await frame.getByRole('option', { name: /Pilot verification/ }).click();
+	expect(new URL(fixture.URL).searchParams.get('project')).toBe('pilot');
+	const previewActive = requiredElement(fixture, '[role="combobox"]').getAttribute(
+		'aria-activedescendant',
+	);
+	expect(previewActive && fixture.getElementById(previewActive)?.textContent).toContain(
+		'Pilot verification',
+	);
+	await userEvent.keyboard('{Enter}');
+	expect(new URL(fixture.URL).searchParams.has('project')).toBe(false);
 });
 
 test('unknown deep link stays visible and date range filters records with known dates', async (): Promise<void> => {
