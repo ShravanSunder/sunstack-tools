@@ -6,6 +6,7 @@ export {
 	renderOverviewPendingDecisions,
 	renderOverviewWorkLogs,
 	renderProjectOverview,
+	renderProjectsDirectory,
 	renderProjectOverviewLinks,
 } from './overview.ts';
 export type { OverviewMilestone, OverviewProject } from './overview.ts';

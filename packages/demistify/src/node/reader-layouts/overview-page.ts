@@ -15,6 +15,7 @@ import {
 	renderMilestoneOverview,
 	renderOverviewWorkLogs,
 	renderProjectOverview,
+	renderProjectsDirectory,
 	renderProjectOverviewLinks,
 } from './overview.ts';
 import { renderTypedWorkLog } from './records.ts';
@@ -93,6 +94,7 @@ export async function compileOverviewPage(
 			'ex-initiative-overview',
 			'ex-project-overview',
 			'ex-milestone-overview',
+			'ex-projects-directory',
 			'ex-milestones-directory',
 			'ex-decisions-directory',
 			'ex-work-log-directory',
@@ -207,13 +209,15 @@ ${renderOverviewWorkLogs(input.workLogs, workLogsHref)}`;
 			? view.milestones?.find((item) => item.id === selectedMilestone)?.overview
 			: workLogPage
 				? view.workLogs?.find((item) => item.id === selectedLog)?.page
-				: overview.tagName === 'ex-milestones-directory'
-					? view.directories?.milestones
-					: overview.tagName === 'ex-decisions-directory'
-						? view.directories?.decisions
-						: overview.tagName === 'ex-work-log-directory'
-							? view.directories?.workLogs
-							: undefined;
+				: overview.tagName === 'ex-projects-directory'
+					? view.directories?.projects
+					: overview.tagName === 'ex-milestones-directory'
+						? view.directories?.milestones
+						: overview.tagName === 'ex-decisions-directory'
+							? view.directories?.decisions
+							: overview.tagName === 'ex-work-log-directory'
+								? view.directories?.workLogs
+								: undefined;
 		if (
 			expected &&
 			outputFile &&
@@ -287,6 +291,12 @@ ${renderOverviewWorkLogs(input.workLogs, workLogsHref)}`;
 			body =
 				directoryLinks(view.directories, href, filter, view.overviewPage) +
 				renderTypedWorkLog({ view, log, slots, href }) +
+				context;
+		} else if (overview.tagName === 'ex-projects-directory') {
+			const { projects, milestones } = await loadInitiativeOverview(source, directory);
+			body =
+				directoryLinks(view.directories, href, undefined, view.overviewPage) +
+				renderProjectsDirectory(projects, milestones) +
 				context;
 		} else if (overview.tagName === 'ex-milestones-directory')
 			body =

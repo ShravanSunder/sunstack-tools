@@ -147,11 +147,12 @@ After `demistify initiative check --write`, run `demistify overview index.source
 
 ### Standard scoped reader pages
 
-Declare the three directory destinations and dated reports in the initiative's `reader` field. Each directory is an initiative child. Milestone overviews belong under Milestones Directory. Initiative and milestone reports belong under Work Log Directory; project reports belong under their owning project. Cross-links do not change ownership. Register existing authored decision documents in `decisionPages`; `milestonePages` and `workLogPages` can register historical source/archival pages without inventing new delivery or log records.
+Declare the four directory destinations and dated reports in the initiative's `reader` field. Each directory is an initiative child. Projects Directory lists the same project progress rows as the initiative overview tab, with a milestone filter. Milestone overviews belong under Milestones Directory. Initiative and milestone reports belong under Work Log Directory; project reports belong under their owning project. Cross-links do not change ownership. Register existing authored decision documents in `decisionPages`; `milestonePages` and `workLogPages` can register historical source/archival pages without inventing new delivery or log records.
 
 ```ts
 reader: {
   directories: {
+    projects: 'projects-directory.html',
     milestones: 'milestones-directory.html',
     decisions: 'decisions-directory.html',
     workLogs: 'work-log-directory.html',
@@ -176,6 +177,7 @@ Milestone membership remains in `milestones.ts`, with a unique ID, title, core d
 Each registered standard reader page has one of the following declarations directly within `ex-document` in a separate authoring file. Keep the registered output beside the authoring file. Use the correct relative path to the checked `initiative.generated.json`.
 
 ```html
+<ex-projects-directory src="./initiative.generated.json"></ex-projects-directory>
 <ex-milestones-directory src="./initiative.generated.json"></ex-milestones-directory>
 <ex-decisions-directory src="./initiative.generated.json"></ex-decisions-directory>
 <ex-work-log-directory src="./initiative.generated.json"></ex-work-log-directory>

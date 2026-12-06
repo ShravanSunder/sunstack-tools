@@ -737,6 +737,7 @@ export async function checkHtml(source: string, options: CheckOptions = {}): Pro
 				'ex-initiative-overview',
 				'ex-project-overview',
 				'ex-milestone-overview',
+				'ex-projects-directory',
 				'ex-milestones-directory',
 				'ex-decisions-directory',
 				'ex-work-log-directory',

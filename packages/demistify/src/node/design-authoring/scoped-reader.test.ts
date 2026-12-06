@@ -24,6 +24,7 @@ const paths = [
 	'project/log.html',
 	'worklog.html',
 	'account.html',
+	'projects.html',
 ];
 const registry = new Map(
 	paths.map((href, index): [string, NavigationPage] => [
@@ -48,6 +49,7 @@ const projects: InitiativeView['projects'] = {
 };
 const reader = authoredReaderSchema.parse({
 	directories: {
+		projects: 'projects.html',
 		milestones: 'milestones.html',
 		decisions: 'decisions.html',
 		workLogs: 'logs.html',
@@ -83,6 +85,7 @@ const milestones = milestoneRecordsSchema.parse([
 ]);
 test('canonical role parents come from scope rather than file or cross-links', (): void => {
 	const result = scopedNavigationRegistry(root, registry, reader, milestones, projects);
+	expect(result.get('/fixture/projects.html')).toMatchObject({ parent: 'home', icon: 'kanban' });
 	expect(result.get('/fixture/m1.html')?.parent).toBe('page-1');
 	expect(result.get('/fixture/project/log.html')?.parent).toBe('page-5');
 	expect(result.get('/fixture/worklog.html')?.parent).toBe('page-3');
@@ -185,6 +188,7 @@ test('decision scope is validated independently from directory registration', ()
 
 test('canonical directory and milestone declarations cannot claim a different page identity', async (): Promise<void> => {
 	const pages = new Map<string, string>([
+		['projects.html', '<ex-projects-directory></ex-projects-directory>'],
 		['milestones.html', '<ex-milestones-directory></ex-milestones-directory>'],
 		['decisions.html', '<ex-decisions-directory></ex-decisions-directory>'],
 		['logs.html', '<ex-work-log-directory></ex-work-log-directory>'],

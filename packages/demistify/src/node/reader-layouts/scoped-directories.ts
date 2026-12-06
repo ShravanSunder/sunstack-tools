@@ -42,6 +42,11 @@ export function directoryLinks(
 					]
 				: []),
 			{
+				title: 'Projects Directory',
+				href: href(directories.projects) + (filter?.key === 'milestone' ? query : ''),
+				icon: readerEntityVisuals.project.icon,
+			},
+			{
 				title: 'Milestones Directory',
 				href: href(directories.milestones) + (filter?.key === 'project' ? query : ''),
 				icon: readerEntityVisuals.milestone.icon,

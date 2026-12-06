@@ -52,7 +52,7 @@ export type DesignAssumption = RecordFields & { kind: 'assumption'; by: AgentAct
 export type MilestoneRecord = { id: string; title: string; summary?: string; after?: string | readonly string[]; prerequisites?: readonly string[]; core: readonly string[]; overview?: string };
 export type WorkLogEntry = { id: string; section: 'decide' | 'done' | 'next' | 'changes' | 'verified' | 'unverified'; responsibleLead?: string; projects?: readonly string[]; milestones?: readonly string[]; references: readonly { kind: 'decision' | 'deliverable' | 'check'; id: string }[]; evidence: readonly { page: string; fragment: string }[] };
 export type WorkLogRecord = { id: string; title: string; date: string; reportedAt?: string; lead: string; scope: { kind: 'initiative' } | { kind: 'project'; project: string } | { kind: 'milestone'; milestone: string }; projects: readonly string[]; milestones: readonly string[]; page: string; fullAccount?: string; entries: readonly WorkLogEntry[] };
-export type InitiativeReader = { directories: { milestones: string; decisions: string; workLogs: string }; decisionPages?: readonly string[]; milestonePages?: readonly string[]; workLogPages?: readonly string[]; workLogs?: readonly WorkLogRecord[] };
+export type InitiativeReader = { directories: { projects: string; milestones: string; decisions: string; workLogs: string }; decisionPages?: readonly string[]; milestonePages?: readonly string[]; workLogPages?: readonly string[]; workLogs?: readonly WorkLogRecord[] };
 export type DesignCore<TRecordId extends string = KnownRecordId> = {
   pages: readonly Page[];
   workLogs?: Readonly<Record<string, string>>;

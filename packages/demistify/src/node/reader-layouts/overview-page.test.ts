@@ -195,6 +195,7 @@ test('compiles the three directories, a scoped milestone, and typed work-log ent
 			},
 			milestones: [{ id: 'M2', title: 'Recovery', core: ['sessions/DEL-01'], overview: 'm2.html' }],
 			directories: {
+				projects: 'projects.html',
 				milestones: 'milestones.html',
 				decisions: 'decisions.html',
 				workLogs: 'logs.html',
@@ -230,6 +231,12 @@ test('compiles the three directories, a scoped milestone, and typed work-log ent
 			page(`<${tag} src="./initiative.generated.json" ${attributes}>${slots}</${tag}>`),
 			directory,
 		);
+	const projects = await compile('ex-projects-directory');
+	expect(projects).toContain('<ex-directory-filters>');
+	expect(projects).toContain('project-directory-table');
+	expect(projects).toContain('href="sessions/index.html"');
+	expect(projects).toContain('href="m2.html"');
+	expect(projects).toContain('<ex-badge icon="flag">M2</ex-badge>');
 	const milestones = await compile('ex-milestones-directory');
 	expect(milestones).toContain('href="m2.html"');
 	expect(milestones).toContain('Contributing projects');
@@ -248,6 +255,7 @@ test('compiles the three directories, a scoped milestone, and typed work-log ent
 	expect(workLogs).toContain('class="ph ph-clock" aria-hidden="true"></i><span>Date</span>');
 	expect(workLogs).toContain('m2-lead');
 	const milestone = await compile('ex-milestone-overview', 'milestone="M2"');
+	expect(milestone).toContain('projects.html?milestone=M2');
 	expect(milestone).toContain('decisions.html?milestone=M2');
 	expect(milestone).toContain('Choose retention');
 	expect(milestone).toContain('Recovery report');

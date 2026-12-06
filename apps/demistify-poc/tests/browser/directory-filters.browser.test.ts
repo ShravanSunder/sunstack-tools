@@ -78,6 +78,32 @@ test.each([
 	},
 );
 
+test.each([1600, 390])(
+	'long selected filter uses available space at %i px',
+	async (width): Promise<void> => {
+		await page.viewport(width, 900);
+		const { document: fixture, frame } = await openFixture(
+			'ui',
+			'?project=sessions',
+			'directory-filters.html',
+		);
+		await expect
+			.element(
+				frame.getByRole('button', {
+					name: /Remove filter: Project: Sessions with persistent records and reconnect controls/,
+				}),
+			)
+			.toBeVisible();
+		const token = requiredElement(fixture, '.ex-directory-token');
+		const label = requiredElement(token, 'span');
+		if (width === 1600) expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 1);
+		expect(token.getBoundingClientRect().right).toBeLessThanOrEqual(
+			fixture.documentElement.clientWidth,
+		);
+		await expect.element(frame.getByRole('combobox', { name: 'Filter records' })).toBeVisible();
+	},
+);
+
 test('unknown deep link stays visible and date range filters records with known dates', async (): Promise<void> => {
 	const { document: fixture, frame } = await openFixture(
 		'ui',

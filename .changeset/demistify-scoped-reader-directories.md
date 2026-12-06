@@ -2,7 +2,7 @@
 '@sunstack/demistify': minor
 ---
 
-Compile checked milestone overviews and scoped Milestones, Decisions, and Work Log directories. Derive canonical page ownership and dated reporting records from initiative data, preserve record and evidence links, and share keyboard-driven, URL-backed filters with category icons across all three directories. Project overview links open the Milestones Directory filtered to that project's contributions.
+Compile checked milestone overviews and scoped Projects, Milestones, Decisions, and Work Log directories. Derive canonical page ownership and dated reporting records from initiative data, preserve record and evidence links, and share keyboard-driven, URL-backed filters with category icons across all four directories. Project overview links open the Milestones Directory filtered to that project's contributions.
 
 Show project and milestone chips on pending decisions, decision cards, work log entries, and directory rows. Work log entries derive scope from their own checked references.
 
@@ -13,3 +13,5 @@ Support optional checked Working Lead aliases and explicit per-entry work-log sc
 Use one 24px tree indentation step, connected elbows, default node icons and circular disclosure controls. Place Projects before Decision in the overview and decision index tables. Make the filter keyboard shortcut a compact keycap. Anchor dropdowns directly to the field with a floating shadow and place the count and Clear all above the field. Inset and animate the tree disclosure chevron.
 
 Keep standard ruling anchors unique, and allow long inline code and preformatted text to fit the narrow reader without widening the page.
+
+Add the canonical Projects Directory with milestone filtering and shared project progress rows. Remove redundant glossary markers from decision headers and let selected filter labels use the available width.

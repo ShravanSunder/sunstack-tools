@@ -38,6 +38,8 @@ test.each([
 			decision.document,
 			'ex-section-item[record="D1"] .ex-record-state-line',
 		);
+		expect(metadata.textContent).toContain('D1');
+		expect(metadata.querySelector('.ex-glossary-marker')).toBeNull();
 		const projectChip = requiredElement(metadata, 'ex-badge[icon="kanban"]');
 		const milestoneChip = requiredElement(metadata, 'ex-badge[icon="flag"]');
 		const overviewChip = requiredElement(
@@ -190,6 +192,9 @@ test.each([1600, 390])(
 		const ruling = requiredElement(fixtureDocument, 'ex-section-item[record="D2"]');
 		expect(ruling.querySelectorAll('[id="D2"]')).toHaveLength(0);
 		expect(ruling.id).toBe('D2');
+		expect(
+			requiredElement(ruling, '.ex-record-state-line').querySelector('.ex-glossary-marker'),
+		).toBeNull();
 		expect(requiredElement(ruling, 'ex-badge[icon="kanban"]').textContent).toContain(
 			'Session recovery',
 		);

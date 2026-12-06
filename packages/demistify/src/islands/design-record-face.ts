@@ -1,7 +1,7 @@
 import { decisionDetailsId, type RecordFace } from '../core/design-record-view.ts';
 import { assumptionStateGlossary, decisionStatusGlossary } from '../core/glossary.ts';
 import { readerEntityVisuals } from '../core/icons.ts';
-import { explainRecord, glossaryTerm } from './glossary.ts';
+import { glossaryTerm } from './glossary.ts';
 
 export const choiceRecordFaces = new WeakMap<HTMLElement, RecordFace>();
 
@@ -89,13 +89,11 @@ export function recordStateLine(
 		const { label, icon } = recordKindBadges[ruledBy];
 		const badge = recordCategoryBadge(label);
 		badge.setAttribute('icon', icon);
-		const kind = document.createElement('span');
-		kind.append(badge, explainRecord(label, ruledBy));
-		chips.append(kind);
+		chips.append(badge);
 	}
 	const presentation = recordPresentation(record);
 
-	const facts: (string | Node)[] = [record.id, explainRecord(record.id, record.kind)];
+	const facts: (string | Node)[] = [record.id];
 	let date: string | undefined;
 	if (record.kind === 'assumption') {
 		chips.append(recordCategoryBadge(record.weight));
@@ -138,7 +136,7 @@ export function recordStateLine(
 		}).format(new Date(date));
 		plain.append(' · ', time);
 	}
-	if (replacement) plain.append(` · Replaced by ${replacement}`, explainRecord(replacement));
+	if (replacement) plain.append(` · Replaced by ${replacement}`);
 	metadata.append(plain);
 	if (factsFirst && chips.childElementCount) metadata.append(chips);
 	return metadata;

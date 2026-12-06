@@ -39,6 +39,7 @@ export function projectReaderMetadata(
 ): { directories: AuthoredReader['directories']; workLogs: AuthoredReader['workLogs'] } {
 	return {
 		directories: {
+			projects: readerPageHref(root, reader.directories.projects),
 			milestones: readerPageHref(root, reader.directories.milestones),
 			decisions: readerPageHref(root, reader.directories.decisions),
 			workLogs: readerPageHref(root, reader.directories.workLogs),
@@ -136,9 +137,12 @@ function* readerPageDeclarations(node: DefaultTreeAdapterMap['node']): Generator
 		if (node.tagName === 'meta' && attrs.get('name') === 'demistify-reader-page')
 			yield attrs.get('content') ?? '';
 		if (
-			['ex-milestones-directory', 'ex-decisions-directory', 'ex-work-log-directory'].includes(
-				node.tagName,
-			)
+			[
+				'ex-projects-directory',
+				'ex-milestones-directory',
+				'ex-decisions-directory',
+				'ex-work-log-directory',
+			].includes(node.tagName)
 		)
 			yield node.tagName;
 		if (node.tagName === 'ex-milestone-overview')
@@ -173,6 +177,7 @@ export async function validateReaderRecords({
 	const milestoneIds = new Set(milestones.map((record) => record.id));
 	const recordIds = new Map(view.records.map((record) => [record.id, record]));
 	const rolePages = [
+		{ page: reader.directories.projects, role: 'ex-projects-directory', legacy: false },
 		{ page: reader.directories.milestones, role: 'ex-milestones-directory', legacy: false },
 		{ page: reader.directories.decisions, role: 'ex-decisions-directory', legacy: false },
 		{ page: reader.directories.workLogs, role: 'ex-work-log-directory', legacy: false },
@@ -293,6 +298,13 @@ export function scopedNavigationRegistry(
 		result.set(file, next);
 		return next;
 	};
+	assign(
+		reader.directories.projects,
+		rootPage.id,
+		'page',
+		undefined,
+		readerEntityVisuals.project.icon,
+	);
 	const milestonesDirectory = assign(
 		reader.directories.milestones,
 		rootPage.id,

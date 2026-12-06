@@ -22,6 +22,7 @@ export const milestoneRecordsSchema = z.array(milestoneRecordSchema);
 export type MilestoneRecord = z.infer<typeof milestoneRecordSchema>;
 
 export const readerDirectoriesSchema = z.strictObject({
+	projects: htmlPage,
 	milestones: htmlPage,
 	decisions: htmlPage,
 	workLogs: htmlPage,

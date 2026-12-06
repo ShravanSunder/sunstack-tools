@@ -175,6 +175,10 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 			milestone: text('Stable milestone ID.', true),
 		},
 	},
+	'ex-projects-directory': {
+		description: 'Compile the filterable projects directory from checked initiative data.',
+		attributes: { src: text('Relative initiative.generated.json output.', true) },
+	},
 	'ex-milestones-directory': {
 		description: 'Compile the milestone directory from checked initiative data.',
 		attributes: { src: text('Relative initiative.generated.json output.', true) },

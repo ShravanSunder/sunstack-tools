@@ -13,6 +13,7 @@ import {
 	type OverviewDelivery,
 	type OverviewLaterPrerequisite,
 } from './delivery.ts';
+import { renderFilteredDirectory } from './directory.ts';
 import {
 	overviewDetails,
 	progressCount,
@@ -23,6 +24,7 @@ import {
 	readerMetadataChips,
 	renderProjectOverviewLinks,
 	statusBadge,
+	type TableLayout,
 } from './markup.ts';
 
 export interface OverviewMilestone {
@@ -170,6 +172,59 @@ ${directory}
 </ex-tabs>`;
 }
 
+function projectMilestoneIds(project: OverviewProject): string[] {
+	return [...new Set(project.deliveries.flatMap(deliveryMilestones))];
+}
+
+function projectDirectoryTable(
+	projects: readonly OverviewProject[],
+	milestones: readonly OverviewMilestone[],
+): TableLayout {
+	const byId = new Map(milestones.map((milestone) => [milestone.id, milestone]));
+	return {
+		columns: [
+			readerColumns.project,
+			readerColumns.milestones,
+			readerColumns.status,
+			readerColumns.accepted,
+		],
+		rows: projects.map((project) => [
+			readerLink(project.href, project.title),
+			readerMetadataChips(
+				projectMilestoneIds(project).map((id) => {
+					const milestone = byId.get(id);
+					return milestone?.href
+						? { label: id, icon: readerMetadataIcons.milestone, href: milestone.href }
+						: { label: id, icon: readerMetadataIcons.milestone };
+				}),
+				'None',
+			),
+			groupStatusBadge(project.deliveries),
+			deliveryProgress(project.deliveries),
+		]),
+		rowHeading: 0,
+		empty: 'No projects registered.',
+		id: 'project-directory-table',
+	};
+}
+
+export function renderProjectsDirectory(
+	projects: readonly OverviewProject[],
+	milestones: readonly OverviewMilestone[],
+): string {
+	return renderFilteredDirectory(projectDirectoryTable(projects, milestones), {
+		date: false,
+		facets: [
+			{
+				key: 'milestone',
+				...readerColumns.milestone,
+				options: milestones.map(({ id, title }) => ({ value: id, label: `${id} · ${title}` })),
+			},
+		],
+		rows: projects.map((project) => ({ facets: { milestone: projectMilestoneIds(project) } })),
+	});
+}
+
 export function renderInitiativeOverview({
 	milestones,
 	projects,
@@ -180,23 +235,7 @@ export function renderInitiativeOverview({
 	workLogsHref,
 }: InitiativeOverview): string {
 	const deliveries = projects.flatMap((project) => project.deliveries);
-	const directory = readerTable({
-		columns: [
-			readerColumns.project,
-			readerColumns.milestones,
-			readerColumns.status,
-			readerColumns.accepted,
-		],
-		rows: projects.map((project) => [
-			readerLink(project.href, project.title),
-			escapeHtml([...new Set(project.deliveries.flatMap(deliveryMilestones))].join(', ') || 'None'),
-			groupStatusBadge(project.deliveries),
-			deliveryProgress(project.deliveries),
-		]),
-		rowHeading: 0,
-		empty: 'No projects registered.',
-		id: 'project-directory-table',
-	});
+	const directory = readerTable(projectDirectoryTable(projects, milestones));
 	const milestoneGraph = milestones.length
 		? `<h2 id="milestones">Milestones</h2><p>Select a milestone to see contributions grouped by project.</p>
 ${graph('milestone-chain', 'Milestone sequence', milestoneNodes(milestones, deliveries))}`
