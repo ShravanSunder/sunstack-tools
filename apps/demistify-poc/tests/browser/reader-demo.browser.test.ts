@@ -185,6 +185,18 @@ test.each([1600, 390])(
 				}),
 			)
 			.toBeVisible();
+		const fixtureDocument = document.querySelector<HTMLIFrameElement>('iframe')?.contentDocument;
+		if (!fixtureDocument) throw new Error('Missing decision page document.');
+		const ruling = requiredElement(fixtureDocument, 'ex-section-item[record="D2"]');
+		expect(ruling.querySelectorAll('[id="D2"]')).toHaveLength(0);
+		expect(ruling.id).toBe('D2');
+		expect(requiredElement(ruling, 'ex-badge[icon="kanban"]').textContent).toContain(
+			'Session recovery',
+		);
+		expect(requiredElement(ruling, 'ex-badge[icon="flag"]').textContent).toContain('M2');
+		expect(requiredElement(ruling, 'ex-badge[icon="user"]').textContent).toContain(
+			'Working Lead not recorded',
+		);
 		await frame.getByRole('link', { name: 'After the answer', exact: true }).click();
 		await expect
 			.element(frame.getByText('Keep the result for one day.', { exact: true }))

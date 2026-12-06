@@ -3,7 +3,7 @@ import { parseFragment } from 'parse5';
 import { type DecisionRecord } from '../../core/decision-record.ts';
 import { type DesignRecordView, type ReaderMetadataChip } from '../../core/design-record-view.ts';
 import { escapeHtml } from '../../core/html-text.ts';
-import { readerMetadataIcons } from '../../core/icons.ts';
+import { readerEntityVisuals, readerMetadataIcons } from '../../core/icons.ts';
 import type { InitiativeView } from '../../core/initiative-view.ts';
 import type { WorkLogRecord } from '../../core/scoped-reader-view.ts';
 import { requiredSectionHolds } from '../design-authoring/section-layout.ts';
@@ -30,7 +30,7 @@ interface DecisionPageItem {
 
 function decisionLayout({ record, explanation, options }: DecisionPageItem): string {
 	const id = escapeHtml(record.id);
-	if (record.kind === 'ruling') return `<div id="${id}">${explanation}</div>`;
+	if (record.kind === 'ruling') return explanation;
 	const visibleOptions = record.options.map((option) => {
 		const detail = options?.[option.id];
 		if (!detail) throw new Error(`${record.id}: missing summary for option ${option.id}`);
@@ -59,7 +59,7 @@ export function renderDecisionsPage(items: readonly DecisionPageItem[]): Decisio
 		records.placements.push({
 			reference: record.id,
 			statement,
-			decision: record.id,
+			...(record.kind === 'choice' && { decision: record.id }),
 			face: {
 				record,
 				dependents: [],
@@ -71,7 +71,7 @@ export function renderDecisionsPage(items: readonly DecisionPageItem[]): Decisio
 	});
 	return {
 		markup: `<ex-section id="open-decisions" title="For you to decide" icon="user" tone="question" holds="needs-owner"></ex-section>
-<ex-section id="agent-decisions" title="Decided without you" icon="git-branch" tone="decision" holds="decided-by-agent"></ex-section>
+<ex-section id="agent-decisions" title="Decided without you" icon="${readerEntityVisuals.decision.icon}" tone="decision" holds="decided-by-agent"></ex-section>
 <ex-section id="settled-decisions" title="You decided" icon="shield-check" tone="done" holds="settled"></ex-section>
 ${body.join('\n')}`,
 		records,

@@ -430,6 +430,8 @@ ex-document
 	tab-size: 2;
 }
 pre {
+	max-inline-size: 100%;
+	overflow-x: auto;
 	background: var(--surface-code);
 }
 ex-markdown ex-mermaid svg {

@@ -81,6 +81,10 @@ function decisionPage(
 		{ record, explanation, options, scopeChips: retentionScope },
 		{
 			record: ordering,
+			scopeChips: [
+				...retentionScope,
+				{ label: 'Working Lead not recorded', icon: readerEntityVisuals.lead.icon },
+			],
 			explanation:
 				'<p>Persisting first makes the acknowledged result available after reconnect. <a href="full-account.html#entry-order">Read the ordering decision.</a></p>',
 		},

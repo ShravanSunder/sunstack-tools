@@ -61,12 +61,13 @@ ex-document h2:not(ex-document :not(section, article, main, div, details, ex-mar
 	margin-top: var(--space-10);
 	margin-bottom: var(--space-2);
 }
-ex-document :is(p, li, dd, td) code:not(.ex-code-text, pre code) {
+ex-document :is(p, li, dd, td, summary) code:not(.ex-code-text, pre code) {
 	overflow-wrap: anywhere;
 	color: var(--patch);
 	background: color-mix(in srgb, var(--patch) 9%, var(--surface-page));
 }
 ex-document summary {
+	overflow-wrap: anywhere;
 	color: var(--accent);
 }
 
