@@ -41,6 +41,7 @@ export function directoryLinks(
 			{ title: 'Work Log Directory', href: href(directories.workLogs) + query, icon: 'clock' },
 		],
 		'Related initiative directories',
+		'sidebar',
 	);
 }
 

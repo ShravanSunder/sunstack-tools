@@ -96,9 +96,10 @@ export function renderProjectOverviewLinks(
 		readonly icon?: (typeof subjectIcons)[number];
 	}[],
 	label = 'Related project pages',
+	surface?: 'sidebar',
 ): string {
 	if (!links.length) return '';
-	return `<nav class="ex-project-links" aria-label="${escapeHtml(label)}">
+	return `<nav class="ex-project-links${surface === 'sidebar' ? ' ex-project-links-sidebar' : ''}" aria-label="${escapeHtml(label)}">
 ${links
 	.map(
 		({ href, title, icon }) =>

@@ -41,6 +41,7 @@ test.each([
 			path: browserScreenshotPath(`directory-filter-open-${width}-${theme}.png`),
 		});
 		await filter.fill('Session recovery');
+		expect(panel.getBoundingClientRect().width).toBeCloseTo(bounds.width, 0);
 		await userEvent.keyboard('{Enter}');
 		await expect.element(frame.getByText('1 of 3 records', { exact: true })).toBeVisible();
 		expect(new URL(fixture.URL).searchParams.get('project')).toBe('recovery');
@@ -111,3 +112,48 @@ test('clear all resets an open date form and invalid dates are visibly removable
 	await userEvent.keyboard('{Enter}');
 	await expect.element(frame.getByLabelText('From', { exact: true })).toHaveValue('');
 });
+
+test.each([1600, 390])(
+	'filter categories and values use the available room at %i px',
+	async (width): Promise<void> => {
+		await page.viewport(width, 800);
+		const { document: fixture, frame } = await openFixture('ui', '', 'directory-filters.html');
+		const filter = frame.getByRole('combobox', { name: 'Filter records' });
+		await filter.click();
+		const sidebar = fixture.querySelector('.ex-directory-categories');
+		const values = fixture.querySelector('.ex-directory-values');
+		if (width === 1600) {
+			if (!sidebar || !values) throw new Error('Expected both filter panes.');
+			expect(sidebar.getBoundingClientRect().right).toBeLessThan(
+				values.getBoundingClientRect().left,
+			);
+			await expect.element(frame.getByRole('option', { name: /Session recovery/ })).toBeVisible();
+			await userEvent.keyboard('{ArrowDown}');
+			await expect.element(frame.getByRole('option', { name: /Recovery pilot/ })).toBeVisible();
+			await userEvent.keyboard('{ArrowRight}{ArrowDown}{Enter}');
+			expect(new URL(fixture.URL).searchParams.get('milestone')).toBe('M2');
+			await userEvent.keyboard('{ArrowLeft}');
+			const activeId = requiredElement(fixture, '[role="combobox"]').getAttribute(
+				'aria-activedescendant',
+			);
+			expect(activeId && fixture.getElementById(activeId)?.textContent).toContain('Milestone');
+			await expect.element(frame.getByRole('group', { name: 'Filter categories' })).toBeVisible();
+		} else {
+			expect(sidebar).toBeNull();
+			expect(values).toBeNull();
+			await frame.getByRole('option', { name: /Milestone/ }).click();
+			await expect.element(frame.getByRole('option', { name: /Recovery pilot/ })).toBeVisible();
+			await userEvent.keyboard('{Backspace}');
+			await expect.element(frame.getByRole('option', { name: /Project/ })).toBeVisible();
+		}
+		await frame.getByRole('option', { name: 'Date range' }).click();
+		await expect.element(frame.getByLabelText('From', { exact: true })).toBeVisible();
+		expect(
+			requiredElement(fixture, '.ex-directory-panel').classList.contains('ex-directory-date-split'),
+		).toBe(width === 1600);
+		await page.screenshot({ path: browserScreenshotPath(`directory-filter-date-${width}.png`) });
+		await userEvent.keyboard('{Escape}');
+		await expect.element(frame.getByRole('listbox', { name: 'Filter options' })).toBeVisible();
+		expect(fixture.activeElement).toBe(requiredElement(fixture, '[role="combobox"]'));
+	},
+);

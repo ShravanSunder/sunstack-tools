@@ -41,6 +41,7 @@ export class DirectoryFiltersIsland extends HTMLElement {
 	private activeIndex = -1;
 	private facet: DirectoryFacet | undefined;
 	private datesOpen = false;
+	private split = false;
 
 	connectedCallback(): void {
 		this.events?.abort();
@@ -72,6 +73,15 @@ export class DirectoryFiltersIsland extends HTMLElement {
 		this.input?.addEventListener('focus', (): void => this.open(), { signal });
 		this.input?.addEventListener('click', (): void => this.open(), { signal });
 		this.input?.addEventListener('keydown', (event): void => this.onInputKey(event), { signal });
+		this.panel?.addEventListener(
+			'keydown',
+			(event): void => {
+				if (event.key !== 'Escape' || !this.datesOpen) return;
+				event.preventDefault();
+				this.input?.focus({ preventScroll: true });
+			},
+			{ signal },
+		);
 		this.clear?.addEventListener(
 			'click',
 			(): void => {
@@ -118,7 +128,13 @@ export class DirectoryFiltersIsland extends HTMLElement {
 			},
 			{ signal },
 		);
-		window.addEventListener('resize', (): void => this.alignPanel(), { signal });
+		const resize = new ResizeObserver((): void => {
+			if (!this.panel || this.panel.hidden) return;
+			if (this.canSplit() !== this.split && !this.datesOpen) this.renderChoices();
+			else this.alignPanel();
+		});
+		if (this.panel?.parentElement) resize.observe(this.panel.parentElement);
+		signal.addEventListener('abort', (): void => resize.disconnect(), { once: true });
 		window.addEventListener('scroll', (): void => this.alignPanel(), { signal });
 		window.addEventListener(
 			'popstate',
@@ -190,6 +206,7 @@ export class DirectoryFiltersIsland extends HTMLElement {
 
 	private open(): void {
 		if (!this.panel || !this.input) return;
+		if (this.datesOpen) this.resetDatePanel();
 		this.panel.hidden = false;
 		this.input.setAttribute('aria-expanded', 'true');
 		this.renderChoices();
@@ -208,12 +225,17 @@ export class DirectoryFiltersIsland extends HTMLElement {
 
 	private resetDatePanel(): void {
 		this.panel?.querySelector('.ex-directory-date-panel')?.remove();
-		if (this.list) this.list.hidden = false;
+		if (this.list) {
+			this.list.hidden = false;
+			this.list.setAttribute('role', 'listbox');
+			this.list.setAttribute('aria-multiselectable', 'true');
+		}
+		this.panel?.classList.remove('ex-directory-date-split');
 		this.datesOpen = false;
 		if (this.panel && !this.panel.hidden) this.input?.setAttribute('aria-expanded', 'true');
 	}
 
-	private refresh(): void {
+	private refresh(enterValues = false): void {
 		if (!this.data || !this.count || !this.empty || !this.clear || !this.input) return;
 		this.renderTokens();
 		let visible = 0;
@@ -234,7 +256,7 @@ export class DirectoryFiltersIsland extends HTMLElement {
 		const url = new URL(location.href);
 		url.search = writeDirectoryFilters(this.data, url.searchParams, this.selected).toString();
 		if (url.href !== location.href) history.replaceState(history.state, '', url);
-		if (this.panel && !this.panel.hidden && !this.datesOpen) this.renderChoices();
+		if (this.panel && !this.panel.hidden && !this.datesOpen) this.renderChoices(enterValues);
 	}
 
 	private removeFilter(key: string, value: string): void {
@@ -305,19 +327,47 @@ export class DirectoryFiltersIsland extends HTMLElement {
 			.toSorted((left, right) => Number(left.count === 0) - Number(right.count === 0));
 	}
 
-	private renderChoices(): void {
+	private canSplit(): boolean {
+		return (this.panel?.parentElement?.clientWidth ?? 0) >= 624;
+	}
+
+	private renderChoices(enterValues = false): void {
 		if (!this.data || !this.list || !this.input || !this.panel || this.datesOpen) return;
 		const query = this.input.value.trim().toLocaleLowerCase();
 		this.list.replaceChildren();
 		this.panel.querySelector(':scope > .ex-directory-back')?.remove();
-		this.choices = this.facet
-			? this.optionsFor(this.facet, query)
-			: query
-				? this.data.facets.flatMap((facet) => this.optionsFor(facet, query))
-				: this.data.facets.map((facet) => ({ kind: 'facet', facet }));
-		if (!this.facet && this.data.date && (!query || 'date range'.includes(query)))
+		this.split = this.canSplit();
+		const showPanes = this.split && !query;
+		this.panel.classList.remove('ex-directory-date-split');
+		this.list.classList.toggle('ex-directory-options-split', showPanes);
+		const facets: FilterChoice[] = this.data.facets.map((facet) => ({ kind: 'facet', facet }));
+		if (this.data.date) facets.push({ kind: 'date' });
+		const currentFacet = this.facet ?? this.data.facets[0];
+		this.choices = showPanes
+			? [...facets, ...(currentFacet ? this.optionsFor(currentFacet, '') : [])]
+			: this.facet
+				? this.optionsFor(this.facet, query)
+				: query
+					? this.data.facets.flatMap((facet) => this.optionsFor(facet, query))
+					: facets;
+		if (!showPanes && !this.facet && this.data.date && query && 'date range'.includes(query))
 			this.choices.push({ kind: 'date' });
-		if (this.facet) {
+		const categories = document.createElement('div');
+		const values = document.createElement('div');
+		if (showPanes) {
+			categories.className = 'ex-directory-categories';
+			categories.setAttribute('role', 'group');
+			categories.setAttribute('aria-label', 'Filter categories');
+			values.className = 'ex-directory-values';
+			values.setAttribute('role', 'group');
+			values.setAttribute('aria-label', currentFacet?.label ?? 'Values');
+			const heading = document.createElement('div');
+			heading.className = 'ex-directory-option-heading';
+			heading.textContent = currentFacet?.label ?? 'Values';
+			values.append(heading);
+			this.list.append(categories, values);
+		}
+		if (this.facet && !showPanes) {
 			const back = document.createElement('button');
 			back.type = 'button';
 			back.className = 'ex-directory-back';
@@ -335,7 +385,7 @@ export class DirectoryFiltersIsland extends HTMLElement {
 		let group: HTMLElement | undefined;
 		let previous = '';
 		for (const [index, choice] of this.choices.entries()) {
-			const key = choice.kind === 'value' && !this.facet ? choice.facet.key : '';
+			const key = choice.kind === 'value' && !this.facet && !showPanes ? choice.facet.key : '';
 			if (key && key !== previous) {
 				group = document.createElement('div');
 				group.className = 'ex-directory-option-group';
@@ -377,6 +427,10 @@ export class DirectoryFiltersIsland extends HTMLElement {
 				(this.selected.get(choice.facet.key) ?? []).includes(choice.value);
 			button.setAttribute('aria-selected', String(selected));
 			button.classList.toggle(
+				'ex-directory-current-facet',
+				showPanes && choice.kind === 'facet' && choice.facet === currentFacet,
+			);
+			button.classList.toggle(
 				'ex-directory-zero',
 				choice.kind === 'value' && choice.count === 0 && !selected,
 			);
@@ -384,7 +438,14 @@ export class DirectoryFiltersIsland extends HTMLElement {
 				button.insertAdjacentHTML('beforeend', icon(selected ? 'check-circle' : 'caret-right'));
 			button.addEventListener('mousedown', (event): void => event.preventDefault());
 			button.addEventListener('click', (): void => this.choose(choice));
-			(key ? (group ?? this.list) : this.list).append(button);
+			const container = showPanes
+				? choice.kind === 'value'
+					? values
+					: categories
+				: key
+					? (group ?? this.list)
+					: this.list;
+			container.append(button);
 		}
 		if (!this.choices.length) {
 			const empty = document.createElement('p');
@@ -392,7 +453,18 @@ export class DirectoryFiltersIsland extends HTMLElement {
 			empty.textContent = 'No matching filters.';
 			this.list.append(empty);
 		}
-		this.setActive(this.choices.length ? 0 : -1, false);
+		const start =
+			showPanes && enterValues && this.choices.length > facets.length
+				? facets.length
+				: showPanes
+					? Math.max(
+							0,
+							facets.findIndex(
+								(choice) => choice.kind === 'facet' && choice.facet === currentFacet,
+							),
+						)
+					: 0;
+		this.setActive(this.choices.length ? start : -1, false);
 		this.alignPanel();
 	}
 
@@ -400,6 +472,12 @@ export class DirectoryFiltersIsland extends HTMLElement {
 		if (!this.panel || this.panel.hidden) return;
 		const controls = this.panel.parentElement;
 		if (!controls) return;
+		const twoPanes = this.canSplit();
+		this.panel.classList.toggle('ex-directory-panel-wide', twoPanes);
+		if (this.datesOpen && this.list) {
+			this.panel.classList.toggle('ex-directory-date-split', twoPanes);
+			this.list.hidden = !twoPanes;
+		}
 		const bounds = controls.getBoundingClientRect();
 		const below = Math.max(0, window.innerHeight - bounds.bottom - 12);
 		const above = Math.max(0, bounds.top - 12);
@@ -435,7 +513,7 @@ export class DirectoryFiltersIsland extends HTMLElement {
 		if (choice.kind === 'facet') {
 			this.facet = choice.facet;
 			this.input.value = '';
-			this.renderChoices();
+			this.renderChoices(true);
 			this.input.focus({ preventScroll: true });
 		} else if (choice.kind === 'date') {
 			this.showDates();
@@ -445,9 +523,9 @@ export class DirectoryFiltersIsland extends HTMLElement {
 			else values.add(choice.value);
 			if (values.size) this.selected.set(choice.facet.key, [...values]);
 			else this.selected.delete(choice.facet.key);
-			this.facet = undefined;
+			if (!this.split || this.input.value) this.facet = undefined;
 			this.input.value = '';
-			this.refresh();
+			this.refresh(this.split && this.facet !== undefined);
 			this.input.focus({ preventScroll: true });
 		}
 	}
@@ -457,7 +535,25 @@ export class DirectoryFiltersIsland extends HTMLElement {
 		this.datesOpen = true;
 		this.input.setAttribute('aria-expanded', 'false');
 		this.input.removeAttribute('aria-activedescendant');
-		this.list.hidden = true;
+		this.list.classList.remove('ex-directory-options-split');
+		this.list.replaceChildren();
+		for (const facet of this.data?.facets ?? []) {
+			const category = document.createElement('button');
+			category.type = 'button';
+			category.className = 'ex-directory-option';
+			category.textContent = facet.label;
+			category.addEventListener('click', (): void => {
+				this.resetDatePanel();
+				this.choose({ kind: 'facet', facet });
+			});
+			this.list.append(category);
+		}
+		const current = document.createElement('span');
+		current.className = 'ex-directory-option ex-directory-current-facet';
+		current.textContent = 'Date range';
+		this.list.append(current);
+		this.list.removeAttribute('role');
+		this.list.removeAttribute('aria-multiselectable');
 		const datePanel = document.createElement('div');
 		datePanel.className = 'ex-directory-date-panel';
 		const back = document.createElement('button');
@@ -493,12 +589,6 @@ export class DirectoryFiltersIsland extends HTMLElement {
 		done.textContent = 'Done';
 		done.addEventListener('click', returnToFilters);
 		datePanel.append(done);
-		datePanel.addEventListener('keydown', (event): void => {
-			if (event.key === 'Escape') {
-				event.preventDefault();
-				returnToFilters();
-			}
-		});
 		this.panel.append(datePanel);
 		this.alignPanel();
 		datePanel.querySelector<HTMLInputElement>('input')?.focus();
@@ -506,19 +596,49 @@ export class DirectoryFiltersIsland extends HTMLElement {
 
 	private onInputKey(event: KeyboardEvent): void {
 		if (!this.input || !this.panel) return;
+		const split = this.list?.classList.contains('ex-directory-options-split') && !this.panel.hidden;
+		const active = this.choices[this.activeIndex];
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			event.preventDefault();
 			if (this.panel.hidden) this.open();
-			else if (this.choices.length)
-				this.setActive(
-					(this.activeIndex + (event.key === 'ArrowDown' ? 1 : -1) + this.choices.length) %
-						this.choices.length,
-					true,
+			else {
+				const indexes = this.choices.flatMap((choice, index) =>
+					!split || (choice.kind === 'value') === (active?.kind === 'value') ? [index] : [],
 				);
+				const next =
+					indexes[
+						(indexes.indexOf(this.activeIndex) +
+							(event.key === 'ArrowDown' ? 1 : -1) +
+							indexes.length) %
+							indexes.length
+					];
+				if (next !== undefined) {
+					const choice = this.choices[next];
+					if (split && choice?.kind === 'facet') {
+						this.facet = choice.facet;
+						this.renderChoices();
+					} else this.setActive(next, true);
+				}
+			}
+		} else if (
+			split &&
+			!this.input.value &&
+			event.key === 'ArrowRight' &&
+			active?.kind !== 'value'
+		) {
+			event.preventDefault();
+			if (active) this.choose(active);
+		} else if (
+			split &&
+			!this.input.value &&
+			event.key === 'ArrowLeft' &&
+			active?.kind === 'value'
+		) {
+			event.preventDefault();
+			this.renderChoices();
 		} else if (event.key === 'Enter' && !this.panel.hidden) {
 			event.preventDefault();
-			const choice = this.choices[this.activeIndex];
-			if (choice) this.choose(choice);
+			if (active) this.choose(active);
 		} else if (event.key === 'Escape' && !this.panel.hidden) {
 			event.preventDefault();
 			if (this.input.value) {

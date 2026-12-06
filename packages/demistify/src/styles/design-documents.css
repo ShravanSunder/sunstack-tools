@@ -427,6 +427,39 @@ ex-directory-filters {
 	inset-block-start: calc(100% + 6px);
 	width: min(100%, 32rem);
 	padding: var(--space-2);
+	background: var(--surface-document-card);
+	overflow-y: auto;
+}
+.ex-directory-panel-wide {
+	width: min(100%, 44rem);
+}
+.ex-directory-options.ex-directory-options-split,
+.ex-directory-date-split {
+	display: grid;
+	grid-template-columns: 11rem minmax(0, 1fr);
+	gap: var(--space-2);
+}
+.ex-directory-categories,
+.ex-directory-values {
+	display: grid;
+	align-content: start;
+	gap: var(--space-1);
+	min-block-size: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+	scrollbar-color: color-mix(in srgb, var(--ink-soft) 42%, transparent) transparent;
+}
+.ex-directory-categories,
+.ex-directory-date-split > .ex-directory-options {
+	padding-inline-end: var(--space-2);
+	border-inline-end: 1px solid var(--rule);
+}
+.ex-directory-values {
+	padding-inline-start: var(--space-1);
+}
+.ex-directory-date-split > .ex-directory-date-panel {
+	min-block-size: 0;
 	overflow-y: auto;
 }
 .ex-directory-options {
@@ -446,7 +479,7 @@ ex-directory-filters {
 .ex-directory-option-heading {
 	position: sticky;
 	top: 0;
-	background: var(--surface-content);
+	background: var(--surface-document-card);
 	color: var(--ink-soft);
 	padding: var(--space-1) var(--space-3);
 	font: 600 var(--text-xs)/1.4 var(--font-body);
@@ -471,7 +504,12 @@ ex-directory-filters {
 	color: var(--ink-soft);
 	font-variant-numeric: tabular-nums;
 }
-.ex-directory-option:is(:hover, .ex-directory-active, [aria-selected='true']) {
+.ex-directory-option:is(
+	:hover,
+	.ex-directory-active,
+	.ex-directory-current-facet,
+	[aria-selected='true']
+) {
 	background: var(--keep-bg);
 }
 .ex-directory-option.ex-directory-active {
