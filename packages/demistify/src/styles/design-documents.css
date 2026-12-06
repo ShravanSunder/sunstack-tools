@@ -507,6 +507,16 @@ ex-directory-filters {
 .ex-directory-option > span {
 	overflow-wrap: anywhere;
 }
+.ex-directory-category-label {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	min-inline-size: 0;
+}
+.ex-directory-category-label > .ph {
+	flex: none;
+	color: var(--accent);
+}
 .ex-directory-option small {
 	color: var(--ink-soft);
 	font-variant-numeric: tabular-nums;

@@ -49,6 +49,9 @@ const workLogEntrySchema = z.strictObject({
 		'Work log entry ID is reserved by the standard layout.',
 	),
 	section: z.enum(['decide', 'done', 'next', 'changes', 'verified', 'unverified']),
+	responsibleLead: readerScopeId.optional(),
+	projects: z.array(readerScopeId).optional(),
+	milestones: z.array(readerScopeId).optional(),
 	references: z.array(entryReference),
 	evidence: z.array(z.strictObject({ page: htmlPage, fragment: z.string().min(1) })),
 });

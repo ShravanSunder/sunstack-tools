@@ -618,7 +618,7 @@ ex-markdown.ex-inspectable:has(
 	text-decoration: none;
 }
 .ex-project-links-sidebar a {
-	background: color-mix(in srgb, var(--ink) 4%, var(--surface-document-card));
+	background: var(--surface-reader-link);
 }
 .ex-project-links a .ph {
 	color: var(--ink-soft);

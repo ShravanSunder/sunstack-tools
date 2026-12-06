@@ -1,5 +1,7 @@
 import { localDeliveryHref } from '../../core/deliverables-view.ts';
+import type { ReaderMetadataChip } from '../../core/design-record-view.ts';
 import { escapeHtml } from '../../core/html-text.ts';
+import { readerMetadataIcons } from '../../core/icons.ts';
 import type { subjectIcons } from '../../core/subject-icons.ts';
 import type { ToneName } from '../../core/tone-names.ts';
 
@@ -48,6 +50,22 @@ export function statusBadge(label: string, tone: ToneName): string {
 	return `<ex-badge tone="${tone}">${escapeHtml(label)}</ex-badge>`;
 }
 
+export function readerMetadataChips(
+	chips: readonly (ReaderMetadataChip & { readonly href?: string })[],
+	empty: string,
+): string {
+	return chips.length
+		? `<div class="ex-badge-row">${chips
+				.map(({ icon, label, href }) => {
+					const badge = `<ex-badge${icon ? ` icon="${icon}"` : ''}>${escapeHtml(label)}</ex-badge>`;
+					return href
+						? `<a class="ex-metadata-chip-link" href="${escapeHtml(href)}">${badge}</a>`
+						: badge;
+				})
+				.join('')}</div>`
+		: escapeHtml(empty);
+}
+
 export function progressCount(label: string, count: number, total: number): string {
 	if (total === 0) return '<span>None recorded</span>';
 	return `<ex-progress compact label="${escapeHtml(label)}" value="${count}" max="${total}"></ex-progress>`;
@@ -59,12 +77,12 @@ export const readerColumns = {
 	status: { label: 'Status', icon: 'chart-line' },
 	decision: { label: 'Decision', icon: 'git-branch' },
 	authority: { label: 'Authority', icon: 'user' },
-	lead: { label: 'Lead', icon: 'user' },
-	project: { label: 'Project', icon: 'folder' },
-	projects: { label: 'Projects', icon: 'folder' },
-	contributingProjects: { label: 'Contributing projects', icon: 'folder' },
-	milestone: { label: 'Milestone', icon: 'flag' },
-	milestones: { label: 'Milestones', icon: 'flag' },
+	lead: { label: 'Lead', icon: readerMetadataIcons.lead },
+	project: { label: 'Project', icon: readerMetadataIcons.project },
+	projects: { label: 'Projects', icon: readerMetadataIcons.project },
+	contributingProjects: { label: 'Contributing projects', icon: readerMetadataIcons.project },
+	milestone: { label: 'Milestone', icon: readerMetadataIcons.milestone },
+	milestones: { label: 'Milestones', icon: readerMetadataIcons.milestone },
 	date: { label: 'Date', icon: 'clock' },
 	workLog: { label: 'Work log', icon: 'file' },
 	accepted: { label: 'Accepted', icon: 'shield-check' },

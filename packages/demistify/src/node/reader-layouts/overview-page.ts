@@ -20,12 +20,14 @@ import {
 import { renderTypedWorkLog } from './records.ts';
 import {
 	decisionDirectoryRecords,
+	decisionScopeChips,
 	directoryLinks,
 	renderDecisionsDirectory,
 	renderMilestonesDirectory,
 	renderWorkLogDirectory,
 	scopedHref,
 	workLogMilestones,
+	workLogMetadataChips,
 } from './scoped-directories.ts';
 
 type Element = DefaultTreeAdapterMap['element'];
@@ -240,13 +242,19 @@ ${renderOverviewWorkLogs(input.workLogs, workLogsHref)}`;
 									title: record.title,
 									...(record.href && { href: href(record.href) }),
 									status: record.status,
+									scopeChips: decisionScopeChips(view, record),
 								},
 							]
 						: [],
 				);
 			const workLogs = (view.workLogs ?? [])
 				.filter((log) => workLogMilestones(log).includes(milestone.id))
-				.map((log) => ({ title: log.title, date: log.date, href: href(log.page) }));
+				.map((log) => ({
+					title: log.title,
+					date: log.date,
+					href: href(log.page),
+					scopeChips: workLogMetadataChips(view, log),
+				}));
 			body =
 				directoryLinks(
 					view.directories,

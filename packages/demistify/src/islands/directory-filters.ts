@@ -27,6 +27,16 @@ type FilterChoice =
 
 let nextDirectoryId = 0;
 
+function filterCategoryLabel(iconName: string, text: string): HTMLSpanElement {
+	const label = document.createElement('span');
+	label.className = 'ex-directory-category-label';
+	const title = document.createElement('span');
+	title.textContent = text;
+	label.innerHTML = icon(iconName);
+	label.append(title);
+	return label;
+}
+
 export class DirectoryFiltersIsland extends HTMLElement {
 	private readonly listId = `ex-directory-options-${++nextDirectoryId}`;
 	private events: AbortController | undefined;
@@ -257,9 +267,12 @@ export class DirectoryFiltersIsland extends HTMLElement {
 					? 'No records match these filters. Remove a filter or clear all.'
 					: 'No records are registered.';
 		this.empty.hidden = visible !== 0;
+		const [firstFacet] = this.data.facets;
 		this.input.placeholder = this.selected.size
 			? 'Add a filter…'
-			: 'Filter by project, milestone, date…';
+			: this.data.facets.length === 1 && firstFacet && !this.data.date
+				? `Filter by ${firstFacet.label.toLocaleLowerCase()}…`
+				: 'Filter by project, milestone, date…';
 		const url = new URL(location.href);
 		url.search = writeDirectoryFilters(this.data, url.searchParams, this.selected).toString();
 		if (url.href !== location.href) history.replaceState(history.state, '', url);
@@ -415,14 +428,17 @@ export class DirectoryFiltersIsland extends HTMLElement {
 			button.id = `${this.listId}-${index}`;
 			button.className = 'ex-directory-option';
 			button.setAttribute('role', 'option');
-			const label = document.createElement('span');
-			label.textContent =
-				choice.kind === 'date'
-					? 'Date range'
-					: choice.kind === 'facet'
-						? choice.facet.label
-						: choice.label;
-			button.append(label);
+			if (choice.kind === 'value') {
+				const label = document.createElement('span');
+				label.textContent = choice.label;
+				button.append(label);
+			} else {
+				button.append(
+					choice.kind === 'date'
+						? filterCategoryLabel('clock', 'Date range')
+						: filterCategoryLabel(choice.facet.icon, choice.facet.label),
+				);
+			}
 			const count = document.createElement('small');
 			count.textContent =
 				choice.kind === 'value'
@@ -550,7 +566,7 @@ export class DirectoryFiltersIsland extends HTMLElement {
 			const category = document.createElement('button');
 			category.type = 'button';
 			category.className = 'ex-directory-option';
-			category.textContent = facet.label;
+			category.append(filterCategoryLabel(facet.icon, facet.label));
 			category.addEventListener('click', (): void => {
 				this.resetDatePanel();
 				this.choose({ kind: 'facet', facet });
@@ -559,7 +575,7 @@ export class DirectoryFiltersIsland extends HTMLElement {
 		}
 		const current = document.createElement('span');
 		current.className = 'ex-directory-option ex-directory-current-facet';
-		current.textContent = 'Date range';
+		current.append(filterCategoryLabel('clock', 'Date range'));
 		this.list.append(current);
 		this.list.removeAttribute('role');
 		this.list.removeAttribute('aria-multiselectable');

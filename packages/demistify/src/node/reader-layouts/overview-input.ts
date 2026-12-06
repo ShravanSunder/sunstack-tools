@@ -21,7 +21,12 @@ import type {
 	renderProjectOverview,
 	renderOverviewWorkLogs,
 } from './overview.ts';
-import { decisionDirectoryRecords, workLogProjects } from './scoped-directories.ts';
+import {
+	decisionDirectoryRecords,
+	decisionScopeChips,
+	workLogMetadataChips,
+	workLogProjects,
+} from './scoped-directories.ts';
 
 type MilestoneRecord = Awaited<ReturnType<typeof readMapMilestones>>[number];
 
@@ -229,7 +234,7 @@ export async function loadInitiativeOverview(
 		};
 	});
 
-	const workLogs = new Map<string, { title: string; href: string; date: string }>();
+	const workLogs = new Map<string, Parameters<typeof renderOverviewWorkLogs>[0][number]>();
 	const projectOverviews = await Promise.all(
 		view.order.map(async (id) => {
 			const project = view.projects[id];
@@ -251,7 +256,12 @@ export async function loadInitiativeOverview(
 	if (view.workLogs) {
 		workLogs.clear();
 		for (const log of view.workLogs)
-			workLogs.set(log.id, { title: log.title, href: href(log.page), date: log.date });
+			workLogs.set(log.id, {
+				title: log.title,
+				href: href(log.page),
+				date: log.date,
+				scopeChips: workLogMetadataChips(view, log),
+			});
 	}
 	const decisions = projectDecisions(view.records).flatMap(({ record, status }) => {
 		const needsReview =
@@ -274,6 +284,7 @@ export async function loadInitiativeOverview(
 							{
 								title: record.title,
 								status: record.status,
+								scopeChips: decisionScopeChips(view, record),
 								...(record.href && { href: href(record.href) }),
 							},
 						]
@@ -379,6 +390,7 @@ export async function loadProjectOverview(
 									{
 										title: record.title,
 										status: record.status,
+										scopeChips: decisionScopeChips(initiativeView, record),
 										...(record.href && {
 											href: rebaseLink(record.href, dirname(initiative), directory),
 										}),
@@ -395,6 +407,7 @@ export async function loadProjectOverview(
 						title: log.title,
 						date: log.date,
 						href: rebaseLink(log.page, dirname(initiative), directory),
+						scopeChips: workLogMetadataChips(initiativeView, log),
 					}))
 			: undefined;
 	return {

@@ -17,6 +17,10 @@ import { decisionQuestion, readerDemoRecords, retentionLink } from './reader-dem
 
 const navigation = 'navigation.json';
 const library = '/experiments/islands/';
+const retentionScope = [
+	{ label: 'Session recovery', icon: 'folder' },
+	{ label: 'M2', icon: 'flag' },
+] as const;
 const explanation = `<p>The retention window determines whether a returning reader can resume from a saved result.</p>
 <ex-mermaid label="Reconnect after a session result is saved"><script type="text/plain">
 flowchart LR
@@ -73,7 +77,7 @@ function decisionPage(
 		},
 	});
 	const page = renderDecisionsPage([
-		{ record, explanation, options },
+		{ record, explanation, options, scopeChips: retentionScope },
 		{
 			record: ordering,
 			explanation:
@@ -106,7 +110,9 @@ export function readerDemoPages(resumeAccepted = false): Readonly<Record<string,
 	const overview = renderInitiativeOverview({
 		milestones,
 		projects,
-		decisions: resumeAccepted ? [] : [{ ...retentionLink, status: 'Open' }],
+		decisions: resumeAccepted
+			? []
+			: [{ ...retentionLink, status: 'Open', scopeChips: retentionScope }],
 		workLogs,
 	});
 	const initiative = renderReaderPage({

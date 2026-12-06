@@ -68,6 +68,7 @@ const decisionIdentity = {
 	raisedAt: z.iso.datetime({ offset: true }).optional(),
 	scope: z.enum(['initiative', 'milestone', 'project']).optional(),
 	appliesTo: decisionApplicabilitySchema.optional(),
+	responsibleLead: text.optional(),
 };
 const choiceAnswer = { chosen: designRecordId, decision: text };
 export const choiceRecord = z.strictObject({

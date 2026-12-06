@@ -1,4 +1,12 @@
-export const badgeIconNames = ['target', 'article', 'code', 'shield-check'] as const;
+export const readerMetadataIcons = { project: 'folder', milestone: 'flag', lead: 'user' } as const;
+
+export const badgeIconNames = [
+	'target',
+	'article',
+	'code',
+	'shield-check',
+	...Object.values(readerMetadataIcons),
+] as const;
 
 export function createPhosphorIcon(iconName: string): HTMLElement {
 	const icon = document.createElement('i');

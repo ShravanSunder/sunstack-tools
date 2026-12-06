@@ -9,6 +9,58 @@ afterEach(async (): Promise<void> => {
 	await page.viewport(1600, 1000);
 });
 
+function chipStyles(chip: Element): string[] {
+	const style = chip.ownerDocument.defaultView?.getComputedStyle(chip);
+	return [style?.color, style?.backgroundColor, style?.borderColor, style?.borderRadius].map(
+		String,
+	);
+}
+
+test.each([
+	{ width: 1600, theme: 'light' },
+	{ width: 1600, theme: 'dark' },
+	{ width: 390, theme: 'light' },
+	{ width: 390, theme: 'dark' },
+])(
+	'decision scope chips match the overview and align at $width px in $theme',
+	async ({ width, theme }): Promise<void> => {
+		await page.viewport(width, 900);
+		const overview = await openFixture('reader-demo');
+		const decision = await openFixture('reader-demo', '#D1', 'decisions.html');
+		overview.document.documentElement.dataset['theme'] = theme;
+		decision.document.documentElement.dataset['theme'] = theme;
+		await expect
+			.poll(
+				() => !!decision.document.querySelector('ex-section-item[record="D1"] ex-badge .ph-folder'),
+			)
+			.toBe(true);
+		const metadata = requiredElement(
+			decision.document,
+			'ex-section-item[record="D1"] .ex-record-state-line',
+		);
+		const projectChip = requiredElement(metadata, 'ex-badge[icon="folder"]');
+		const milestoneChip = requiredElement(metadata, 'ex-badge[icon="flag"]');
+		const overviewChip = requiredElement(
+			overview.document,
+			'#pending-decisions-table ex-badge[icon="folder"]',
+		);
+		expect(requiredElement(projectChip, '.ph-folder').getAttribute('aria-hidden')).toBe('true');
+		expect(requiredElement(milestoneChip, '.ph-flag').getAttribute('aria-hidden')).toBe('true');
+		expect(chipStyles(projectChip)).toEqual(chipStyles(overviewChip));
+		expect(chipStyles(milestoneChip)).toEqual(chipStyles(overviewChip));
+		const rowStart = metadata.getBoundingClientRect().left;
+		const badgeBounds = projectChip.getBoundingClientRect();
+		expect(badgeBounds.left - rowStart).toBeLessThan(120);
+		expect(milestoneChip.getBoundingClientRect().right).toBeLessThanOrEqual(
+			metadata.getBoundingClientRect().right + 1,
+		);
+		overview.document.defaultView?.frameElement?.remove();
+		await page.screenshot({
+			path: browserScreenshotPath(`reader-metadata-chips-${width}-${theme}.png`),
+		});
+	},
+);
+
 test.each([1600, 390])(
 	'the reader demo connects decisions, progress, and evidence at %i px',
 	async (width): Promise<void> => {

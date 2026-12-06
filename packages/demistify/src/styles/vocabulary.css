@@ -972,7 +972,8 @@ ex-tree li > ul {
 }
 .ex-tree-node {
 	display: grid;
-	grid-template-columns: 22px minmax(0, 1fr) auto;
+	grid-template-columns: 22px minmax(0, max-content) max-content;
+	justify-content: start;
 	align-items: flex-start;
 	gap: 2px var(--space-2);
 	width: 100%;
@@ -980,7 +981,7 @@ ex-tree li > ul {
 	padding: 3px 0;
 }
 ex-tree.ex-tree-icons .ex-tree-node {
-	grid-template-columns: 22px 18px minmax(0, 1fr) auto;
+	grid-template-columns: 22px 18px minmax(0, max-content) max-content;
 }
 .ex-tree-label {
 	grid-column: 2;
@@ -1052,6 +1053,25 @@ ex-tree li:has(> ul) > .ex-tree-node .ex-tree-label {
 }
 .ex-tree-node a {
 	color: var(--accent);
+}
+.ex-requirement-tree li > ul {
+	margin-block-start: var(--space-1);
+}
+.ex-requirement-tree .ex-tree-label {
+	color: var(--ink-soft);
+	font-size: var(--text-md);
+}
+.ex-requirement-tree .ex-tree-requirement .ex-tree-label {
+	color: var(--ink);
+	font-size: var(--text-lg);
+	font-weight: 650;
+}
+.ex-requirement-tree .ex-tree-requirement > .ex-tree-subject {
+	color: var(--accent);
+}
+.ex-requirement-tree .ex-tree-label code {
+	margin-inline-end: var(--space-1);
+	white-space: nowrap;
 }
 @container (min-width: 640px) {
 	ex-tree[layout='map'] .ex-tree-body {

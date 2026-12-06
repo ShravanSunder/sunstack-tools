@@ -153,6 +153,7 @@ test('compiles the three directories, a scoped milestone, and typed work-log ent
 					id: 'initiative/D1',
 					kind: 'choice',
 					title: 'Choose retention',
+					responsibleLead: 'session-lead',
 					authority: { state: 'owner-open' },
 					raisedOn: '2026-12-05',
 					appliesTo: { projects: ['sessions'], milestones: ['M2'] },
@@ -213,6 +214,9 @@ test('compiles the three directories, a scoped milestone, and typed work-log ent
 						{
 							id: 'entry-1',
 							section: 'decide',
+							responsibleLead: 'session-lead',
+							projects: ['sessions'],
+							milestones: ['M2'],
 							references: [{ kind: 'decision', id: 'initiative/D1' }],
 							evidence: [{ page: 'account.html', fragment: 'proof' }],
 						},
@@ -229,10 +233,13 @@ test('compiles the three directories, a scoped milestone, and typed work-log ent
 	const milestones = await compile('ex-milestones-directory');
 	expect(milestones).toContain('href="m2.html"');
 	expect(milestones).toContain('Contributing projects');
+	expect(milestones).toContain('<ex-directory-filters>');
 	const decisions = await compile('ex-decisions-directory');
 	expect(decisions).toContain('<ex-directory-filters>');
 	expect(decisions).toContain('decision.html#initiative%2FD1');
 	expect(decisions).toContain('Choose retention');
+	expect(decisions).toContain('<ex-badge icon="user">Working Lead · session-lead</ex-badge>');
+	expect(decisions).toContain('<ex-badge icon="user">Working Lead not recorded</ex-badge>');
 	expect(decisions).toContain(
 		'class="ph ph-git-branch" aria-hidden="true"></i><span>Decision</span>',
 	);
@@ -264,6 +271,10 @@ test('compiles the three directories, a scoped milestone, and typed work-log ent
 		'<section slot="entry-1" id="entry-1"><h4>Retention question</h4><p>Choose a limit.</p></section>',
 	);
 	expect(log).toContain('id="entry-1"');
+	expect(log).toContain('<ex-badge icon="user">Working Lead · session-lead</ex-badge>');
+	expect(log).toContain(
+		'<ex-badge icon="folder">Sessions</ex-badge><ex-badge icon="flag">M2</ex-badge>',
+	);
 	expect(log).toContain('account.html#proof');
 	expect(log).toContain('decision.html#initiative%2FD1');
 	expect(log).toContain('What&#39;s next');

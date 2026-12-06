@@ -1,4 +1,5 @@
 import { deliverableStatus } from '../../core/deliverable-status.ts';
+import type { ReaderMetadataChip } from '../../core/design-record-view.ts';
 import { escapeHtml } from '../../core/html-text.ts';
 import {
 	deliveryStatusCell,
@@ -18,6 +19,7 @@ import {
 	readerDecisionLink,
 	readerTable,
 	readerColumns,
+	readerMetadataChips,
 	renderProjectOverviewLinks,
 	statusBadge,
 } from './markup.ts';
@@ -264,6 +266,7 @@ interface ProjectDecisionLink {
 	readonly title: string;
 	readonly href?: string;
 	readonly status: 'Open' | 'Needs review';
+	readonly scopeChips?: readonly ReaderMetadataChip[];
 }
 
 export function renderOverviewPendingDecisions(
@@ -274,9 +277,9 @@ export function renderOverviewPendingDecisions(
 	return `<h2 id="${escapeHtml(headingId)}">Pending decisions</h2>
 ${readerTable({
 	columns: [readerColumns.status, readerColumns.decision],
-	rows: decisions.map(({ status, href, title }) => [
+	rows: decisions.map(({ status, href, title, scopeChips }) => [
 		statusBadge(status, status === 'Open' ? 'question' : 'note'),
-		readerDecisionLink(href, title),
+		readerDecisionLink(href, title) + readerMetadataChips(scopeChips ?? [], ''),
 	]),
 	rowHeading: 1,
 	empty:
@@ -294,6 +297,7 @@ interface OverviewWorkLog {
 	readonly href: string;
 	readonly title: string;
 	readonly date: string;
+	readonly scopeChips?: readonly ReaderMetadataChip[];
 }
 
 export function renderOverviewWorkLogs(
@@ -305,8 +309,8 @@ ${readerTable({
 	columns: [readerColumns.workLog, readerColumns.date],
 	rows: workLogs
 		.toSorted((left, right) => right.date.localeCompare(left.date))
-		.map(({ href, title, date }) => [
-			readerLink(href, title),
+		.map(({ href, title, date, scopeChips }) => [
+			readerLink(href, title) + readerMetadataChips(scopeChips ?? [], ''),
 			`<time datetime="${escapeHtml(date)}">${escapeHtml(date)}</time>`,
 		]),
 	rowHeading: 0,

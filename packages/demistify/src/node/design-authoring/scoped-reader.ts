@@ -232,6 +232,12 @@ export async function validateReaderRecords({
 			throw new Error(`${log.id}: duplicate work log entry ID.`);
 		for (const entry of log.entries) {
 			targets.push({ page: log.page, fragment: entry.id });
+			for (const project of entry.projects ?? [])
+				if (!view.projects[project])
+					throw new Error(`${log.id}/${entry.id}: unknown project ${project}.`);
+			for (const milestone of entry.milestones ?? [])
+				if (!milestoneIds.has(milestone))
+					throw new Error(`${log.id}/${entry.id}: unknown milestone ${milestone}.`);
 			for (const reference of entry.references) {
 				const record = recordIds.get(reference.id);
 				const known =
@@ -271,6 +277,7 @@ export function scopedNavigationRegistry(
 		parent: string,
 		kind: NonNullable<NavigationPage['kind']>,
 		allowedOwner?: string,
+		icon?: NavigationPage['icon'],
 	): NavigationPage => {
 		const file = readerPagePath(root, href);
 		const page = result.get(file);
@@ -281,13 +288,31 @@ export function scopedNavigationRegistry(
 			throw new Error(`Reader page is not registered or is the initiative root: ${href}.`);
 		if (assigned.has(file)) throw new Error(`Multiple canonical reader roles for ${href}.`);
 		assigned.add(file);
-		const next = { ...page, parent, kind };
+		const next = { ...page, parent, kind, ...(icon && { icon }) };
 		result.set(file, next);
 		return next;
 	};
-	const milestonesDirectory = assign(reader.directories.milestones, rootPage.id, 'page');
-	const decisionsDirectory = assign(reader.directories.decisions, rootPage.id, 'decisions');
-	const workLogsDirectory = assign(reader.directories.workLogs, rootPage.id, 'work-log');
+	const milestonesDirectory = assign(
+		reader.directories.milestones,
+		rootPage.id,
+		'page',
+		undefined,
+		'flag',
+	);
+	const decisionsDirectory = assign(
+		reader.directories.decisions,
+		rootPage.id,
+		'decisions',
+		undefined,
+		'git-branch',
+	);
+	const workLogsDirectory = assign(
+		reader.directories.workLogs,
+		rootPage.id,
+		'work-log',
+		undefined,
+		'clock',
+	);
 	for (const milestone of milestones)
 		if (milestone.overview) assign(milestone.overview, milestonesDirectory.id, 'overview');
 	for (const page of reader.decisionPages) assign(page, decisionsDirectory.id, 'decisions');

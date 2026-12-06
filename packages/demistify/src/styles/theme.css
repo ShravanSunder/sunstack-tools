@@ -2,7 +2,9 @@
 :root {
 	--surface-page: #f5f6f8;
 	--surface-content: #ffffff;
-	--surface-reader-control: var(--surface-document-card);
+	--surface-reader-sidebar: #eceff3;
+	--surface-reader-control: #e2e7ee;
+	--surface-reader-link: var(--surface-reader-control);
 	--surface-code: #eceff3;
 	--ink: #18202b;
 	--diagram-foreground: #18202b;
@@ -99,6 +101,9 @@
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
 		color-scheme: dark;
+		--surface-reader-sidebar: var(--surface-document-card);
+		--surface-reader-control: var(--surface-document-card);
+		--surface-reader-link: color-mix(in srgb, var(--ink) 4%, var(--surface-document-card));
 		--surface-page: #191919;
 		--surface-content: #171d26;
 		--surface-code: #232b37;
@@ -144,6 +149,9 @@
 }
 :root[data-theme='dark'] {
 	color-scheme: dark;
+	--surface-reader-sidebar: var(--surface-document-card);
+	--surface-reader-control: var(--surface-document-card);
+	--surface-reader-link: color-mix(in srgb, var(--ink) 4%, var(--surface-document-card));
 	--surface-page: #191919;
 	--surface-content: #171d26;
 	--surface-code: #232b37;

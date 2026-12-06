@@ -6,6 +6,10 @@ import { projectDecisions, initiativeViewSchema } from '../../core/initiative-vi
 import { sharedNavigationSchema, type SharedMapNode } from '../../core/shared-navigation.ts';
 import { documentFragmentIds } from '../check.ts';
 import {
+	decisionDirectoryRecords,
+	decisionScopeChips,
+} from '../reader-layouts/scoped-directories.ts';
+import {
 	checkRecordRelationships,
 	generatedViewNotes,
 	type LoadedDesign,
@@ -353,6 +357,25 @@ export async function loadInitiative(
 		entries.push(...set.entries.map((entry) => projectEntry(entry, set.name, href)));
 	}
 	const qualifiedIds = design.records.map(({ id }) => id);
+	for (const record of design.records) {
+		if (
+			'responsibleLead' in record &&
+			record.responsibleLead &&
+			(!identities || !Object.hasOwn(identities.agents, record.responsibleLead))
+		)
+			throw new Error(
+				`${record.id}: unknown Lead alias ${record.responsibleLead}. Register it in agents-identity.ts.`,
+			);
+	}
+	for (const log of manifest.reader?.workLogs ?? [])
+		for (const entry of log.entries)
+			if (
+				entry.responsibleLead &&
+				(!identities || !Object.hasOwn(identities.agents, entry.responsibleLead))
+			)
+				throw new Error(
+					`${log.id}/${entry.id}: unknown Lead alias ${entry.responsibleLead}. Register it in agents-identity.ts.`,
+				);
 	const records = checkRecordRelationships(design.records);
 	for (const set of sets) {
 		set.checkTypes([...qualifiedIds, ...set.design.records.map(({ id }) => id)]);
@@ -461,7 +484,6 @@ export async function buildInitiative(
 	);
 	const destinations = projectedDestinations(projection, root);
 	const delivery = projectDelivery(design, entries, destinations);
-	attachDecisionDeliverables(recordOutputs, delivery, root, projection);
 	await Promise.all(delivery.evidence.map((href) => check.checkEvidence(href, initiativeFile)));
 	const order = projectsByNumber(manifest.projects);
 	const orderedSets = order.map((name) => {
@@ -538,6 +560,10 @@ export async function buildInitiative(
 	const view = initiativeViewSchema.parse(output);
 	validateMilestoneRecords(milestones, view.deliverables);
 	validateDecisionApplicability(view, milestones);
+	const scopeChipsByDecision = new Map(
+		decisionDirectoryRecords(view).map((record) => [record.id, decisionScopeChips(view, record)]),
+	);
+	attachDecisionDeliverables(recordOutputs, delivery, { root, projection, scopeChipsByDecision });
 	if (manifest.reader)
 		await validateReaderRecords({
 			reader: manifest.reader,

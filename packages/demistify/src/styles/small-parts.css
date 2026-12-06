@@ -75,6 +75,14 @@ ex-badge:is(
 	margin-block-start: var(--space-2);
 }
 
+.ex-metadata-chip-link {
+	min-inline-size: 0;
+	text-decoration: none;
+}
+.ex-metadata-chip-link:is(:hover, :focus-visible) .ex-badge-label {
+	text-decoration: underline;
+}
+
 .ex-identity {
 	display: inline-flex;
 	align-items: center;

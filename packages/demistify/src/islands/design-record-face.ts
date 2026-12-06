@@ -72,13 +72,18 @@ function recordPresentation(record: RecordFace['record']): {
 }
 
 export function recordStateLine(
-	{ record, held, ruledBy, replacement }: RecordFace,
+	{ record, held, ruledBy, replacement, scopeChips }: RecordFace,
 	factsFirst = false,
 ): HTMLElement {
 	const metadata = document.createElement('div');
 	metadata.className = 'ex-record-state-line';
 	const chips = factsFirst ? document.createElement('span') : metadata;
 	chips.classList.toggle('ex-record-state-chips', factsFirst);
+	for (const { icon, label } of scopeChips ?? []) {
+		const badge = recordCategoryBadge(label);
+		if (icon) badge.setAttribute('icon', icon);
+		chips.append(badge);
+	}
 	if (ruledBy) {
 		const { label, icon } = recordKindBadges[ruledBy];
 		const badge = recordCategoryBadge(label);

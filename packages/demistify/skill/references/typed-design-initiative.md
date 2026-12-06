@@ -163,6 +163,7 @@ reader: {
     projects: ['sessions'], milestones: ['M2'],
     page: 'work-logs/recovery.html', fullAccount: 'work-logs/recovery-account.html',
     entries: [{ id: 'expiry-check', section: 'verified',
+      responsibleLead: 'milestone-lead', projects: ['sessions'], milestones: ['M2'],
       references: [{ kind: 'check', id: 'sessions/V1' }],
       evidence: [{ page: 'work-logs/recovery-account.html', fragment: 'expiry-proof' }],
     }],
@@ -170,7 +171,7 @@ reader: {
 },
 ```
 
-Milestone membership remains in `milestones.ts`, with a unique ID, title, core deliverable IDs, optional `prerequisites` and optional `overview` path. The checker validates all referenced core IDs and prerequisite cycles. Use an initiative-owned decision's explicit `scope: 'milestone'` and `appliesTo: { milestones: ['M2'] }` when its authority belongs to the milestone. `appliesTo.projects` and `appliesTo.milestones` express applicability; an initiative-owned decision can govern multiple projects and milestones while retaining initiative scope. `raisedOn` records when an open decision was raised; leave missing historical dates absent.
+Milestone membership remains in `milestones.ts`, with a unique ID, title, core deliverable IDs, optional `prerequisites` and optional `overview` path. The checker validates all referenced core IDs and prerequisite cycles. Use an initiative-owned decision's explicit `scope: 'milestone'` and `appliesTo: { milestones: ['M2'] }` when its authority belongs to the milestone. `appliesTo.projects` and `appliesTo.milestones` express applicability; an initiative-owned decision can govern multiple projects and milestones while retaining initiative scope. `raisedOn` records when an open decision was raised; leave missing historical dates absent. Set optional `responsibleLead` to the registered alias of the Lead carrying a decision. The renderer shows that assignment separately from the decision authority and any recorded recommender. Leave unavailable assignments absent; the reader shows Working Lead not recorded.
 
 Each registered standard reader page has one of the following declarations directly within `ex-document` in a separate authoring file. Keep the registered output beside the authoring file. Use the correct relative path to the checked `initiative.generated.json`.
 
@@ -185,7 +186,7 @@ Each registered standard reader page has one of the following declarations direc
 
 These declarations are alternatives, one per page. The `demistify overview source.html output.html` command compiles each layout after `demistify initiative check --write`. Put an initial source declaration at each registered destination before the first initiative check, then compile from its separate authoring file. The checker verifies the output page identity on later checks. Overview calculations, dependency graphs, navigation, status chips, tables, and filter options come from checked data. The shared filter bar uses removable tokens, keyboard search and stable URL parameters. Repeat a facet key for alternative values; different facets intersect. Date presets use `range` in the URL. Custom dates use inclusive `from` and `to` dates. Last hour requires an actual timestamp. Log records can supply `reportedAt`; decisions can supply `raisedAt` or `authority.decidedAt` as ISO timestamps with offsets when the source records the time. Keep the existing date fields for calendar filters.
 
-For a new dated report, use the checked log ID and supply one named HTML entry slot for every typed entry. The source slot's `id` must match its slot name. The compiler owns the six section headings, empty states, evidence links, and stable entry anchors. The agent supplies the explanatory HTML.
+For a new dated report, use the checked log ID and supply one named HTML entry slot for every typed entry. The source slot's `id` must match its slot name. The compiler owns the six section headings, empty states, evidence links, and stable entry anchors. The agent supplies the explanatory HTML. Each entry can declare its own `responsibleLead` alias and `projects` and `milestones` arrays. The checker verifies the alias and scope IDs. The renderer combines explicit entry scope with the scope of its checked record references, and shows missing scope explicitly. The log’s `lead` is its reporting Lead. Metadata uses the shared badge component.
 
 ```html
 <ex-work-log-page src="../initiative.generated.json" log="recovery-2026-12-05">

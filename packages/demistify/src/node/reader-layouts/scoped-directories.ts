@@ -1,7 +1,9 @@
 import { dirname, relative, sep } from 'node:path';
 
+import type { ReaderMetadataChip } from '../../core/design-record-view.ts';
 import { directoryFilterSchema, type DirectoryFacet } from '../../core/directory-filters.ts';
 import { escapeHtml } from '../../core/html-text.ts';
+import { readerMetadataIcons } from '../../core/icons.ts';
 import { projectDecisions, type InitiativeView } from '../../core/initiative-view.ts';
 import type { ReaderDirectories, WorkLogRecord } from '../../core/scoped-reader-view.ts';
 import { renderFilteredDirectory } from './directory.ts';
@@ -9,11 +11,11 @@ import {
 	progressCount,
 	readerLink,
 	readerDecisionLink,
-	readerTable,
 	readerColumns,
+	readerMetadataChips,
+	renderProjectOverviewLinks,
 	statusBadge,
 } from './markup.ts';
-import { renderProjectOverviewLinks } from './overview.ts';
 
 export function scopedHref(href: string, source: string, destination: string): string {
 	const prefix = relative(destination, dirname(source));
@@ -33,7 +35,11 @@ export function directoryLinks(
 			...(overviewPage
 				? [{ title: 'Initiative Overview', href: href(overviewPage), icon: 'rocket' as const }]
 				: []),
-			{ title: 'Milestones Directory', href: href(directories.milestones), icon: 'flag' },
+			{
+				title: 'Milestones Directory',
+				href: href(directories.milestones) + (filter?.key === 'project' ? query : ''),
+				icon: 'flag',
+			},
 			{
 				title: 'Decisions Directory',
 				href: href(directories.decisions) + query,
@@ -58,6 +64,8 @@ interface DecisionDirectoryRecord {
 	readonly title: string;
 	readonly href?: string;
 	readonly status: DecisionStatus;
+	readonly responsibleLead?: string;
+	readonly recommendingLead?: string;
 	readonly authority: string;
 	readonly projects: readonly string[];
 	readonly milestones: readonly string[];
@@ -119,6 +127,12 @@ export function decisionDirectoryRecords(view: InitiativeView): DecisionDirector
 						href: `${record.destination.page}#${encodeURIComponent(record.destination.fragment)}`,
 					}),
 					status: state,
+					...(record.responsibleLead && { responsibleLead: record.responsibleLead }),
+					...(record.recommended &&
+					record.recommended !== 'none' &&
+					record.recommended.by.role === 'lead'
+						? { recommendingLead: record.recommended.by.alias }
+						: {}),
 					authority,
 					projects: relatedProjects,
 					milestones: relatedMilestones,
@@ -149,22 +163,69 @@ export function workLogMilestones(log: WorkLogRecord): string[] {
 		]),
 	];
 }
-function projectName(view: InitiativeView, id: string): string {
+export function projectName(view: InitiativeView, id: string): string {
 	return view.projects[id]?.title ?? id;
 }
-function projectFacet(view: InitiativeView): DirectoryFacet {
+
+export function decisionScopeChips(
+	view: InitiativeView,
+	{
+		projects,
+		milestones,
+		responsibleLead,
+		recommendingLead,
+	}: Pick<
+		DecisionDirectoryRecord,
+		'projects' | 'milestones' | 'responsibleLead' | 'recommendingLead'
+	>,
+): ReaderMetadataChip[] {
+	return [
+		...workingLeadChips(responsibleLead, recommendingLead),
+		...projects.map((id) => ({ label: projectName(view, id), icon: readerMetadataIcons.project })),
+		...milestones.map((label) => ({ label, icon: readerMetadataIcons.milestone })),
+	];
+}
+
+export function workingLeadChips(
+	lead: string | undefined,
+	recommendingLead?: string,
+): ReaderMetadataChip[] {
+	return [
+		{
+			label: lead ? `Working Lead · ${lead}` : 'Working Lead not recorded',
+			icon: readerMetadataIcons.lead,
+		},
+		...(!lead && recommendingLead
+			? [{ label: `Recommended by ${recommendingLead}`, icon: readerMetadataIcons.lead }]
+			: []),
+	];
+}
+
+export function workLogMetadataChips(
+	view: InitiativeView,
+	log: WorkLogRecord,
+): ReaderMetadataChip[] {
+	return [
+		{ label: `Filed by ${log.lead}`, icon: readerMetadataIcons.lead },
+		...workLogProjects(log).map((id) => ({
+			label: projectName(view, id),
+			icon: readerMetadataIcons.project,
+		})),
+		...workLogMilestones(log).map((label) => ({ label, icon: readerMetadataIcons.milestone })),
+	];
+}
+
+function projectFacet(view: InitiativeView, projectIds = view.order): DirectoryFacet {
 	return {
 		key: 'project',
-		label: 'Project',
-		icon: 'folder',
-		options: view.order.map((value) => ({ value, label: projectName(view, value) })),
+		...readerColumns.project,
+		options: projectIds.map((value) => ({ value, label: projectName(view, value) })),
 	};
 }
 function milestoneFacet(view: InitiativeView): DirectoryFacet {
 	return {
 		key: 'milestone',
-		label: 'Milestone',
-		icon: 'flag',
+		...readerColumns.milestone,
 		options: (view.milestones ?? []).map((record) => ({
 			value: record.id,
 			label: `${record.id} · ${record.title}`,
@@ -196,14 +257,12 @@ export function renderDecisionsDirectory(
 			milestoneFacet(view),
 			{
 				key: 'status',
-				label: 'Status',
-				icon: 'chart-line',
+				...readerColumns.status,
 				options: Object.entries(decisionStatus).map(([label, value]) => ({ label, value })),
 			},
 			{
 				key: 'authority',
-				label: 'Authority',
-				icon: 'user',
+				...readerColumns.authority,
 				options: options(records.map((record) => record.authority)),
 			},
 			{
@@ -212,6 +271,13 @@ export function renderDecisionsDirectory(
 				icon: 'stack',
 				options: options(records.map((record) => record.scope)),
 			},
+			{
+				key: 'lead',
+				...readerColumns.lead,
+				options: options(
+					records.flatMap((record) => (record.responsibleLead ? [record.responsibleLead] : [])),
+				),
+			},
 		],
 		rows: records.map((record) => ({
 			facets: {
@@ -219,6 +285,7 @@ export function renderDecisionsDirectory(
 				milestone: record.milestones,
 				status: [decisionStatus[record.status]],
 				authority: [record.authority],
+				lead: record.responsibleLead ? [record.responsibleLead] : [],
 				scope: [record.scope],
 			},
 			...(record.date && { date: record.date }),
@@ -231,6 +298,7 @@ export function renderDecisionsDirectory(
 				readerColumns.status,
 				readerColumns.decision,
 				readerColumns.authority,
+				readerColumns.lead,
 				readerColumns.projects,
 				readerColumns.milestone,
 				readerColumns.date,
@@ -248,8 +316,18 @@ export function renderDecisionsDirectory(
 				),
 				readerDecisionLink(record.href ? href(record.href) : undefined, record.title),
 				escapeHtml(record.authority),
-				escapeHtml(record.projects.map((id) => projectName(view, id)).join(', ') || 'Initiative'),
-				escapeHtml(record.milestones.join(', ') || 'Not recorded'),
+				readerMetadataChips(workingLeadChips(record.responsibleLead, record.recommendingLead), ''),
+				readerMetadataChips(
+					record.projects.map((id) => ({
+						label: projectName(view, id),
+						icon: readerMetadataIcons.project,
+					})),
+					'Initiative',
+				),
+				readerMetadataChips(
+					record.milestones.map((label) => ({ label, icon: readerMetadataIcons.milestone })),
+					'Not recorded',
+				),
 				dateCell(record.date),
 			]),
 			rowHeading: 1,
@@ -271,7 +349,7 @@ export function renderWorkLogDirectory(
 		facets: [
 			projectFacet(view),
 			milestoneFacet(view),
-			{ key: 'lead', label: 'Lead', icon: 'user', options: options(logs.map((log) => log.lead)) },
+			{ key: 'lead', ...readerColumns.lead, options: options(logs.map((log) => log.lead)) },
 		],
 		rows: logs.map((log) => ({
 			facets: {
@@ -295,13 +373,18 @@ export function renderWorkLogDirectory(
 			rows: logs.map((log) => [
 				readerLink(href(log.page), log.title),
 				dateCell(log.date),
-				escapeHtml(log.lead),
-				escapeHtml(
-					workLogProjects(log)
-						.map((id) => projectName(view, id))
-						.join(', ') || 'Initiative',
+				readerMetadataChips([{ label: log.lead, icon: readerMetadataIcons.lead }], ''),
+				readerMetadataChips(
+					workLogProjects(log).map((id) => ({
+						label: projectName(view, id),
+						icon: readerMetadataIcons.project,
+					})),
+					'Initiative',
 				),
-				escapeHtml(workLogMilestones(log).join(', ') || 'None'),
+				readerMetadataChips(
+					workLogMilestones(log).map((label) => ({ label, icon: readerMetadataIcons.milestone })),
+					'None',
+				),
 			]),
 			rowHeading: 0,
 			empty: 'No work logs registered.',
@@ -314,43 +397,56 @@ export function renderMilestonesDirectory(
 	view: InitiativeView,
 	href: (page: string) => string,
 ): string {
-	return readerTable({
-		columns: [
-			readerColumns.milestone,
-			readerColumns.contributingProjects,
-			readerColumns.acceptedDeliverables,
-		],
-		rows: (view.milestones ?? []).map((milestone) => {
-			const records = milestone.core
-				.map((id) => view.deliverables[id])
-				.filter((record) => record !== undefined);
-			const projects = [
-				...new Set(
-					records
-						.map((record) => record.id.split('/')[0])
-						.filter((id): id is string => Boolean(id)),
-				),
-			];
-			return [
+	const entries = (view.milestones ?? []).map((milestone) => {
+		const records = milestone.core
+			.map((id) => view.deliverables[id])
+			.filter((record) => record !== undefined);
+		const projects = [
+			...new Set(
+				records.map((record) => record.id.split('/')[0]).filter((id): id is string => Boolean(id)),
+			),
+		];
+		return { milestone, records, projects };
+	});
+	const contributors = new Set(entries.flatMap(({ projects }) => projects));
+	const projectIds = [...new Set([...view.order, ...contributors])].filter((id) =>
+		contributors.has(id),
+	);
+	return renderFilteredDirectory(
+		{
+			columns: [
+				readerColumns.milestone,
+				readerColumns.contributingProjects,
+				readerColumns.acceptedDeliverables,
+			],
+			rows: entries.map(({ milestone, records, projects }) => [
 				milestone.overview
 					? readerLink(href(milestone.overview), `${milestone.id} · ${milestone.title}`)
 					: escapeHtml(`${milestone.id} · ${milestone.title}`),
-				projects
-					.map((id) => {
-						const project = view.projects[id];
-						if (project?.firstPage)
-							return readerLink(href(project.firstPage), projectName(view, id));
-						return escapeHtml(projectName(view, id));
-					})
-					.join('<br>'),
+				readerMetadataChips(
+					projects.map((id) => {
+						const projectPage = view.projects[id]?.firstPage;
+						return {
+							label: projectName(view, id),
+							icon: readerMetadataIcons.project,
+							...(projectPage && { href: href(projectPage) }),
+						};
+					}),
+					'None',
+				),
 				progressCount(
 					'Deliverables accepted',
 					records.filter((record) => record.state === 'accepted').length,
 					records.length,
 				),
-			];
-		}),
-		rowHeading: 0,
-		empty: 'No milestones registered.',
-	});
+			]),
+			rowHeading: 0,
+			empty: 'No milestones registered.',
+		},
+		{
+			date: false,
+			facets: [projectFacet(view, projectIds)],
+			rows: entries.map(({ projects }) => ({ facets: { project: projects } })),
+		},
+	);
 }

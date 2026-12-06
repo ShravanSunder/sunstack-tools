@@ -219,14 +219,20 @@ export class TreeIsland extends HTMLElement {
 			this.setAttribute('label', this.getAttribute('label') ?? title);
 			this.removeAttribute('title');
 		} else body.append(branches);
-		const hasIcons = Boolean(body.querySelector('.ex-tone-icon'));
+		const requirementTree = this.hasAttribute('data-design-need');
+		const hasIcons = requirementTree || Boolean(body.querySelector('.ex-tone-icon'));
+		this.classList.toggle('ex-requirement-tree', requirementTree);
 		this.classList.toggle('ex-tree-icons', hasIcons);
 		for (const row of this.classList.contains('ex-tree-shared')
 			? []
 			: body.querySelectorAll('.ex-tree-node')) {
 			const branch = Boolean(row.parentElement?.querySelector(':scope > ul'));
+			const requirement = requirementTree && row.parentElement?.parentElement === branches;
+			row.classList.toggle('ex-tree-requirement', requirement);
 			if (hasIcons && !row.querySelector('.ex-tone-icon')) {
-				const icon = createPhosphorIcon(branch ? 'folder' : 'file');
+				const icon = createPhosphorIcon(
+					requirement ? 'target' : requirementTree ? 'article' : branch ? 'folder' : 'file',
+				);
 				icon.classList.add('ex-tone-icon', 'ex-tree-subject');
 				row.prepend(icon);
 			}

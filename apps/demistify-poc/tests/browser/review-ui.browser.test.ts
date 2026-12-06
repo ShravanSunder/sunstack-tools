@@ -689,6 +689,14 @@ test.each([
 			if (!icon) throw new Error(`Missing destination icon: ${name}`);
 			expect(fixture.defaultView?.getComputedStyle(icon, '::before').content).not.toBe('none');
 			expect(link.getAttribute('href')).toContain('#');
+			const row = link.closest('.ex-tree-node');
+			if (!row) throw new Error(`Missing tree row: ${name}`);
+			const label = requiredElement(row, '.ex-tree-label');
+			const text = fixture.createRange();
+			text.selectNodeContents(label);
+			const gap = link.getBoundingClientRect().left - text.getBoundingClientRect().right;
+			expect(gap).toBeGreaterThanOrEqual(0);
+			expect(gap).toBeLessThanOrEqual(12);
 		}
 		tree.scrollIntoView({ block: 'center' });
 		await page.screenshot({

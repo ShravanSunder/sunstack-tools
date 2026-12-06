@@ -145,7 +145,7 @@ ex-overview-details > ex-mermaid > svg {
 	display: none;
 }
 :is(.ex-drawer[data-presentation], .ex-inspect-dialog[data-mode='sidebar']) {
-	background: var(--surface-document-card);
+	background: var(--surface-reader-sidebar);
 }
 :is(.ex-drawer, .ex-inspect-dialog[data-mode='sidebar']) > .ex-inspect-body {
 	font-size: var(--text-base);

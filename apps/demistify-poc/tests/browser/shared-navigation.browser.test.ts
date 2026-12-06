@@ -689,6 +689,15 @@ test.each([
 		const mapBackground = fixtureWindow.getComputedStyle(
 			requiredElement(fixture, '.ex-drawer[data-presentation="map"]'),
 		).backgroundColor;
+		if (theme === 'light') {
+			expect(mapBackground).toBe('rgb(236, 239, 243)');
+			expect(fixtureWindow.getComputedStyle(field).backgroundColor).toBe('rgb(255, 255, 255)');
+			const close = requiredElement(
+				fixture,
+				'.ex-drawer[data-presentation="map"] .ex-inspect-header button',
+			);
+			expect(fixtureWindow.getComputedStyle(close).backgroundColor).toBe('rgb(226, 231, 238)');
+		}
 		await frame.getByRole('button', { name: 'Search documents', exact: true }).click();
 		const dialog = requiredElement(fixture, '.ex-command-dialog');
 		expect(fixtureWindow.getComputedStyle(dialog).backgroundColor).toBe(mapBackground);

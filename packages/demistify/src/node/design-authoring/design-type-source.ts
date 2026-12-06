@@ -39,7 +39,7 @@ export type DesignRecord = RecordFields & (
   | ({ kind: 'realization'; realizes: RecordReference } & DesignDependencies)
   | ({ kind: 'planned-check'; checks: RecordReference; journey: string; unverified: string; cases: Cases } & DesignDependencies)
 );
-type DecisionIdentity = Omit<RecordFields, 'statement'> & { supersedes?: string; sources?: readonly SourceReference[]; raisedOn?: string; raisedAt?: string; scope?: 'initiative' | 'milestone' | 'project'; appliesTo?: { projects?: readonly string[]; milestones?: readonly string[] } };
+type DecisionIdentity = Omit<RecordFields, 'statement'> & { supersedes?: string; sources?: readonly SourceReference[]; raisedOn?: string; raisedAt?: string; scope?: 'initiative' | 'milestone' | 'project'; appliesTo?: { projects?: readonly string[]; milestones?: readonly string[] }; responsibleLead?: string };
 export type DesignDecision = DecisionIdentity & (
   | { kind: 'choice'; question: string; options: readonly [ChoiceOption, ChoiceOption, ...ChoiceOption[]];
       recommended: 'none' | { option: string; by: AgentActor };
@@ -50,7 +50,7 @@ export type DesignAssumption = RecordFields & { kind: 'assumption'; by: AgentAct
   { status: 'open'; settles: string } | { status: 'confirmed' | 'refuted'; resolution: SourceReference; settledBy: string }
 );
 export type MilestoneRecord = { id: string; title: string; summary?: string; after?: string | readonly string[]; prerequisites?: readonly string[]; core: readonly string[]; overview?: string };
-export type WorkLogEntry = { id: string; section: 'decide' | 'done' | 'next' | 'changes' | 'verified' | 'unverified'; references: readonly { kind: 'decision' | 'deliverable' | 'check'; id: string }[]; evidence: readonly { page: string; fragment: string }[] };
+export type WorkLogEntry = { id: string; section: 'decide' | 'done' | 'next' | 'changes' | 'verified' | 'unverified'; responsibleLead?: string; projects?: readonly string[]; milestones?: readonly string[]; references: readonly { kind: 'decision' | 'deliverable' | 'check'; id: string }[]; evidence: readonly { page: string; fragment: string }[] };
 export type WorkLogRecord = { id: string; title: string; date: string; reportedAt?: string; lead: string; scope: { kind: 'initiative' } | { kind: 'project'; project: string } | { kind: 'milestone'; milestone: string }; projects: readonly string[]; milestones: readonly string[]; page: string; fullAccount?: string; entries: readonly WorkLogEntry[] };
 export type InitiativeReader = { directories: { milestones: string; decisions: string; workLogs: string }; decisionPages?: readonly string[]; milestonePages?: readonly string[]; workLogPages?: readonly string[]; workLogs?: readonly WorkLogRecord[] };
 export type DesignCore<TRecordId extends string = KnownRecordId> = {
