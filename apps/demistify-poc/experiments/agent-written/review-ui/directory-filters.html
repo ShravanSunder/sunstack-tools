@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Directory filters</title>
+  <link rel="stylesheet" href="/experiments/islands/theme.css">
+  <script type="module" src="/experiments/islands/runtime.js"></script>
+</head>
+<body>
+  <ex-document id="content">
+    <h1>Directory filters</h1>
+    <ex-directory-filters>
+      <script type="application/json">{"facets":[{"key":"project","label":"Project","icon":"kanban","options":[{"value":"recovery","label":"Session recovery"},{"value":"pilot","label":"Pilot verification"},{"value":"planning","label":"Rollout planning"},{"value":"foundation","label":"Foundation"},{"value":"routing","label":"Routing and notifications"},{"value":"sessions","label":"Sessions with persistent records and reconnect controls"},{"value":"storage","label":"Storage"},{"value":"evidence","label":"Evidence"},{"value":"navigation","label":"Navigation"}]},{"key":"milestone","label":"Milestone","icon":"flag","options":[{"value":"M1","label":"M1 · Saved result"},{"value":"M2","label":"M2 · Recovery pilot with cross-project delivery"}]},{"key":"status","label":"Status","icon":"chart-line","options":[{"value":"open","label":"Open"},{"value":"settled","label":"Settled"}]}],"rows":[{"facets":{"project":["recovery"],"milestone":["M1","M2"],"status":["open"]},"date":"2026-12-02"},{"facets":{"project":["pilot"],"milestone":["M2"],"status":["open"]}},{"facets":{"project":["pilot"],"milestone":["M2"],"status":["settled"]},"date":"2026-12-03"}],"date":true}</script>
+      <div class="ex-table-scroll ex-reader-table"><table><thead><tr><th scope="col">Decision</th><th scope="col">Status</th></tr></thead><tbody><tr><th scope="row">Retention choice</th><td>Open</td></tr><tr><th scope="row">Pilot scope</th><td>Open</td></tr><tr><th scope="row">Pilot evidence</th><td>Settled</td></tr></tbody></table></div>
+    </ex-directory-filters>
+  </ex-document>
+</body>
+</html>

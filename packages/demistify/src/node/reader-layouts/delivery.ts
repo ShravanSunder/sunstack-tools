@@ -1,20 +1,32 @@
 import { checkStateLabels, deliverableStatus } from '../../core/deliverable-status.ts';
 import type { CoreDeliverableView } from '../../core/deliverables-view.ts';
 import { escapeHtml } from '../../core/html-text.ts';
+import { readerMetadataIcons } from '../../core/icons.ts';
 import {
 	overviewDetails,
 	progressCount,
 	readerLink,
 	readerTable,
+	readerColumns,
+	renderProjectOverviewLinks,
 	statusBadge,
 	type TableLayout,
 } from './markup.ts';
+
+export interface OverviewLaterPrerequisite {
+	readonly id: string;
+	readonly node: string;
+	readonly title: string;
+	readonly href?: string;
+}
 
 export interface OverviewDelivery {
 	readonly node: string;
 	readonly milestone: string | readonly string[];
 	readonly record: CoreDeliverableView;
 	readonly summary: string;
+	readonly owningProject?: { readonly href: string; readonly title: string };
+	readonly laterPrerequisites?: readonly OverviewLaterPrerequisite[];
 	readonly prerequisites?: readonly { readonly title: string; readonly href: string }[];
 }
 
@@ -67,7 +79,7 @@ export function deliveryGroup({ title, href, deliveries }: DeliveryGroup): strin
 	return `<section class="ex-delivery-group">
 <h4><strong>${groupTitle}</strong> <span>(${accepted}/${deliveries.length})</span></h4>
 ${readerTable({
-	columns: ['Status', 'Deliverable'],
+	columns: [readerColumns.status, readerColumns.deliverable],
 	rows: deliveries.map((delivery) => {
 		const { id, reasons, state, title: deliveryName } = delivery.record;
 		const reason = deliverableStatus[state].tone === 'risk' ? reasons[0] : undefined;
@@ -107,6 +119,9 @@ export function renderOverviewDelivery({
 			title: deliveryTitle(need),
 			href: deliveryHref(need),
 		})),
+		...(delivery.laterPrerequisites ?? []).map(({ href, title }) =>
+			Object.assign({ status: statusBadge('Later', 'planned'), title }, href ? { href } : {}),
+		),
 		...(delivery.prerequisites ?? []).map(({ href, title }) => ({
 			status: statusBadge('Open choice', 'risk'),
 			title,
@@ -116,6 +131,7 @@ export function renderOverviewDelivery({
 	return renderDeliveryBody({
 		record: delivery.record,
 		summary: delivery.summary,
+		owningProject: delivery.owningProject,
 		prerequisites: rows,
 		showPlanLink,
 	});
@@ -124,6 +140,7 @@ export function renderOverviewDelivery({
 interface DeliveryBody {
 	readonly record: CoreDeliverableView;
 	readonly summary?: string;
+	readonly owningProject?: OverviewDelivery['owningProject'];
 	readonly showPlanLink?: boolean;
 	readonly prerequisites: readonly {
 		readonly status: string;
@@ -148,6 +165,7 @@ ${readerTable(table)}
 export function renderDeliveryBody({
 	record,
 	summary,
+	owningProject,
 	prerequisites,
 	showPlanLink = true,
 }: DeliveryBody): string {
@@ -187,6 +205,7 @@ export function renderDeliveryBody({
 	]);
 	return `<div class="ex-delivery-details">
 <div class="ex-delivery-summary">
+${owningProject ? renderProjectOverviewLinks([{ ...owningProject, icon: readerMetadataIcons.project }], 'Owning project overview') : ''}
 ${deliveryStatusCell({ record })}
 ${summary ? `<p>${escapeHtml(summary)}</p>` : ''}
 </div>
@@ -195,7 +214,7 @@ ${
 		? detailSection({
 				heading: 'Prerequisites',
 				table: {
-					columns: ['Status', 'Prerequisite'],
+					columns: [readerColumns.status, readerColumns.prerequisite],
 					rows: requirementRows,
 					rowHeading: 1,
 					empty: 'No prerequisites.',
@@ -207,7 +226,7 @@ ${detailSection({
 	heading: 'Implementation tasks',
 	progress: taskProgress({ record }),
 	table: {
-		columns: ['Status', 'Task'],
+		columns: [readerColumns.status, readerColumns.task],
 		rowHeading: 1,
 		empty: 'No implementation tasks are recorded for this delivery.',
 		rows: taskRows,
@@ -221,7 +240,7 @@ ${detailSection({
 		checks.length,
 	),
 	table: {
-		columns: ['Status', 'Check', 'Result and evidence'],
+		columns: [readerColumns.status, readerColumns.check, readerColumns.evidence],
 		rowHeading: 1,
 		empty: 'No verification checks are recorded for this delivery.',
 		rows: checkRows,

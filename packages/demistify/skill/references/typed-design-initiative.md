@@ -144,3 +144,60 @@ A tree still on 1.32.1 records, or on `project.ts`, is converted from a sunstack
 Use `<ex-initiative-overview src="./initiative.generated.json">` as the declaration inside `ex-document` in a separate authoring file. It accepts the same optional `intro` and `context` HTML slots as the Project Overview. The Initiative layout uses the checked initiative order and dependencies, the milestone IDs and membership declared in `milestones.ts`, and the canonical decision and Work Log destinations. A document without declared milestones opens on the project diagram and directory. A project that has no milestone membership stays visible in the project diagram and its drawer.
 
 After `demistify initiative check --write`, run `demistify overview index.source.html index.html` in the initiative directory. Keep the page's `ex-nav` and matching asset links in the authoring file. See [Compile the standard Overview with optional HTML slots](typed-design.md#compile-the-standard-overview-with-optional-html-slots) for the slot positions and build rules.
+
+### Standard scoped reader pages
+
+Declare the four directory destinations and dated reports in the initiative's `reader` field. Each directory is an initiative child. Projects Directory lists the same project progress rows as the initiative overview tab, with a milestone filter. Milestone overviews belong under Milestones Directory. Initiative and milestone reports belong under Work Log Directory; project reports belong under their owning project. Cross-links do not change ownership. Register existing authored decision documents in `decisionPages`; `milestonePages` and `workLogPages` can register historical source/archival pages without inventing new delivery or log records.
+
+```ts
+reader: {
+  directories: {
+    projects: 'projects-directory.html',
+    milestones: 'milestones-directory.html',
+    decisions: 'decisions-directory.html',
+    workLogs: 'work-log-directory.html',
+  },
+  decisionPages: ['decisions.html'],
+  workLogs: [{
+    id: 'recovery-2026-12-05', title: 'Recovery report', date: '2026-12-05',
+    lead: 'milestone-lead', scope: { kind: 'milestone', milestone: 'M2' },
+    projects: ['sessions'], milestones: ['M2'],
+    page: 'work-logs/recovery.html', fullAccount: 'work-logs/recovery-account.html',
+    entries: [{ id: 'expiry-check', section: 'verified',
+      responsibleLead: 'milestone-lead', projects: ['sessions'], milestones: ['M2'],
+      references: [{ kind: 'check', id: 'sessions/V1' }],
+      evidence: [{ page: 'work-logs/recovery-account.html', fragment: 'expiry-proof' }],
+    }],
+  }],
+},
+```
+
+Milestone membership remains in `milestones.ts`, with a unique ID, title, core deliverable IDs, optional `prerequisites` and optional `overview` path. The checker validates all referenced core IDs and prerequisite cycles. Use an initiative-owned decision's explicit `scope: 'milestone'` and `appliesTo: { milestones: ['M2'] }` when its authority belongs to the milestone. `appliesTo.projects` and `appliesTo.milestones` express applicability; an initiative-owned decision can govern multiple projects and milestones while retaining initiative scope. `raisedOn` records when an open decision was raised; leave missing historical dates absent. Set optional `responsibleLead` to the registered alias of the Lead carrying a decision. The renderer shows that assignment separately from the decision authority and any recorded recommender. Leave unavailable assignments absent; the reader shows Working Lead not recorded.
+
+Each registered standard reader page has one of the following declarations directly within `ex-document` in a separate authoring file. Keep the registered output beside the authoring file. Use the correct relative path to the checked `initiative.generated.json`.
+
+```html
+<ex-projects-directory src="./initiative.generated.json"></ex-projects-directory>
+<ex-milestones-directory src="./initiative.generated.json"></ex-milestones-directory>
+<ex-decisions-directory src="./initiative.generated.json"></ex-decisions-directory>
+<ex-work-log-directory src="./initiative.generated.json"></ex-work-log-directory>
+<ex-milestone-overview src="./initiative.generated.json" milestone="M2">
+  <p slot="intro">Explain the milestone's outcome.</p>
+</ex-milestone-overview>
+```
+
+These declarations are alternatives, one per page. The `demistify overview source.html output.html` command compiles each layout after `demistify initiative check --write`. Put an initial source declaration at each registered destination before the first initiative check, then compile from its separate authoring file. The checker verifies the output page identity on later checks. Overview calculations, dependency graphs, navigation, status chips, tables, and filter options come from checked data. The shared filter bar uses removable tokens, keyboard search and stable URL parameters. Repeat a facet key for alternative values; different facets intersect. Date presets use `range` in the URL. Custom dates use inclusive `from` and `to` dates. Last hour requires an actual timestamp. Log records can supply `reportedAt`; decisions can supply `raisedAt` or `authority.decidedAt` as ISO timestamps with offsets when the source records the time. Keep the existing date fields for calendar filters.
+
+For a new dated report, use the checked log ID and supply one named HTML entry slot for every typed entry. The source slot's `id` must match its slot name. The compiler owns the six section headings, empty states, evidence links, and stable entry anchors. The agent supplies the explanatory HTML. Each entry can declare its own `responsibleLead` alias and `projects` and `milestones` arrays. The checker verifies the alias and scope IDs. The renderer combines explicit entry scope with the scope of its checked record references, and shows missing scope explicitly. The log’s `lead` is its reporting Lead. Metadata uses the shared badge component.
+
+```html
+<ex-work-log-page src="../initiative.generated.json" log="recovery-2026-12-05">
+  <p slot="intro">Explain the reporting window.</p>
+  <section slot="expiry-check" id="expiry-check">
+    <h4>Expiry check</h4>
+    <p>Explain the observed result and limits.</p>
+  </section>
+</ex-work-log-page>
+```
+
+The entry sections are `decide`, `done`, `next`, `changes`, `verified`, and `unverified`. References point to checked decision, deliverable or planned-check identities. Evidence points to complete page-and-fragment destinations. Author narrative, diagrams and explanations in the HTML slots, rather than duplicating status, scope, date, or reference data.

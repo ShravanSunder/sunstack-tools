@@ -1,6 +1,7 @@
 import { decisionDetailsId, type RecordFace } from '../core/design-record-view.ts';
 import { assumptionStateGlossary, decisionStatusGlossary } from '../core/glossary.ts';
-import { explainRecord, glossaryTerm } from './glossary.ts';
+import { readerEntityVisuals } from '../core/icons.ts';
+import { glossaryTerm } from './glossary.ts';
 
 export const choiceRecordFaces = new WeakMap<HTMLElement, RecordFace>();
 
@@ -21,10 +22,10 @@ function sourceLink(source: {
 }
 
 const recordKindBadges = {
-	need: { label: 'requirements', icon: 'target' },
-	rule: { label: 'spec', icon: 'article' },
-	realization: { label: 'program', icon: 'code' },
-	'planned-check': { label: 'verification', icon: 'shield-check' },
+	need: { label: 'requirements', icon: readerEntityVisuals.requirements.icon },
+	rule: { label: 'spec', icon: readerEntityVisuals.specification.icon },
+	realization: { label: 'program', icon: readerEntityVisuals.program.icon },
+	'planned-check': { label: 'verification', icon: readerEntityVisuals.verification.icon },
 } as const;
 
 export function recordCategoryBadge(
@@ -72,24 +73,27 @@ function recordPresentation(record: RecordFace['record']): {
 }
 
 export function recordStateLine(
-	{ record, held, ruledBy, replacement }: RecordFace,
+	{ record, held, ruledBy, replacement, scopeChips }: RecordFace,
 	factsFirst = false,
 ): HTMLElement {
 	const metadata = document.createElement('div');
 	metadata.className = 'ex-record-state-line';
 	const chips = factsFirst ? document.createElement('span') : metadata;
 	chips.classList.toggle('ex-record-state-chips', factsFirst);
+	for (const { icon, label } of scopeChips ?? []) {
+		const badge = recordCategoryBadge(label);
+		if (icon) badge.setAttribute('icon', icon);
+		chips.append(badge);
+	}
 	if (ruledBy) {
 		const { label, icon } = recordKindBadges[ruledBy];
 		const badge = recordCategoryBadge(label);
 		badge.setAttribute('icon', icon);
-		const kind = document.createElement('span');
-		kind.append(badge, explainRecord(label, ruledBy));
-		chips.append(kind);
+		chips.append(badge);
 	}
 	const presentation = recordPresentation(record);
 
-	const facts: (string | Node)[] = [record.id, explainRecord(record.id, record.kind)];
+	const facts: (string | Node)[] = [record.id];
 	let date: string | undefined;
 	if (record.kind === 'assumption') {
 		chips.append(recordCategoryBadge(record.weight));
@@ -132,7 +136,7 @@ export function recordStateLine(
 		}).format(new Date(date));
 		plain.append(' · ', time);
 	}
-	if (replacement) plain.append(` · Replaced by ${replacement}`, explainRecord(replacement));
+	if (replacement) plain.append(` · Replaced by ${replacement}`);
 	metadata.append(plain);
 	if (factsFirst && chips.childElementCount) metadata.append(chips);
 	return metadata;

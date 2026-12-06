@@ -9,6 +9,145 @@ afterEach(async (): Promise<void> => {
 	await page.viewport(1600, 1000);
 });
 
+function chipStyles(chip: Element): string[] {
+	const style = chip.ownerDocument.defaultView?.getComputedStyle(chip);
+	return [style?.color, style?.backgroundColor, style?.borderColor, style?.borderRadius].map(
+		String,
+	);
+}
+
+test.each([
+	{ width: 1600, theme: 'light' },
+	{ width: 1600, theme: 'dark' },
+	{ width: 390, theme: 'light' },
+	{ width: 390, theme: 'dark' },
+])(
+	'decision scope chips match the overview and align at $width px in $theme',
+	async ({ width, theme }): Promise<void> => {
+		await page.viewport(width, 900);
+		const overview = await openFixture('reader-demo');
+		const decision = await openFixture('reader-demo', '#D1', 'decisions.html');
+		overview.document.documentElement.dataset['theme'] = theme;
+		decision.document.documentElement.dataset['theme'] = theme;
+		await expect
+			.poll(
+				() => !!decision.document.querySelector('ex-section-item[record="D1"] ex-badge .ph-kanban'),
+			)
+			.toBe(true);
+		const metadata = requiredElement(
+			decision.document,
+			'ex-section-item[record="D1"] .ex-record-state-line',
+		);
+		expect(metadata.textContent).toContain('D1');
+		expect(metadata.querySelector('.ex-glossary-marker')).toBeNull();
+		const projectChip = requiredElement(metadata, 'ex-badge[icon="kanban"]');
+		const milestoneChip = requiredElement(metadata, 'ex-badge[icon="flag"]');
+		const overviewChip = requiredElement(
+			overview.document,
+			'#pending-decisions-table ex-badge[icon="kanban"]',
+		);
+		const projectsColumn = requiredElement(
+			overview.document,
+			'#pending-decisions-table thead th:nth-child(2)',
+		);
+		expect(projectsColumn.textContent).toContain('Projects');
+		expect(overviewChip.closest('td')?.cellIndex).toBe(1);
+		expect(requiredElement(projectChip, '.ph-kanban').getAttribute('aria-hidden')).toBe('true');
+		expect(requiredElement(milestoneChip, '.ph-flag').getAttribute('aria-hidden')).toBe('true');
+		expect(chipStyles(projectChip)).toEqual(chipStyles(overviewChip));
+		expect(chipStyles(milestoneChip)).toEqual(chipStyles(overviewChip));
+		const palette =
+			theme === 'light'
+				? {
+						project: 'rgb(31, 95, 168)',
+						milestone: 'rgb(154, 91, 0)',
+						lead: 'rgb(107, 72, 168)',
+						deliverable: 'rgb(39, 108, 66)',
+						document: 'rgb(29, 102, 114)',
+					}
+				: {
+						project: 'rgb(138, 184, 239)',
+						milestone: 'rgb(240, 180, 90)',
+						lead: 'rgb(195, 166, 240)',
+						deliverable: 'rgb(139, 213, 166)',
+						document: 'rgb(111, 192, 202)',
+					};
+		const view = decision.document.defaultView;
+		if (!view) throw new Error('Missing fixture window.');
+		expect(view.getComputedStyle(requiredElement(projectChip, '.ph')).color).toBe(palette.project);
+		expect(view.getComputedStyle(requiredElement(milestoneChip, '.ph')).color).toBe(
+			palette.milestone,
+		);
+		for (const [icon, color] of [
+			['user', palette.lead],
+			['scales', palette.lead],
+			['package', palette.deliverable],
+			['clock', palette.document],
+			['target', palette.document],
+			['article', palette.document],
+			['code', palette.document],
+			['shield-check', palette.document],
+		]) {
+			const badge = decision.document.createElement('ex-badge');
+			badge.setAttribute('icon', icon ?? '');
+			badge.textContent = icon ?? '';
+			metadata.append(badge);
+			expect(view.getComputedStyle(requiredElement(badge, '.ph')).color).toBe(color);
+			expect(chipStyles(badge)).toEqual(chipStyles(projectChip));
+			badge.remove();
+		}
+		expect(
+			overview.document.defaultView?.getComputedStyle(requiredElement(overviewChip, '.ph')).color,
+		).toBe(palette.project);
+		expect(
+			overview.document.defaultView?.getComputedStyle(requiredElement(projectsColumn, '.ph')).color,
+		).toBe(palette.project);
+		const rowStart = metadata.getBoundingClientRect().left;
+		const badgeBounds = projectChip.getBoundingClientRect();
+		expect(badgeBounds.left - rowStart).toBeLessThan(120);
+		expect(milestoneChip.getBoundingClientRect().right).toBeLessThanOrEqual(
+			metadata.getBoundingClientRect().right + 1,
+		);
+		overview.document.defaultView?.frameElement?.remove();
+		await page.screenshot({
+			path: browserScreenshotPath(`reader-metadata-chips-${width}-${theme}.png`),
+		});
+	},
+);
+
+test.each(['light', 'dark'])(
+	'shared map uses the semantic entity palette in %s',
+	async (theme): Promise<void> => {
+		const { frame, document: fixture } = await openFixture('reader-demo');
+		fixture.documentElement.dataset['theme'] = theme;
+		await frame.getByRole('button', { name: 'Map', exact: true }).click();
+		await expect
+			.element(frame.getByRole('complementary', { name: 'Map', exact: true }))
+			.toBeVisible();
+		const palette =
+			theme === 'light'
+				? {
+						project: 'rgb(31, 95, 168)',
+						deliverable: 'rgb(39, 108, 66)',
+						decision: 'rgb(107, 72, 168)',
+					}
+				: {
+						project: 'rgb(138, 184, 239)',
+						deliverable: 'rgb(139, 213, 166)',
+						decision: 'rgb(195, 166, 240)',
+					};
+		const map = requiredElement(fixture, '.ex-navigation-map');
+		for (const [icon, color] of [
+			['kanban', palette.project],
+			['package', palette.deliverable],
+			['scales', palette.decision],
+		]) {
+			const glyph = requiredElement(map, `.ex-navigation-map-row .ph-${icon}`);
+			expect(fixture.defaultView?.getComputedStyle(glyph).color).toBe(color);
+		}
+	},
+);
+
 test.each([1600, 390])(
 	'the reader demo connects decisions, progress, and evidence at %i px',
 	async (width): Promise<void> => {
@@ -48,6 +187,21 @@ test.each([1600, 390])(
 				}),
 			)
 			.toBeVisible();
+		const fixtureDocument = document.querySelector<HTMLIFrameElement>('iframe')?.contentDocument;
+		if (!fixtureDocument) throw new Error('Missing decision page document.');
+		const ruling = requiredElement(fixtureDocument, 'ex-section-item[record="D2"]');
+		expect(ruling.querySelectorAll('[id="D2"]')).toHaveLength(0);
+		expect(ruling.id).toBe('D2');
+		expect(
+			requiredElement(ruling, '.ex-record-state-line').querySelector('.ex-glossary-marker'),
+		).toBeNull();
+		expect(requiredElement(ruling, 'ex-badge[icon="kanban"]').textContent).toContain(
+			'Session recovery',
+		);
+		expect(requiredElement(ruling, 'ex-badge[icon="flag"]').textContent).toContain('M2');
+		expect(requiredElement(ruling, 'ex-badge[icon="user"]').textContent).toContain(
+			'Working Lead not recorded',
+		);
 		await frame.getByRole('link', { name: 'After the answer', exact: true }).click();
 		await expect
 			.element(frame.getByText('Keep the result for one day.', { exact: true }))
@@ -96,6 +250,18 @@ test.each([1600, 390])(
 			.toHaveAttribute('href', 'deliverables.html#save-result');
 		const drawerElement = requiredElement(fixture, 'dialog:modal, .ex-drawer');
 		await Promise.all(drawerElement.getAnimations().map(({ finished }) => finished));
+		const owningLink = requiredElement(
+			drawerElement,
+			'nav[aria-label="Owning project overview"] a',
+		);
+		const headerLink = requiredElement(fixture, 'ex-document > .ex-project-links a');
+		const status = requiredElement(drawerElement, '.ex-delivery-summary ex-badge');
+		expect(fixture.defaultView?.getComputedStyle(owningLink).backgroundColor).toBe(
+			fixture.defaultView?.getComputedStyle(headerLink).backgroundColor,
+		);
+		expect(
+			status.getBoundingClientRect().top - owningLink.getBoundingClientRect().bottom,
+		).toBeGreaterThanOrEqual(16);
 		expect(drawerElement.scrollWidth).toBeLessThanOrEqual(drawerElement.clientWidth);
 		await page.screenshot({ path: browserScreenshotPath(`reader-demo-delivery-${width}.png`) });
 		await saved.getByRole('link', { name: 'Read evidence', exact: true }).click();

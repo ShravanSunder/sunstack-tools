@@ -306,10 +306,12 @@ flowchart LR
 		if (!fixtureWindow) throw new Error('Fixture has no browser window.');
 		const colorProbe = fixture.createElement('span');
 		panel.append(colorProbe);
-		colorProbe.style.backgroundColor = 'var(--surface-document-card)';
+		colorProbe.style.backgroundColor = 'var(--surface-reader-sidebar)';
 		expect(fixtureWindow.getComputedStyle(panel).backgroundColor).toBe(
 			fixtureWindow.getComputedStyle(colorProbe).backgroundColor,
 		);
+		if (theme === 'light')
+			expect(fixtureWindow.getComputedStyle(panel).backgroundColor).toBe('rgb(236, 239, 243)');
 		expect(fixtureWindow.getComputedStyle(header).backgroundColor).toBe(
 			fixtureWindow.getComputedStyle(toolbar).backgroundColor,
 		);

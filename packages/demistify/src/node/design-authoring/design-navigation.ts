@@ -2,6 +2,7 @@ import { basename, relative, sep } from 'node:path';
 
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
 
+import { readerPageKindIcon } from '../../core/icons.ts';
 import {
 	sharedNavigationSchema,
 	type NavigationPage,
@@ -42,11 +43,15 @@ function projectHierarchy(pages: readonly NavigationPage[]): NavigationPage[] {
 	const root = pages[0];
 	if (!root) return [];
 	const authoredHierarchy = pages.some((page) => page.parent !== undefined);
-	return pages.map((page, index) => ({
-		...page,
-		kind: page.kind ?? (index === 0 ? 'overview' : pageKind(page.id)),
-		...(!authoredHierarchy && index !== 0 && { parent: root.id }),
-	}));
+	return pages.map((page, index) => {
+		const kind = page.kind ?? (index === 0 ? 'overview' : pageKind(page.id));
+		return {
+			...page,
+			kind,
+			icon: readerPageKindIcon(kind) ?? page.icon,
+			...(!authoredHierarchy && index !== 0 && { parent: root.id }),
+		};
+	});
 }
 
 function pageHref(directory: string, file: string): string {
@@ -79,13 +84,14 @@ export function initiativePage(
 		.replace(/[^A-Za-z0-9-]+/g, '-');
 	const id = home ? 'home' : /^[A-Za-z]/.test(slug) ? slug : `page-${slug}`;
 	const document = parse(html);
+	const kind = home ? 'home' : pageKind(basename(file, '.html'));
 	return {
 		id,
 		title: heading(document, 'h1') || heading(document, 'title') || basename(file, '.html'),
 		file,
 		href: pageHref(root, file),
-		icon: home ? 'rocket' : 'file',
-		kind: home ? 'home' : pageKind(basename(file, '.html')),
+		icon: readerPageKindIcon(kind) ?? 'file',
+		kind,
 	};
 }
 
@@ -113,10 +119,12 @@ export function buildNavigationRegistry(
 			if ((!owned && index > 0) || registry.has(file)) continue;
 			const id = `${project.name}/${page.id}`;
 			const parent = index === 0 ? rootId : overviewId;
+			const kind = index === 0 ? 'overview' : (page.kind ?? pageKind(page.id));
 			registry.set(file, {
 				...page,
 				id,
-				kind: index === 0 ? 'overview' : (page.kind ?? pageKind(page.id)),
+				kind,
+				icon: readerPageKindIcon(kind) ?? page.icon,
 				...(id !== rootId && { parent }),
 			});
 		}

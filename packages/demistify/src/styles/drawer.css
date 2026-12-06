@@ -108,6 +108,9 @@ ex-overview-details > ex-mermaid > svg {
 .ex-delivery-summary {
 	justify-items: start;
 }
+.ex-delivery-summary > .ex-project-links {
+	margin-block-end: var(--space-2);
+}
 .ex-delivery-details :is(p, h4, footer) {
 	margin: 0;
 }
@@ -145,7 +148,7 @@ ex-overview-details > ex-mermaid > svg {
 	display: none;
 }
 :is(.ex-drawer[data-presentation], .ex-inspect-dialog[data-mode='sidebar']) {
-	background: var(--surface-document-card);
+	background: var(--surface-reader-sidebar);
 }
 :is(.ex-drawer, .ex-inspect-dialog[data-mode='sidebar']) > .ex-inspect-body {
 	font-size: var(--text-base);

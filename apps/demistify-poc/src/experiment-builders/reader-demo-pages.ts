@@ -2,6 +2,7 @@ import {
 	deliveryTitle,
 	decisionActorField,
 	decisionRecord,
+	readerEntityVisuals,
 	recordRegistrationScript,
 	renderDecisionsPage,
 	renderInitiativeOverview,
@@ -17,6 +18,10 @@ import { decisionQuestion, readerDemoRecords, retentionLink } from './reader-dem
 
 const navigation = 'navigation.json';
 const library = '/experiments/islands/';
+const retentionScope = [
+	{ label: 'Session recovery', icon: readerEntityVisuals.project.icon },
+	{ label: 'M2', icon: readerEntityVisuals.milestone.icon },
+] as const;
 const explanation = `<p>The retention window determines whether a returning reader can resume from a saved result.</p>
 <ex-mermaid label="Reconnect after a session result is saved"><script type="text/plain">
 flowchart LR
@@ -73,9 +78,13 @@ function decisionPage(
 		},
 	});
 	const page = renderDecisionsPage([
-		{ record, explanation, options },
+		{ record, explanation, options, scopeChips: retentionScope },
 		{
 			record: ordering,
+			scopeChips: [
+				...retentionScope,
+				{ label: 'Working Lead not recorded', icon: readerEntityVisuals.lead.icon },
+			],
 			explanation:
 				'<p>Persisting first makes the acknowledged result available after reconnect. <a href="full-account.html#entry-order">Read the ordering decision.</a></p>',
 		},
@@ -97,7 +106,21 @@ ${page.markup}
 }
 
 export function readerDemoPages(resumeAccepted = false): Readonly<Record<string, string>> {
-	const { milestones, projects, observed, outstanding } = readerDemoRecords(resumeAccepted);
+	const {
+		milestones,
+		projects: sourceProjects,
+		observed,
+		outstanding,
+	} = readerDemoRecords(resumeAccepted);
+	const projects = sourceProjects.map((project) =>
+		Object.assign({}, project, {
+			deliveries: project.deliveries.map((delivery) =>
+				Object.assign({}, delivery, {
+					owningProject: { href: project.href, title: project.title },
+				}),
+			),
+		}),
+	);
 	const deliveries = projects.flatMap((project) => project.deliveries);
 	const openDecision = decisionPage(false);
 	const settledDecision = decisionPage(true);
@@ -106,7 +129,9 @@ export function readerDemoPages(resumeAccepted = false): Readonly<Record<string,
 	const overview = renderInitiativeOverview({
 		milestones,
 		projects,
-		decisions: resumeAccepted ? [] : [{ ...retentionLink, status: 'Open' }],
+		decisions: resumeAccepted
+			? []
+			: [{ ...retentionLink, status: 'Open', scopeChips: retentionScope }],
 		workLogs,
 	});
 	const initiative = renderReaderPage({
@@ -131,9 +156,9 @@ export function readerDemoPages(resumeAccepted = false): Readonly<Record<string,
 				navigation,
 				content: `<p>${escapeHtml(project.summary)}</p>
 ${renderProjectOverviewLinks([
-	{ href: 'index.html', title: 'Initiative overview' },
-	{ href: 'decisions.html', title: 'Decisions' },
-	{ href: 'work-log.html', title: 'Work Log' },
+	{ href: 'index.html', title: 'Initiative overview', icon: readerEntityVisuals.initiative.icon },
+	{ href: 'decisions.html', title: 'Decisions', icon: readerEntityVisuals.decision.icon },
+	{ href: 'work-log.html', title: 'Work Log', icon: readerEntityVisuals.workLog.icon },
 ])}
 ${renderProjectOverview({
 	project,

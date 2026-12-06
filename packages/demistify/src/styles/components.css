@@ -430,6 +430,8 @@ ex-document
 	tab-size: 2;
 }
 pre {
+	max-inline-size: 100%;
+	overflow-x: auto;
 	background: var(--surface-code);
 }
 ex-markdown ex-mermaid svg {
@@ -616,15 +618,25 @@ ex-markdown.ex-inspectable:has(
 	font-size: var(--text-sm);
 	font-weight: 600;
 	text-decoration: none;
+	background: var(--surface-reader-link);
 }
 .ex-project-links a .ph {
-	color: var(--ink-soft);
+	color: var(--reader-icon-color, var(--ink-soft));
 }
 .ex-project-links a:is(:hover, :focus-visible) {
 	background: var(--keep-bg);
 	border-color: var(--accent);
 }
 
+.ex-reader-column {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+}
+.ex-reader-column .ph {
+	flex: none;
+	color: var(--reader-icon-color, var(--ink-soft));
+}
 .ex-reader-table tbody th[scope='row'] {
 	text-transform: none;
 	letter-spacing: normal;

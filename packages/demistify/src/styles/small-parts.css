@@ -29,6 +29,10 @@ ex-badge > .ph {
 	block-size: 1em;
 	line-height: 1;
 }
+/* The palette is generated from readerEntityVisuals; explicit tones own status colors. */
+ex-badge:not([tone]) > .ph {
+	color: var(--reader-icon-color, currentColor);
+}
 ex-badge[tone='done'] {
 	--tone: var(--tone-added);
 	--tone-bg: var(--tone-added-surface);
@@ -73,6 +77,14 @@ ex-badge:is(
 }
 .ex-badge-row + p {
 	margin-block-start: var(--space-2);
+}
+
+.ex-metadata-chip-link {
+	min-inline-size: 0;
+	text-decoration: none;
+}
+.ex-metadata-chip-link:is(:hover, :focus-visible) .ex-badge-label {
+	text-decoration: underline;
 }
 
 .ex-identity {

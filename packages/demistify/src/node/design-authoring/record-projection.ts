@@ -1,7 +1,11 @@
 import { dirname, relative, resolve, sep } from 'node:path';
 
 import { isDecision } from '../../core/decision-record.ts';
-import { decisionDetailsId, type DesignRecordView } from '../../core/design-record-view.ts';
+import {
+	decisionDetailsId,
+	type DesignRecordView,
+	type ReaderMetadataChip,
+} from '../../core/design-record-view.ts';
 import { escapeHtml } from '../../core/html-text.ts';
 import type { DeliveryViews } from './delivery-model.ts';
 import type { PageMarkup } from './design-page-markup.ts';
@@ -76,11 +80,14 @@ export function projectedDestinations(
 function treeLabel(
 	record: DesignRecord,
 	target: RecordPlacement | undefined,
-	file: string,
+	{ file, namespace }: { readonly file: string; readonly namespace?: string | undefined },
 ): string {
-	const label = `${record.id} · ${recordLabel(record)}`
+	const prefix = namespace ? `${namespace}/` : '';
+	const id = prefix && record.id.startsWith(prefix) ? record.id.slice(prefix.length) : record.id;
+	const title = recordLabel(record)
 		.replace(/\s+/gu, ' ')
 		.replace(/[\\`*_{}[\]()#+.!<>|~&-]/g, '\\$&');
+	const label = `\`${id}\` ${title}`;
 	if (!target) return label;
 	const href = `${target.file === file ? '' : relativePage(dirname(file), target.file)}#${encodeURIComponent(target.fragment)}`;
 	return `[${label}](<${href}>)`;
@@ -239,7 +246,7 @@ export function prepareRecordPage(options: {
 		const need = projection.records.get(id);
 		if (need?.kind !== 'need') throw new Error(`${file}: Tree needs a known need: ${id}.`);
 		const label = (record: DesignRecord): string =>
-			treeLabel(record, projection.placements.get(record.id), file);
+			treeLabel(record, projection.placements.get(record.id), { file, namespace });
 		const children = [...projection.records.values()].filter(
 			(candidate): boolean =>
 				candidate.kind === 'rule' &&
@@ -269,9 +276,13 @@ export function prepareRecordPage(options: {
 export function attachDecisionDeliverables(
 	outputs: ReadonlyMap<string, DesignRecordView>,
 	delivery: DeliveryViews,
-	deliveryRoot: string,
-	projection: RecordProjection,
+	context: {
+		readonly root: string;
+		readonly projection: RecordProjection;
+		readonly scopeChipsByDecision?: ReadonlyMap<string, ReaderMetadataChip[]>;
+	},
 ): void {
+	const { root, projection, scopeChipsByDecision } = context;
 	const pageRecords = new Map<string, Map<string, string>>();
 	for (const [id, { file, fragment }] of projection.placements) {
 		const records = pageRecords.get(file) ?? new Map<string, string>();
@@ -284,6 +295,8 @@ export function attachDecisionDeliverables(
 			for (const { face, reference } of page.placements) {
 				const id = pageRecords.get(pageFile)?.get(reference);
 				if (!face || !id) continue;
+				const scopeChips = scopeChipsByDecision?.get(id);
+				if (scopeChips?.length) face.scopeChips = scopeChips;
 				const related = Object.values(delivery.deliverables).filter(
 					(item) =>
 						item.kind === 'core' && item.links.governingItems.some((entry) => entry.id === id),
@@ -293,7 +306,7 @@ export function attachDecisionDeliverables(
 					if (item.kind !== 'core') continue;
 					const { page: target, fragment } = item.links.plan;
 					face.dependents.push(
-						fragment && resolve(deliveryRoot, decodeURIComponent(target)) === pageFile
+						fragment && resolve(root, decodeURIComponent(target)) === pageFile
 							? { id: item.id, label: item.title, fragment }
 							: { id: item.id, label: item.title },
 					);

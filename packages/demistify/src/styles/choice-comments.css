@@ -779,11 +779,10 @@ ex-section-item[record] .ex-record-state-line + p {
 }
 .ex-record-state-chips {
 	display: flex;
+	align-items: center;
 	flex-wrap: wrap;
-	justify-content: flex-end;
 	gap: var(--space-1) var(--space-2);
 	max-inline-size: 100%;
-	margin-inline-start: auto;
 }
 ex-section-item[record] .ex-choice-title-row:has(> .ex-record-option-title) {
 	display: grid;

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { assumptionRecord, decisionRecord } from './decision-record.ts';
+import { readerMetadataIcons } from './icons.ts';
 import { sectionHolds } from './section-routing.ts';
 
 export const designRecordsFilename = 'records.generated.js';
@@ -13,6 +14,12 @@ export function migratedOptionDetailsId(anchor: string): string {
 const reference = z.string().min(1);
 
 const decisionItem = z.union([decisionRecord, assumptionRecord]);
+const readerMetadataChip = z.strictObject({
+	label: reference,
+	icon: z.enum(readerMetadataIcons).optional(),
+});
+export type ReaderMetadataChip = z.infer<typeof readerMetadataChip>;
+
 const recordFace = z.strictObject({
 	record: decisionItem,
 	held: z.number().int().min(0).optional(),
@@ -21,6 +28,7 @@ const recordFace = z.strictObject({
 	),
 	ruledBy: z.enum(['need', 'rule', 'realization', 'planned-check']).optional(),
 	replacement: reference.optional(),
+	scopeChips: z.array(readerMetadataChip).optional(),
 });
 export type RecordFace = z.infer<typeof recordFace>;
 

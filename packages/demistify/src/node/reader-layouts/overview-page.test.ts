@@ -129,3 +129,162 @@ test.each([
 	);
 	await expect(compileOverviewPage(html, '.')).rejects.toThrow(error);
 });
+
+test('compiles the three directories, a scoped milestone, and typed work-log entry slots from checked initiative data', async (): Promise<void> => {
+	const directory = await fixtureDirectory();
+	await writeFile(
+		join(directory, 'initiative.generated.json'),
+		JSON.stringify({
+			version: 3,
+			projects: {
+				sessions: {
+					path: 'sessions/design.ts',
+					firstPage: 'sessions/index.html',
+					title: 'Sessions',
+					number: 1,
+					state: 'planned',
+					reason: 'Planned',
+				},
+			},
+			order: ['sessions'],
+			work: { readyNow: [], needsPlan: [], blocksMost: [], builtNotAccepted: [] },
+			records: [
+				{
+					id: 'initiative/D1',
+					kind: 'choice',
+					title: 'Choose retention',
+					responsibleLead: 'session-lead',
+					authority: { state: 'owner-open' },
+					raisedOn: '2026-12-05',
+					appliesTo: { projects: ['sessions'], milestones: ['M2'] },
+					destination: { page: 'decision.html', fragment: 'initiative/D1' },
+				},
+				{
+					id: 'initiative/D2',
+					kind: 'choice',
+					title: 'Unplaced owner question',
+					authority: { state: 'owner-open' },
+					appliesTo: { projects: ['sessions'], milestones: ['M2'] },
+				},
+			],
+			deliverables: {
+				'sessions/DEL-01': {
+					kind: 'core',
+					id: 'sessions/DEL-01',
+					title: 'Recover the session',
+					blockedBy: ['sessions/DEL-02'],
+					state: 'dependency-blocked',
+					reasons: ['Await later work'],
+					progress: { state: 'planned', reason: 'Planned' },
+					implementation: { issues: [], evidence: [] },
+					verification: { checks: [] },
+					links: {
+						plan: { page: 'sessions/index.html', fragment: 'DEL-01' },
+						rules: [],
+						designItems: [],
+						governingItems: [],
+						verificationChecks: [],
+					},
+				},
+				'sessions/DEL-02': {
+					kind: 'later',
+					id: 'sessions/DEL-02',
+					title: 'Deferred prerequisite',
+					state: 'later',
+				},
+			},
+			milestones: [{ id: 'M2', title: 'Recovery', core: ['sessions/DEL-01'], overview: 'm2.html' }],
+			directories: {
+				projects: 'projects.html',
+				milestones: 'milestones.html',
+				decisions: 'decisions.html',
+				workLogs: 'logs.html',
+			},
+			overviewPage: 'index.html',
+			workLogs: [
+				{
+					id: 'log-1',
+					title: 'Recovery report',
+					date: '2026-12-05',
+					lead: 'm2-lead',
+					scope: { kind: 'milestone', milestone: 'M2' },
+					projects: ['sessions'],
+					milestones: [],
+					page: 'work-log.html',
+					entries: [
+						{
+							id: 'entry-1',
+							section: 'decide',
+							responsibleLead: 'session-lead',
+							projects: ['sessions'],
+							milestones: ['M2'],
+							references: [{ kind: 'decision', id: 'initiative/D1' }],
+							evidence: [{ page: 'account.html', fragment: 'proof' }],
+						},
+					],
+				},
+			],
+		}),
+	);
+	const compile = (tag: string, attributes = '', slots = ''): Promise<string> =>
+		compileOverviewPage(
+			page(`<${tag} src="./initiative.generated.json" ${attributes}>${slots}</${tag}>`),
+			directory,
+		);
+	const projects = await compile('ex-projects-directory');
+	expect(projects).toContain('<ex-directory-filters>');
+	expect(projects).toContain('project-directory-table');
+	expect(projects).toContain('href="sessions/index.html"');
+	expect(projects).toContain('href="m2.html"');
+	expect(projects).toContain('<ex-badge icon="flag">M2</ex-badge>');
+	const milestones = await compile('ex-milestones-directory');
+	expect(milestones).toContain('href="m2.html"');
+	expect(milestones).toContain('Contributing projects');
+	expect(milestones).toContain('<ex-directory-filters>');
+	const decisions = await compile('ex-decisions-directory');
+	expect(decisions).toContain('<ex-directory-filters>');
+	expect(decisions).toContain('decision.html#initiative%2FD1');
+	expect(decisions).toContain('Choose retention');
+	expect(decisions).toContain('<ex-badge icon="user">Working Lead · session-lead</ex-badge>');
+	expect(decisions).toContain('<ex-badge icon="user">Working Lead not recorded</ex-badge>');
+	expect(decisions).toContain('class="ph ph-scales" aria-hidden="true"></i><span>Decision</span>');
+	expect(decisions).toContain('Unplaced owner question');
+	expect(decisions).toContain('No canonical decision page registered.');
+	const workLogs = await compile('ex-work-log-directory');
+	expect(workLogs).toContain('Recovery report');
+	expect(workLogs).toContain('class="ph ph-clock" aria-hidden="true"></i><span>Date</span>');
+	expect(workLogs).toContain('m2-lead');
+	const milestone = await compile('ex-milestone-overview', 'milestone="M2"');
+	expect(milestone).toContain('projects.html?milestone=M2');
+	expect(milestone).toContain('decisions.html?milestone=M2');
+	expect(milestone).toContain('Choose retention');
+	expect(milestone).toContain('Recovery report');
+	expect(milestone).toContain('Deferred prerequisite');
+	expect(milestone).toContain('Owning project overview');
+	expect(milestone).toContain('max="1"');
+	await expect(
+		compileOverviewPage(
+			page(
+				'<ex-milestone-overview src="./initiative.generated.json" milestone="M2"></ex-milestone-overview>',
+			),
+			directory,
+			join(directory, 'wrong.html'),
+		),
+	).rejects.toThrow('checked page destination is m2.html');
+	const log = await compile(
+		'ex-work-log-page',
+		'log="log-1"',
+		'<section slot="entry-1" id="entry-1"><h4>Retention question</h4><p>Choose a limit.</p></section>',
+	);
+	expect(log).toContain('id="entry-1"');
+	expect(log).toContain('<ex-badge icon="user">Working Lead · session-lead</ex-badge>');
+	expect(log).toContain(
+		'<ex-badge icon="kanban">Sessions</ex-badge><ex-badge icon="flag">M2</ex-badge>',
+	);
+	expect(log).toContain('account.html#proof');
+	expect(log).toContain('decision.html#initiative%2FD1');
+	expect(log).toContain('What&#39;s next');
+	await expect(compile('ex-work-log-page', 'log="log-1"')).rejects.toThrow(
+		'missing entry slot entry-1',
+	);
+});

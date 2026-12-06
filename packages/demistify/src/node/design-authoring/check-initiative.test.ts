@@ -182,7 +182,8 @@ it('writes records under the shared projects ignore scope and clears obsolete pa
 		expect(await readFile(join(project, '.gitignore'), 'utf8')).toBe(patterns);
 		expect(await readFile(page, 'utf8')).toBe(original);
 		expect(await readFile(output, 'utf8')).toContain('Return the current result.');
-		expect(await readFile(output, 'utf8')).toContain('[phase/R1 · Rule](<#R1>)');
+		expect(await readFile(output, 'utf8')).toContain('[`R1` Rule](<#R1>)');
+		expect(await readFile(output, 'utf8')).not.toContain('[`phase/R1` Rule]');
 
 		expect((await run(process.execPath, check)).stdout).not.toContain(advisory);
 		const freshRecords = await readFile(output, 'utf8');
@@ -662,9 +663,9 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 			.flatMap(({ children }) => children)
 			.find(({ id }) => id === 'deliverable:sessions/DEL-01');
 		expect(sessionDeliverable?.children.map(({ id, title, icon }) => [id, title, icon])).toEqual([
-			['group:deliverable:sessions/DEL-01:needs', 'Requirements', 'users'],
-			['group:deliverable:sessions/DEL-01:rules', 'Specification', 'book-open'],
-			['group:deliverable:sessions/DEL-01:checks', 'Verification Design', 'test-tube'],
+			['group:deliverable:sessions/DEL-01:needs', 'Requirements', 'target'],
+			['group:deliverable:sessions/DEL-01:rules', 'Specification', 'article'],
+			['group:deliverable:sessions/DEL-01:checks', 'Verification Design', 'shield-check'],
 		]);
 		const sessionDeliveryView = deliverablesViewSchema.parse(
 			JSON.parse(await readFile(join(sessions, 'deliverables.generated.json'), 'utf8')),

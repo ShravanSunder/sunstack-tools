@@ -6,6 +6,10 @@ import { projectDecisions, initiativeViewSchema } from '../../core/initiative-vi
 import { sharedNavigationSchema, type SharedMapNode } from '../../core/shared-navigation.ts';
 import { documentFragmentIds } from '../check.ts';
 import {
+	decisionDirectoryRecords,
+	decisionScopeChips,
+} from '../reader-layouts/scoped-directories.ts';
+import {
 	checkRecordRelationships,
 	generatedViewNotes,
 	type LoadedDesign,
@@ -44,6 +48,15 @@ import {
 	type RecordProjection,
 } from './record-projection.ts';
 import { recordLabel, recordRelationships, type DesignCore, type DesignRecord } from './schema.ts';
+import {
+	readerPagePath,
+	projectReaderMetadata,
+	projectMilestonePages,
+	scopedNavigationRegistry,
+	validateMilestoneRecords,
+	validateDecisionApplicability,
+	validateReaderRecords,
+} from './scoped-reader.ts';
 import { unregisteredRecordPages } from './unregistered-pages.ts';
 
 type EvidenceReceipt = NonNullable<CoreDeliverable['verification']>;
@@ -344,6 +357,25 @@ export async function loadInitiative(
 		entries.push(...set.entries.map((entry) => projectEntry(entry, set.name, href)));
 	}
 	const qualifiedIds = design.records.map(({ id }) => id);
+	for (const record of design.records) {
+		if (
+			'responsibleLead' in record &&
+			record.responsibleLead &&
+			(!identities || !Object.hasOwn(identities.agents, record.responsibleLead))
+		)
+			throw new Error(
+				`${record.id}: unknown Lead alias ${record.responsibleLead}. Register it in agents-identity.ts.`,
+			);
+	}
+	for (const log of manifest.reader?.workLogs ?? [])
+		for (const entry of log.entries)
+			if (
+				entry.responsibleLead &&
+				(!identities || !Object.hasOwn(identities.agents, entry.responsibleLead))
+			)
+				throw new Error(
+					`${log.id}/${entry.id}: unknown Lead alias ${entry.responsibleLead}. Register it in agents-identity.ts.`,
+				);
 	const records = checkRecordRelationships(design.records);
 	for (const set of sets) {
 		set.checkTypes([...qualifiedIds, ...set.design.records.map(({ id }) => id)]);
@@ -407,6 +439,15 @@ export async function buildInitiative(
 	const { root, initiativeFile, check, owner, sets, shared, design, entries, projects, manifest } =
 		await loadInitiative(directory, options.siteRoot);
 	const projectOutput = join(root, 'initiative.generated.json');
+	const milestones = await readMapMilestones(root, (file) => check.read(file, root));
+	const initiativeFiles = [
+		...new Set([
+			...manifest.pages,
+			...milestones.flatMap((milestone) =>
+				milestone.overview ? [readerPagePath(root, milestone.overview)] : [],
+			),
+		]),
+	];
 	const [preparedSets] = await Promise.all([
 		Promise.all(sets.map(async (set) => Object.assign({}, set, await check.prepare(set)))),
 		Promise.all(shared.map(({ file, records }) => check.checkRecordSources(records, file))),
@@ -431,8 +472,8 @@ export async function buildInitiative(
 	);
 	if (hasProjectIndex && !pageNamespaces.has(projectIndex))
 		pageNamespaces.set(projectIndex, undefined);
-	await Promise.all(manifest.pages.map((page) => check.read(page, root)));
-	for (const page of manifest.pages)
+	await Promise.all(initiativeFiles.map((page) => check.read(page, root)));
+	for (const page of initiativeFiles)
 		if (!pageNamespaces.has(page)) pageNamespaces.set(page, undefined);
 	const unregisteredPages = await unregisteredRecordPages(root, new Set(pageNamespaces.keys()));
 	const outputDirectories = [root, ...sets.map((set) => set.directory)];
@@ -443,7 +484,6 @@ export async function buildInitiative(
 	);
 	const destinations = projectedDestinations(projection, root);
 	const delivery = projectDelivery(design, entries, destinations);
-	attachDecisionDeliverables(recordOutputs, delivery, root, projection);
 	await Promise.all(delivery.evidence.map((href) => check.checkEvidence(href, initiativeFile)));
 	const order = projectsByNumber(manifest.projects);
 	const orderedSets = order.map((name) => {
@@ -453,14 +493,14 @@ export async function buildInitiative(
 	});
 	const initiativePageFiles = [
 		...(hasProjectIndex ? [projectIndex] : []),
-		...manifest.pages.filter((page) => !hasProjectIndex || page !== projectIndex),
+		...initiativeFiles.filter((page) => !hasProjectIndex || page !== projectIndex),
 	];
 	const initiativePages = await Promise.all(
 		initiativePageFiles.map(async (file, index) =>
 			initiativePage(root, file, await check.read(file, root), index === 0),
 		),
 	);
-	const navigationRegistry = buildNavigationRegistry(initiativePages, orderedSets);
+	const baseNavigationRegistry = buildNavigationRegistry(initiativePages, orderedSets);
 	const progressByProject = new Map(
 		order.map((name) => [
 			name,
@@ -511,8 +551,41 @@ export async function buildInitiative(
 			relationships: recordRelationships(record),
 		})),
 		deliverables: delivery.deliverables,
+		...(milestones.length && { milestones: projectMilestonePages(root, milestones) }),
+		...(manifest.reader && {
+			...projectReaderMetadata(root, manifest.reader),
+			overviewPage: baseNavigationRegistry.values().next().value?.href,
+		}),
 	};
 	const view = initiativeViewSchema.parse(output);
+	validateMilestoneRecords(milestones, view.deliverables);
+	validateDecisionApplicability(view, milestones);
+	const scopeChipsByDecision = new Map(
+		decisionDirectoryRecords(view).map((record) => [record.id, decisionScopeChips(view, record)]),
+	);
+	attachDecisionDeliverables(recordOutputs, delivery, { root, projection, scopeChipsByDecision });
+	if (manifest.reader)
+		await validateReaderRecords({
+			reader: manifest.reader,
+			milestones,
+			view,
+			root,
+			read: async (file) => preparedPages.get(file) ?? check.read(file, root),
+		});
+	const navigationRegistry = manifest.reader
+		? scopedNavigationRegistry(
+				root,
+				baseNavigationRegistry,
+				manifest.reader,
+				milestones,
+				view.projects,
+				new Map(
+					[...pageNamespaces].flatMap(([file, projectOwner]) =>
+						projectOwner ? [[file, projectOwner] as const] : [],
+					),
+				),
+			)
+		: baseNavigationRegistry;
 	const projectSource = { file: projectOutput, text: JSON.stringify(view) };
 	const plans = await Promise.all(
 		preparedSets.map((set) =>
@@ -536,7 +609,6 @@ export async function buildInitiative(
 			guides.set(set.name, navigation.map);
 			return { file, navigation };
 		});
-		const milestones = await readMapMilestones(root, (file) => check.read(file, root));
 		const homeFile = navigationRegistry.keys().next().value;
 		const homeFragments =
 			milestones.length && homeFile
@@ -546,7 +618,7 @@ export async function buildInitiative(
 			root,
 			registry: navigationRegistry,
 			view,
-			milestones,
+			milestones: view.milestones ?? milestones,
 			homeFragments,
 			guides,
 		});

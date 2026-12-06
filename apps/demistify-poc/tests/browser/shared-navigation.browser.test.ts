@@ -689,6 +689,15 @@ test.each([
 		const mapBackground = fixtureWindow.getComputedStyle(
 			requiredElement(fixture, '.ex-drawer[data-presentation="map"]'),
 		).backgroundColor;
+		if (theme === 'light') {
+			expect(mapBackground).toBe('rgb(236, 239, 243)');
+			expect(fixtureWindow.getComputedStyle(field).backgroundColor).toBe('rgb(255, 255, 255)');
+			const close = requiredElement(
+				fixture,
+				'.ex-drawer[data-presentation="map"] .ex-inspect-header button',
+			);
+			expect(fixtureWindow.getComputedStyle(close).backgroundColor).toBe('rgb(226, 231, 238)');
+		}
 		await frame.getByRole('button', { name: 'Search documents', exact: true }).click();
 		const dialog = requiredElement(fixture, '.ex-command-dialog');
 		expect(fixtureWindow.getComputedStyle(dialog).backgroundColor).toBe(mapBackground);
@@ -908,7 +917,7 @@ test('generated Map folder labels and linked branch chevrons fold in place', asy
 			requiredElement(requirements, '.ph').getBoundingClientRect().left,
 	).toBeCloseTo(16, 0);
 	expect(requirement.parentElement?.querySelector(':scope > button')).toBeNull();
-	expect(requirements.querySelector('.ph-users')).not.toBeNull();
+	expect(requirements.querySelector('.ph-target')).not.toBeNull();
 	await expect.element(map.getByRole('button', { name: 'Expand Work' })).not.toBeInTheDocument();
 	await fixtureLocator(frame, requiredElement(fixture, branch)).click();
 	await expect.element(project).not.toBeInTheDocument();
