@@ -104,6 +104,50 @@ test.each([1600, 390])(
 	},
 );
 
+test('desktop category preview is not committed and value toggles retain keyboard focus', async (): Promise<void> => {
+	await page.viewport(1600, 900);
+	const { document: fixture, frame } = await openFixture(
+		'ui',
+		'?status=open',
+		'directory-filters.html',
+	);
+	const filter = frame.getByRole('combobox', { name: 'Filter records' });
+	await filter.click();
+	await userEvent.keyboard('{ArrowUp}');
+	await expect.element(frame.getByRole('group', { name: 'Date range', exact: true })).toBeVisible();
+	expect(requiredElement(fixture, '.ex-directory-current-facet').textContent).toContain(
+		'Date range',
+	);
+	await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+	expect(requiredElement(fixture, '.ex-directory-current-facet').textContent).toContain(
+		'Milestone',
+	);
+	await filter.fill('Pilot verification');
+	await expect.element(frame.getByRole('option', { name: /Pilot verification/ })).toBeVisible();
+	await userEvent.keyboard('{Escape}');
+	await userEvent.keyboard('{Backspace}');
+	await expect
+		.element(frame.getByRole('button', { name: 'Remove filter: Status: Open' }))
+		.toHaveFocus();
+	await filter.click();
+	await frame.getByRole('option', { name: /^Project/ }).click();
+	await userEvent.keyboard('{ArrowDown}');
+	const selectedId = requiredElement(fixture, '[role="combobox"]').getAttribute(
+		'aria-activedescendant',
+	);
+	expect(selectedId && fixture.getElementById(selectedId)?.textContent).toContain(
+		'Pilot verification',
+	);
+	await userEvent.keyboard('{Enter}');
+	expect(new URL(fixture.URL).searchParams.get('project')).toBe('pilot');
+	const active = requiredElement(fixture, '[role="combobox"]').getAttribute(
+		'aria-activedescendant',
+	);
+	expect(active && fixture.getElementById(active)?.textContent).toContain('Pilot verification');
+	await userEvent.keyboard('{Enter}');
+	expect(new URL(fixture.URL).searchParams.has('project')).toBe(false);
+});
+
 test('unknown deep link stays visible and date range filters records with known dates', async (): Promise<void> => {
 	const { document: fixture, frame } = await openFixture(
 		'ui',

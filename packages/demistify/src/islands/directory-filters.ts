@@ -53,6 +53,7 @@ export class DirectoryFiltersIsland extends HTMLElement {
 	private choices: FilterChoice[] = [];
 	private activeIndex = -1;
 	private facet: DirectoryFacet | undefined;
+	private previewFacet: DirectoryFacet | 'date' | undefined;
 	private datesOpen = false;
 	private split = false;
 
@@ -238,6 +239,7 @@ export class DirectoryFiltersIsland extends HTMLElement {
 		this.input.removeAttribute('aria-activedescendant');
 		this.input.value = '';
 		this.facet = undefined;
+		this.previewFacet = undefined;
 		this.resetDatePanel();
 	}
 
@@ -369,7 +371,12 @@ export class DirectoryFiltersIsland extends HTMLElement {
 		this.list.classList.toggle('ex-directory-options-split', showPanes);
 		const facets: FilterChoice[] = this.data.facets.map((facet) => ({ kind: 'facet', facet }));
 		if (this.data.date) facets.push({ kind: 'date' });
-		const currentFacet = this.facet ?? this.data.facets[0];
+		const previewDate = showPanes && this.previewFacet === 'date';
+		const currentFacet = previewDate
+			? undefined
+			: (this.facet ??
+				(this.previewFacet === 'date' ? undefined : this.previewFacet) ??
+				this.data.facets[0]);
 		this.choices = showPanes
 			? [...facets, ...(currentFacet ? this.optionsFor(currentFacet, '') : [])]
 			: this.facet
@@ -387,11 +394,20 @@ export class DirectoryFiltersIsland extends HTMLElement {
 			categories.setAttribute('aria-label', 'Filter categories');
 			values.className = 'ex-directory-values';
 			values.setAttribute('role', 'group');
-			values.setAttribute('aria-label', currentFacet?.label ?? 'Values');
+			values.setAttribute(
+				'aria-label',
+				previewDate ? 'Date range' : (currentFacet?.label ?? 'Values'),
+			);
 			const heading = document.createElement('div');
 			heading.className = 'ex-directory-option-heading';
-			heading.textContent = currentFacet?.label ?? 'Values';
+			heading.textContent = previewDate ? 'Date range' : (currentFacet?.label ?? 'Values');
 			values.append(heading);
+			if (previewDate) {
+				const note = document.createElement('p');
+				note.className = 'ex-directory-no-options';
+				note.textContent = 'Choose Date range to set dates.';
+				values.append(note);
+			}
 			this.list.append(categories, values);
 		}
 		if (this.facet && !showPanes) {
@@ -458,7 +474,9 @@ export class DirectoryFiltersIsland extends HTMLElement {
 			button.setAttribute('aria-selected', String(selected));
 			button.classList.toggle(
 				'ex-directory-current-facet',
-				showPanes && choice.kind === 'facet' && choice.facet === currentFacet,
+				showPanes &&
+					((choice.kind === 'facet' && choice.facet === currentFacet) ||
+						(choice.kind === 'date' && previewDate)),
 			);
 			button.classList.toggle(
 				'ex-directory-zero',
@@ -490,7 +508,9 @@ export class DirectoryFiltersIsland extends HTMLElement {
 					? Math.max(
 							0,
 							facets.findIndex(
-								(choice) => choice.kind === 'facet' && choice.facet === currentFacet,
+								(choice) =>
+									(choice.kind === 'facet' && choice.facet === currentFacet) ||
+									(choice.kind === 'date' && previewDate),
 							),
 						)
 					: 0;
@@ -545,6 +565,7 @@ export class DirectoryFiltersIsland extends HTMLElement {
 		if (!this.input) return;
 		if (choice.kind === 'facet') {
 			this.facet = choice.facet;
+			this.previewFacet = choice.facet;
 			this.input.value = '';
 			this.renderChoices(true);
 			this.input.focus({ preventScroll: true });
@@ -559,6 +580,15 @@ export class DirectoryFiltersIsland extends HTMLElement {
 			if (!this.split || this.input.value) this.facet = undefined;
 			this.input.value = '';
 			this.refresh(this.split && this.facet !== undefined);
+			if (this.split && this.facet) {
+				const index = this.choices.findIndex(
+					(candidate) =>
+						candidate.kind === 'value' &&
+						candidate.facet.key === choice.facet.key &&
+						candidate.value === choice.value,
+				);
+				if (index >= 0) this.setActive(index, true);
+			}
 			this.input.focus({ preventScroll: true });
 		}
 	}
@@ -639,8 +669,9 @@ export class DirectoryFiltersIsland extends HTMLElement {
 					];
 				if (next !== undefined) {
 					const choice = this.choices[next];
-					if (split && choice?.kind === 'facet') {
-						this.facet = choice.facet;
+					if (split && choice && choice.kind !== 'value') {
+						this.facet = undefined;
+						this.previewFacet = choice.kind === 'date' ? 'date' : choice.facet;
 						this.renderChoices();
 					} else this.setActive(next, true);
 				}
@@ -660,6 +691,7 @@ export class DirectoryFiltersIsland extends HTMLElement {
 			active?.kind === 'value'
 		) {
 			event.preventDefault();
+			this.facet = undefined;
 			this.renderChoices();
 		} else if (event.key === 'Enter' && !this.panel.hidden) {
 			event.preventDefault();
