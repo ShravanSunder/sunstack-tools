@@ -6,6 +6,6 @@ Compile checked milestone overviews and scoped Milestones, Decisions, and Work L
 
 Show project and milestone chips on pending decisions, decision cards, work log entries, and directory rows. Work log entries derive scope from their own checked references.
 
-Use shared Phosphor folder, flag, and person icons on metadata badges. Decision metadata stays beside the decision ID and wraps on narrow screens.
+Use shared Phosphor folder, flag, and person icons on metadata badges. Metadata badges keep neutral text and surfaces, with consistent semantic icon colors in both themes. Decision metadata stays beside the decision ID and wraps on narrow screens.
 
 Support optional checked Working Lead aliases and explicit per-entry work-log scope. Keep recommendation, authority and reporting attribution distinct. Give requirement trees shorter local IDs, distinct requirement and rule icons, and adjacent jump links. Apply the shared raised light-mode reader surfaces to sidebars and controls.

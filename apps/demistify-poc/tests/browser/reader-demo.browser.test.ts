@@ -48,6 +48,44 @@ test.each([
 		expect(requiredElement(milestoneChip, '.ph-flag').getAttribute('aria-hidden')).toBe('true');
 		expect(chipStyles(projectChip)).toEqual(chipStyles(overviewChip));
 		expect(chipStyles(milestoneChip)).toEqual(chipStyles(overviewChip));
+		const palette =
+			theme === 'light'
+				? {
+						project: 'rgb(31, 95, 168)',
+						milestone: 'rgb(154, 91, 0)',
+						lead: 'rgb(107, 72, 168)',
+						document: 'rgb(29, 102, 114)',
+					}
+				: {
+						project: 'rgb(138, 184, 239)',
+						milestone: 'rgb(240, 180, 90)',
+						lead: 'rgb(195, 166, 240)',
+						document: 'rgb(111, 192, 202)',
+					};
+		const view = decision.document.defaultView;
+		if (!view) throw new Error('Missing fixture window.');
+		expect(view.getComputedStyle(requiredElement(projectChip, '.ph')).color).toBe(palette.project);
+		expect(view.getComputedStyle(requiredElement(milestoneChip, '.ph')).color).toBe(
+			palette.milestone,
+		);
+		for (const [icon, color] of [
+			['user', palette.lead],
+			['target', palette.document],
+			['article', palette.document],
+			['code', palette.document],
+			['shield-check', palette.document],
+		]) {
+			const badge = decision.document.createElement('ex-badge');
+			badge.setAttribute('icon', icon ?? '');
+			badge.textContent = icon ?? '';
+			metadata.append(badge);
+			expect(view.getComputedStyle(requiredElement(badge, '.ph')).color).toBe(color);
+			expect(chipStyles(badge)).toEqual(chipStyles(projectChip));
+			badge.remove();
+		}
+		expect(
+			overview.document.defaultView?.getComputedStyle(requiredElement(overviewChip, '.ph')).color,
+		).toBe(palette.project);
 		const rowStart = metadata.getBoundingClientRect().left;
 		const badgeBounds = projectChip.getBoundingClientRect();
 		expect(badgeBounds.left - rowStart).toBeLessThan(120);

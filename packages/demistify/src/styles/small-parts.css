@@ -29,6 +29,20 @@ ex-badge > .ph {
 	block-size: 1em;
 	line-height: 1;
 }
+/* Metadata keeps neutral chrome; the icon identifies its semantic category. */
+ex-badge:not([tone])[icon='folder'] > .ph {
+	color: var(--tone-tldr);
+}
+ex-badge:not([tone])[icon='flag'] > .ph {
+	color: var(--tone-question);
+}
+ex-badge:not([tone])[icon='user'] > .ph {
+	color: var(--tone-decision);
+}
+ex-badge:not([tone]):is([icon='target'], [icon='article'], [icon='code'], [icon='shield-check'])
+	> .ph {
+	color: var(--tone-note);
+}
 ex-badge[tone='done'] {
 	--tone: var(--tone-added);
 	--tone-bg: var(--tone-added-surface);
