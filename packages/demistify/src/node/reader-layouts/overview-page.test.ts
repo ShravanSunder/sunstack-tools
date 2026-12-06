@@ -233,10 +233,14 @@ test('compiles the three directories, a scoped milestone, and typed work-log ent
 	expect(decisions).toContain('<ex-directory-filters>');
 	expect(decisions).toContain('decision.html#initiative%2FD1');
 	expect(decisions).toContain('Choose retention');
+	expect(decisions).toContain(
+		'class="ph ph-git-branch" aria-hidden="true"></i><span>Decision</span>',
+	);
 	expect(decisions).toContain('Unplaced owner question');
 	expect(decisions).toContain('No canonical decision page registered.');
 	const workLogs = await compile('ex-work-log-directory');
 	expect(workLogs).toContain('Recovery report');
+	expect(workLogs).toContain('class="ph ph-clock" aria-hidden="true"></i><span>Date</span>');
 	expect(workLogs).toContain('m2-lead');
 	const milestone = await compile('ex-milestone-overview', 'milestone="M2"');
 	expect(milestone).toContain('decisions.html?milestone=M2');

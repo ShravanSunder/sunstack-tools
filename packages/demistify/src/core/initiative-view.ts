@@ -21,6 +21,7 @@ const projectRecord = z.looseObject({
 			question: z.string().optional(),
 			decision: z.string().optional(),
 			decidedOn: z.string().optional(),
+			decidedAt: z.iso.datetime({ offset: true }).optional(),
 			lead: z.string().optional(),
 			[decisionActorField]: recordActor.optional(),
 		})
@@ -28,6 +29,7 @@ const projectRecord = z.looseObject({
 	status: z.string().optional(),
 	supersedes: z.string().optional(),
 	raisedOn: z.iso.date().optional(),
+	raisedAt: z.iso.datetime({ offset: true }).optional(),
 	scope: z.enum(['initiative', 'milestone', 'project']).optional(),
 	appliesTo: decisionApplicabilitySchema.optional(),
 	relationships: z.array(z.object({ relation: z.string(), targetId: z.string() })).optional(),

@@ -56,6 +56,7 @@ export const workLogRecordSchema = z.strictObject({
 	id: readerScopeId,
 	title: label,
 	date: z.iso.date(),
+	reportedAt: z.iso.datetime({ offset: true }).optional(),
 	lead: readerScopeId,
 	scope: z.discriminatedUnion('kind', [
 		z.strictObject({ kind: z.literal('initiative') }),

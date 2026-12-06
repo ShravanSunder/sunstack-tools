@@ -15,6 +15,7 @@ const filterFacetSchema = z.strictObject({
 const directoryRowSchema = z.strictObject({
 	facets: z.record(z.string(), z.array(z.string())),
 	date: z.iso.date().optional(),
+	timestamp: z.iso.datetime({ offset: true }).optional(),
 });
 export const directoryFilterSchema = z
 	.strictObject({
@@ -53,6 +54,55 @@ export type DirectoryFilterData = z.infer<typeof directoryFilterSchema>;
 export type DirectoryFilterState = ReadonlyMap<string, readonly string[]>;
 export type DirectoryFacet = DirectoryFilterData['facets'][number];
 
+export const directoryDatePresets = {
+	'last-hour': { label: 'Last hour', hours: 1 },
+	'last-day': { label: 'Last day', hours: 24 },
+	'last-2-days': { label: 'Last 2 days', hours: 48 },
+	'last-3-days': { label: 'Last 3 days', hours: 72 },
+	'last-week': { label: 'Last week', hours: 168 },
+	'last-2-weeks': { label: 'Last 2 weeks', hours: 336 },
+	'last-month': { label: 'Last month', hours: undefined },
+} as const;
+export type DirectoryDatePreset = keyof typeof directoryDatePresets;
+
+export function isDirectoryDatePreset(value: string): value is DirectoryDatePreset {
+	return Object.hasOwn(directoryDatePresets, value);
+}
+
+const dateKeys = ['range', 'from', 'to'] as const;
+type DirectoryRow = DirectoryFilterData['rows'][number];
+
+function localDateKey(timestamp: number): string {
+	const date = new Date(timestamp);
+	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function calendarMonthBefore(now: number): number {
+	const date = new Date(now);
+	const day = date.getDate();
+	date.setDate(1);
+	date.setMonth(date.getMonth() - 1);
+	const monthLength = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+	date.setDate(Math.min(day, monthLength));
+	return date.getTime();
+}
+
+function matchesRelativeDate(row: DirectoryRow, value: string | undefined, now: number): boolean {
+	if (!value || !isDirectoryDatePreset(value)) return false;
+	const hours = directoryDatePresets[value].hours;
+	const start = hours === undefined ? calendarMonthBefore(now) : now - hours * 3_600_000;
+	if (row.timestamp) {
+		const time = Date.parse(row.timestamp);
+		return start <= time && time <= now;
+	}
+	return (
+		value !== 'last-hour' &&
+		!!row.date &&
+		localDateKey(start) <= row.date &&
+		row.date <= localDateKey(now)
+	);
+}
+
 export function readDirectoryFilters(
 	data: DirectoryFilterData,
 	query: URLSearchParams,
@@ -62,7 +112,9 @@ export function readDirectoryFilters(
 		const values = [...new Set(query.getAll(facet.key).filter(Boolean))];
 		if (values.length) selected.set(facet.key, values);
 	}
-	if (data.date)
+	const range = data.date ? query.get('range') : null;
+	if (range) selected.set('range', [range]);
+	else if (data.date)
 		for (const key of ['from', 'to']) {
 			const date = query.get(key);
 			if (date) selected.set(key, [date]);
@@ -75,12 +127,15 @@ export function directoryDateIsValid(value: string): boolean {
 }
 
 export function directoryRowMatches(
-	row: DirectoryFilterData['rows'][number],
+	row: DirectoryRow,
 	selected: DirectoryFilterState,
+	now = Date.now(),
 ): boolean {
 	for (const [key, values] of selected) {
 		if (!values.length) continue;
-		if (key === 'from' || key === 'to') {
+		if (key === 'range') {
+			if (!matchesRelativeDate(row, values[0], now)) return false;
+		} else if (key === 'from' || key === 'to') {
 			const date = z.iso.date().safeParse(values[0]);
 			if (
 				!date.success ||
@@ -98,10 +153,11 @@ export function directoryOptionCount(
 	selected: DirectoryFilterState,
 	key: string,
 	value: string,
+	now = Date.now(),
 ): number {
 	const candidate = new Map(selected);
 	candidate.set(key, [value]);
-	return data.rows.filter((row) => directoryRowMatches(row, candidate)).length;
+	return data.rows.filter((row) => directoryRowMatches(row, candidate, now)).length;
 }
 
 export function writeDirectoryFilters(
@@ -110,7 +166,7 @@ export function writeDirectoryFilters(
 	selected: DirectoryFilterState,
 ): URLSearchParams {
 	const next = new URLSearchParams(query);
-	const keys = [...data.facets.map(({ key }) => key), ...(data.date ? ['from', 'to'] : [])];
+	const keys = [...data.facets.map(({ key }) => key), ...(data.date ? dateKeys : [])];
 	for (const key of keys) next.delete(key);
 	for (const key of keys)
 		for (const value of [...new Set(selected.get(key) ?? [])].toSorted()) next.append(key, value);

@@ -17,6 +17,7 @@ import {
 	readerLink,
 	readerDecisionLink,
 	readerTable,
+	readerColumns,
 	renderProjectOverviewLinks,
 	statusBadge,
 } from './markup.ts';
@@ -177,7 +178,12 @@ export function renderInitiativeOverview({
 }: InitiativeOverview): string {
 	const deliveries = projects.flatMap((project) => project.deliveries);
 	const directory = readerTable({
-		columns: ['Project', 'Milestones', 'Status', 'Accepted'],
+		columns: [
+			readerColumns.project,
+			readerColumns.milestones,
+			readerColumns.status,
+			readerColumns.accepted,
+		],
 		rows: projects.map((project) => [
 			readerLink(project.href, project.title),
 			escapeHtml([...new Set(project.deliveries.flatMap(deliveryMilestones))].join(', ') || 'None'),
@@ -267,7 +273,7 @@ export function renderOverviewPendingDecisions(
 ): string {
 	return `<h2 id="${escapeHtml(headingId)}">Pending decisions</h2>
 ${readerTable({
-	columns: ['Status', 'Decision'],
+	columns: [readerColumns.status, readerColumns.decision],
 	rows: decisions.map(({ status, href, title }) => [
 		statusBadge(status, status === 'Open' ? 'question' : 'note'),
 		readerDecisionLink(href, title),
@@ -296,7 +302,7 @@ export function renderOverviewWorkLogs(
 ): string {
 	return `<h2 id="work-logs">Work logs</h2>
 ${readerTable({
-	columns: ['Work log', 'Date'],
+	columns: [readerColumns.workLog, readerColumns.date],
 	rows: workLogs
 		.toSorted((left, right) => right.date.localeCompare(left.date))
 		.map(({ href, title, date }) => [
@@ -413,7 +419,12 @@ export function renderProjectOverview({
 <p>Hexagons show milestones. Dotted lines show membership. Arrows show dependencies. Select a deliverable to inspect its work and evidence.</p>
 ${members.length ? graph('delivery-diagram', `${project.title} milestones and deliverables`, lines) : '<p>No deliverables registered.</p>'}`;
 	const directory = readerTable({
-		columns: ['Deliverable', 'Milestone', 'Status', 'Tasks completed'],
+		columns: [
+			readerColumns.deliverable,
+			readerColumns.milestone,
+			readerColumns.status,
+			readerColumns.completedTasks,
+		],
 		rows: members.map((delivery) => [
 			readerLink(deliveryHref(delivery), deliveryTitle(delivery)),
 			escapeHtml(deliveryMilestones(delivery).join(', ') || 'None'),

@@ -9,6 +9,7 @@ import {
 	readerSection,
 	readerSectionItem,
 	readerTable,
+	readerColumns,
 	renderProjectOverviewLinks,
 	statusBadge,
 } from './markup.ts';
@@ -116,7 +117,7 @@ ${readerSection(
 		'verification',
 		log.verificationHeading,
 		readerTable({
-			columns: ['Status', 'Claim', 'Result and evidence'],
+			columns: [readerColumns.status, readerColumns.claim, readerColumns.evidence],
 			rows: log.verification.map(({ claim, result, observation, evidence }) => [
 				statusBadge(result[0]?.toUpperCase() + result.slice(1), tones[result]),
 				escapeHtml(claim),

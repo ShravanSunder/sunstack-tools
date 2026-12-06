@@ -6,6 +6,7 @@ import {
 	progressCount,
 	readerLink,
 	readerTable,
+	readerColumns,
 	renderProjectOverviewLinks,
 	statusBadge,
 	type TableLayout,
@@ -77,7 +78,7 @@ export function deliveryGroup({ title, href, deliveries }: DeliveryGroup): strin
 	return `<section class="ex-delivery-group">
 <h4><strong>${groupTitle}</strong> <span>(${accepted}/${deliveries.length})</span></h4>
 ${readerTable({
-	columns: ['Status', 'Deliverable'],
+	columns: [readerColumns.status, readerColumns.deliverable],
 	rows: deliveries.map((delivery) => {
 		const { id, reasons, state, title: deliveryName } = delivery.record;
 		const reason = deliverableStatus[state].tone === 'risk' ? reasons[0] : undefined;
@@ -212,7 +213,7 @@ ${
 		? detailSection({
 				heading: 'Prerequisites',
 				table: {
-					columns: ['Status', 'Prerequisite'],
+					columns: [readerColumns.status, readerColumns.prerequisite],
 					rows: requirementRows,
 					rowHeading: 1,
 					empty: 'No prerequisites.',
@@ -224,7 +225,7 @@ ${detailSection({
 	heading: 'Implementation tasks',
 	progress: taskProgress({ record }),
 	table: {
-		columns: ['Status', 'Task'],
+		columns: [readerColumns.status, readerColumns.task],
 		rowHeading: 1,
 		empty: 'No implementation tasks are recorded for this delivery.',
 		rows: taskRows,
@@ -238,7 +239,7 @@ ${detailSection({
 		checks.length,
 	),
 	table: {
-		columns: ['Status', 'Check', 'Result and evidence'],
+		columns: [readerColumns.status, readerColumns.check, readerColumns.evidence],
 		rowHeading: 1,
 		empty: 'No verification checks are recorded for this delivery.',
 		rows: checkRows,

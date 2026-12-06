@@ -82,8 +82,9 @@ test('unknown deep link stays visible and date range filters records with known 
 	await filter.click();
 	await filter.fill('date');
 	await userEvent.keyboard('{Enter}');
+	await frame.getByRole('button', { name: 'Custom', exact: true }).click();
 	await frame.getByLabelText('From', { exact: true }).fill('2026-12-03');
-	await frame.getByRole('button', { name: 'Done' }).click();
+	await frame.getByRole('button', { name: 'Apply dates' }).click();
 	await expect.element(frame.getByText('1 of 3 records', { exact: true })).toBeVisible();
 	await expect.element(frame.getByRole('rowheader', { name: 'Pilot evidence' })).toBeVisible();
 	expect(new URL(fixture.URL).searchParams.get('from')).toBe('2026-12-03');
@@ -103,6 +104,7 @@ test('clear all resets an open date form and invalid dates are visibly removable
 	await filter.fill('date');
 	await userEvent.keyboard('{Enter}');
 	expect(requiredElement(fixture, '[role="combobox"]').getAttribute('aria-expanded')).toBe('false');
+	await frame.getByRole('button', { name: 'Custom', exact: true }).click();
 	await frame.getByLabelText('From', { exact: true }).fill('2026-12-02');
 	await frame.getByRole('button', { name: 'Clear all' }).click();
 	await expect.element(frame.getByText('3 of 3 records', { exact: true })).toBeVisible();
@@ -110,6 +112,7 @@ test('clear all resets an open date form and invalid dates are visibly removable
 	await filter.click();
 	await filter.fill('date');
 	await userEvent.keyboard('{Enter}');
+	await frame.getByRole('button', { name: 'Custom', exact: true }).click();
 	await expect.element(frame.getByLabelText('From', { exact: true })).toHaveValue('');
 });
 
@@ -124,9 +127,19 @@ test.each([1600, 390])(
 		const values = fixture.querySelector('.ex-directory-values');
 		if (width === 1600) {
 			if (!sidebar || !values) throw new Error('Expected both filter panes.');
-			expect(sidebar.getBoundingClientRect().right).toBeLessThan(
-				values.getBoundingClientRect().left,
+			const panel = requiredElement(fixture, '.ex-directory-panel');
+			const panelBounds = panel.getBoundingClientRect();
+			const valueBounds = values.getBoundingClientRect();
+			expect(sidebar.getBoundingClientRect().right).toBeCloseTo(valueBounds.left, 0);
+			expect(panelBounds.right - valueBounds.right).toBeCloseTo(panel.clientLeft, 0);
+			expect(panelBounds.bottom - valueBounds.bottom).toBeCloseTo(panel.clientTop, 0);
+			expect(values.scrollHeight).toBeGreaterThan(values.clientHeight);
+			expect(values.scrollWidth).toBe(values.clientWidth);
+			const panelStyle = fixture.defaultView?.getComputedStyle(panel);
+			const barStyle = fixture.defaultView?.getComputedStyle(
+				requiredElement(fixture, '.ex-directory-filter-bar'),
 			);
+			expect(panelStyle?.backgroundColor).toBe(barStyle?.backgroundColor);
 			await expect.element(frame.getByRole('option', { name: /Session recovery/ })).toBeVisible();
 			await userEvent.keyboard('{ArrowDown}');
 			await expect.element(frame.getByRole('option', { name: /Recovery pilot/ })).toBeVisible();
@@ -147,7 +160,8 @@ test.each([1600, 390])(
 			await expect.element(frame.getByRole('option', { name: /Project/ })).toBeVisible();
 		}
 		await frame.getByRole('option', { name: 'Date range' }).click();
-		await expect.element(frame.getByLabelText('From', { exact: true })).toBeVisible();
+		const presets = frame.getByRole('group', { name: 'Relative dates' });
+		await expect.element(presets.getByRole('button', { name: 'Last hour' })).toBeVisible();
 		expect(
 			requiredElement(fixture, '.ex-directory-panel').classList.contains('ex-directory-date-split'),
 		).toBe(width === 1600);
@@ -157,3 +171,43 @@ test.each([1600, 390])(
 		expect(fixture.activeElement).toBe(requiredElement(fixture, '[role="combobox"]'));
 	},
 );
+
+test('relative presets use a shareable token, and custom dates replace it', async (): Promise<void> => {
+	const { document: fixture, frame } = await openFixture(
+		'ui',
+		'?range=last-week&from=2026-12-01',
+		'directory-filters.html',
+	);
+	await expect
+		.element(frame.getByRole('button', { name: 'Remove filter: Date: Last week' }))
+		.toBeVisible();
+	const openDates = async (): Promise<void> => {
+		const filter = frame.getByRole('combobox', { name: 'Filter records' });
+		await filter.click();
+		await filter.fill('date');
+		await userEvent.keyboard('{Enter}');
+	};
+	await openDates();
+	for (const name of [
+		'Last hour',
+		'Last day',
+		'Last 2 days',
+		'Last 3 days',
+		'Last week',
+		'Last 2 weeks',
+		'Last month',
+		'Custom',
+	])
+		expect(fixture.querySelector('.ex-directory-date-presets')?.textContent).toContain(name);
+	const week = frame.getByRole('button', { name: 'Last week', exact: true });
+	await expect.element(week).toHaveAttribute('aria-pressed', 'true');
+	await frame.getByRole('button', { name: 'Last 2 weeks', exact: true }).click();
+	expect(new URL(fixture.URL).search).toBe('?range=last-2-weeks');
+	await openDates();
+	await frame.getByRole('button', { name: 'Custom', exact: true }).click();
+	await frame.getByLabelText('From', { exact: true }).fill('2026-12-02');
+	await frame.getByLabelText('To', { exact: true }).fill('2026-12-02');
+	await frame.getByRole('button', { name: 'Apply dates' }).click();
+	expect(new URL(fixture.URL).search).toBe('?from=2026-12-02&to=2026-12-02');
+	await expect.element(frame.getByText('1 of 3 records', { exact: true })).toBeVisible();
+});

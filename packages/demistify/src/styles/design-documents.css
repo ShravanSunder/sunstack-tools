@@ -426,9 +426,14 @@ ex-directory-filters {
 	box-sizing: border-box;
 	inset-block-start: calc(100% + 6px);
 	width: min(100%, 32rem);
-	padding: var(--space-2);
-	background: var(--surface-document-card);
-	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	padding: 0;
+	overflow: hidden;
+}
+.ex-directory-panel > .ex-directory-back {
+	align-self: start;
+	margin: var(--space-2) var(--space-2) 0;
 }
 .ex-directory-panel-wide {
 	width: min(100%, 44rem);
@@ -437,7 +442,12 @@ ex-directory-filters {
 .ex-directory-date-split {
 	display: grid;
 	grid-template-columns: 11rem minmax(0, 1fr);
-	gap: var(--space-2);
+	grid-template-rows: minmax(0, 1fr);
+	gap: 0;
+}
+.ex-directory-options.ex-directory-options-split {
+	padding: 0;
+	overflow: hidden;
 }
 .ex-directory-categories,
 .ex-directory-values {
@@ -445,26 +455,23 @@ ex-directory-filters {
 	align-content: start;
 	gap: var(--space-1);
 	min-block-size: 0;
+	min-inline-size: 0;
+	padding: var(--space-2);
 	overflow-y: auto;
+	overflow-x: hidden;
 	overscroll-behavior: contain;
 	scrollbar-width: thin;
 	scrollbar-color: color-mix(in srgb, var(--ink-soft) 42%, transparent) transparent;
 }
 .ex-directory-categories,
 .ex-directory-date-split > .ex-directory-options {
-	padding-inline-end: var(--space-2);
 	border-inline-end: 1px solid var(--rule);
 }
-.ex-directory-values {
-	padding-inline-start: var(--space-1);
-}
-.ex-directory-date-split > .ex-directory-date-panel {
-	min-block-size: 0;
-	overflow-y: auto;
-}
 .ex-directory-options {
+	min-block-size: 0;
 	display: grid;
 	gap: var(--space-1);
+	padding: var(--space-2);
 	max-block-size: min(22rem, 55dvh);
 	overflow-y: auto;
 	overflow-x: hidden;
@@ -479,7 +486,7 @@ ex-directory-filters {
 .ex-directory-option-heading {
 	position: sticky;
 	top: 0;
-	background: var(--surface-document-card);
+	background: var(--surface-content);
 	color: var(--ink-soft);
 	padding: var(--space-1) var(--space-3);
 	font: 600 var(--text-xs)/1.4 var(--font-body);
@@ -532,8 +539,32 @@ ex-directory-filters {
 }
 .ex-directory-date-panel {
 	display: grid;
+	min-block-size: 0;
+	overflow-y: auto;
 	gap: var(--space-3);
 	padding: var(--space-2);
+}
+.ex-directory-date-presets,
+.ex-directory-date-fields {
+	display: grid;
+	gap: var(--space-1);
+}
+.ex-directory-date-presets .ex-directory-option {
+	grid-template-columns: minmax(0, 1fr);
+	min-height: 36px;
+}
+.ex-directory-date-presets .ex-directory-option[aria-pressed='true'] {
+	background: var(--keep-bg);
+}
+.ex-directory-date-fields {
+	gap: var(--space-3);
+}
+.ex-directory-date-fields button {
+	justify-self: start;
+}
+.ex-directory-date-presets[hidden],
+.ex-directory-date-fields[hidden] {
+	display: none;
 }
 .ex-directory-date-panel label {
 	display: grid;

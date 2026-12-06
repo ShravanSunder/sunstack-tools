@@ -1,6 +1,8 @@
 import {
 	directoryFilterSchema,
 	directoryDateIsValid,
+	directoryDatePresets,
+	isDirectoryDatePreset,
 	directoryOptionCount,
 	directoryRowMatches,
 	readDirectoryFilters,
@@ -10,6 +12,7 @@ import {
 } from '../core/directory-filters.ts';
 import { reportIssue } from '../core/issues.ts';
 import { icon } from '../design-documents/document-markup.ts';
+import { directoryDatePicker } from './directory-date-picker.ts';
 
 type FilterChoice =
 	| { readonly kind: 'facet'; readonly facet: DirectoryFacet }
@@ -239,16 +242,20 @@ export class DirectoryFiltersIsland extends HTMLElement {
 		if (!this.data || !this.count || !this.empty || !this.clear || !this.input) return;
 		this.renderTokens();
 		let visible = 0;
+		const now = Date.now();
 		for (const [index, row] of this.rows.entries()) {
 			const record = this.data.rows[index];
-			row.hidden = !record || !directoryRowMatches(record, this.selected);
+			row.hidden = !record || !directoryRowMatches(record, this.selected, now);
 			if (!row.hidden) visible++;
 		}
 		this.count.textContent = `${visible} of ${this.rows.length} records`;
 		this.clear.disabled = this.selected.size === 0;
-		this.empty.textContent = this.selected.size
-			? 'No records match these filters. Remove a filter or clear all.'
-			: 'No records are registered.';
+		this.empty.textContent =
+			this.selected.get('range')?.[0] === 'last-hour'
+				? 'No timestamped records match these filters in the last hour.'
+				: this.selected.size
+					? 'No records match these filters. Remove a filter or clear all.'
+					: 'No records are registered.';
 		this.empty.hidden = visible !== 0;
 		this.input.placeholder = this.selected.size
 			? 'Add a filter…'
@@ -275,8 +282,10 @@ export class DirectoryFiltersIsland extends HTMLElement {
 				const facet = this.data.facets.find((item) => item.key === key);
 				const option = facet?.options.find((item) => item.value === value);
 				const date = key === 'from' || key === 'to';
-				const label = `${facet?.label ?? (key === 'from' ? 'From' : 'To')}: ${option?.label ?? value}`;
-				const unknown = date ? !directoryDateIsValid(value) : !option;
+				const preset =
+					key === 'range' && isDirectoryDatePreset(value) ? directoryDatePresets[value] : undefined;
+				const label = `${facet?.label ?? (key === 'range' ? 'Date' : key === 'from' ? 'From' : 'To')}: ${preset?.label ?? option?.label ?? value}`;
+				const unknown = date ? !directoryDateIsValid(value) : !option && !preset;
 				const button = document.createElement('button');
 				button.type = 'button';
 				button.className = 'ex-directory-token';
@@ -554,44 +563,36 @@ export class DirectoryFiltersIsland extends HTMLElement {
 		this.list.append(current);
 		this.list.removeAttribute('role');
 		this.list.removeAttribute('aria-multiselectable');
-		const datePanel = document.createElement('div');
-		datePanel.className = 'ex-directory-date-panel';
-		const back = document.createElement('button');
-		back.type = 'button';
-		back.textContent = '‹ Date range';
-		back.className = 'ex-directory-back';
 		const returnToFilters = (): void => {
 			this.resetDatePanel();
-			this.renderChoices();
-			this.input?.focus();
+			if (this.input) this.input.value = '';
+			this.refresh();
+			this.input?.focus({ preventScroll: true });
 		};
-		back.addEventListener('click', returnToFilters);
-		datePanel.append(back);
-		for (const [key, labelText] of [
-			['from', 'From'],
-			['to', 'To'],
-		] as const) {
-			const label = document.createElement('label');
-			label.textContent = labelText;
-			const input = document.createElement('input');
-			input.type = 'date';
-			input.value = this.selected.get(key)?.[0] ?? '';
-			input.addEventListener('change', (): void => {
-				if (input.value) this.selected.set(key, [input.value]);
-				else this.selected.delete(key);
-				this.refresh();
-			});
-			label.append(input);
-			datePanel.append(label);
-		}
-		const done = document.createElement('button');
-		done.type = 'button';
-		done.textContent = 'Done';
-		done.addEventListener('click', returnToFilters);
-		datePanel.append(done);
+		const clearBounds = (): void => {
+			for (const key of ['range', 'from', 'to']) this.selected.delete(key);
+		};
+		const datePanel = directoryDatePicker(this.selected, {
+			choosePreset: (preset): void => {
+				clearBounds();
+				this.selected.set('range', [preset]);
+				returnToFilters();
+			},
+			applyCustom: (from, to): void => {
+				clearBounds();
+				if (from) this.selected.set('from', [from]);
+				if (to) this.selected.set('to', [to]);
+				returnToFilters();
+			},
+			back: returnToFilters,
+		});
 		this.panel.append(datePanel);
 		this.alignPanel();
-		datePanel.querySelector<HTMLInputElement>('input')?.focus();
+		datePanel
+			.querySelector<HTMLElement>(
+				'.ex-directory-date-presets:not([hidden]) button, .ex-directory-date-fields:not([hidden]) input',
+			)
+			?.focus({ preventScroll: true });
 	}
 
 	private onInputKey(event: KeyboardEvent): void {

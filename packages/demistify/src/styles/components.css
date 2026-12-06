@@ -628,6 +628,15 @@ ex-markdown.ex-inspectable:has(
 	border-color: var(--accent);
 }
 
+.ex-reader-column {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+}
+.ex-reader-column .ph {
+	flex: none;
+	color: var(--ink-soft);
+}
 .ex-reader-table tbody th[scope='row'] {
 	text-transform: none;
 	letter-spacing: normal;

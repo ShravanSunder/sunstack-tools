@@ -28,8 +28,8 @@ type Cases = readonly { given: string; expect: string }[];
 type Weight = 'design' | 'process' | 'minor';
 type AgentActor = { alias: string; role: 'lead' | 'implementer' | 'verifier' | 'reviewer' | 'advisor' };
 type SettledAuthority =
-  | { state: 'owner-decided'; sourceKind: 'owner-words' | 'owner-accepted'; decidedOn: string; source: SourceReference }
-  | ({ state: 'agent-decided'; by: AgentActor; rationale: string; decidedOn: string; weight: Weight;
+  | { state: 'owner-decided'; sourceKind: 'owner-words' | 'owner-accepted'; decidedOn: string; decidedAt?: string; source: SourceReference }
+  | ({ state: 'agent-decided'; by: AgentActor; rationale: string; decidedOn: string; decidedAt?: string; weight: Weight;
        ownerReview?: { reviewedOn: string; href: string } } &
       ({ sourceKind: 'contract'; source: SourceReference } | { sourceKind: 'author' }));
 type ChoiceOption = { id: string; title: string };
@@ -39,7 +39,7 @@ export type DesignRecord = RecordFields & (
   | ({ kind: 'realization'; realizes: RecordReference } & DesignDependencies)
   | ({ kind: 'planned-check'; checks: RecordReference; journey: string; unverified: string; cases: Cases } & DesignDependencies)
 );
-type DecisionIdentity = Omit<RecordFields, 'statement'> & { supersedes?: string; sources?: readonly SourceReference[]; raisedOn?: string; scope?: 'initiative' | 'milestone' | 'project'; appliesTo?: { projects?: readonly string[]; milestones?: readonly string[] } };
+type DecisionIdentity = Omit<RecordFields, 'statement'> & { supersedes?: string; sources?: readonly SourceReference[]; raisedOn?: string; raisedAt?: string; scope?: 'initiative' | 'milestone' | 'project'; appliesTo?: { projects?: readonly string[]; milestones?: readonly string[] } };
 export type DesignDecision = DecisionIdentity & (
   | { kind: 'choice'; question: string; options: readonly [ChoiceOption, ChoiceOption, ...ChoiceOption[]];
       recommended: 'none' | { option: string; by: AgentActor };
@@ -51,7 +51,7 @@ export type DesignAssumption = RecordFields & { kind: 'assumption'; by: AgentAct
 );
 export type MilestoneRecord = { id: string; title: string; summary?: string; after?: string | readonly string[]; prerequisites?: readonly string[]; core: readonly string[]; overview?: string };
 export type WorkLogEntry = { id: string; section: 'decide' | 'done' | 'next' | 'changes' | 'verified' | 'unverified'; references: readonly { kind: 'decision' | 'deliverable' | 'check'; id: string }[]; evidence: readonly { page: string; fragment: string }[] };
-export type WorkLogRecord = { id: string; title: string; date: string; lead: string; scope: { kind: 'initiative' } | { kind: 'project'; project: string } | { kind: 'milestone'; milestone: string }; projects: readonly string[]; milestones: readonly string[]; page: string; fullAccount?: string; entries: readonly WorkLogEntry[] };
+export type WorkLogRecord = { id: string; title: string; date: string; reportedAt?: string; lead: string; scope: { kind: 'initiative' } | { kind: 'project'; project: string } | { kind: 'milestone'; milestone: string }; projects: readonly string[]; milestones: readonly string[]; page: string; fullAccount?: string; entries: readonly WorkLogEntry[] };
 export type InitiativeReader = { directories: { milestones: string; decisions: string; workLogs: string }; decisionPages?: readonly string[]; milestonePages?: readonly string[]; workLogPages?: readonly string[]; workLogs?: readonly WorkLogRecord[] };
 export type DesignCore<TRecordId extends string = KnownRecordId> = {
   pages: readonly Page[];

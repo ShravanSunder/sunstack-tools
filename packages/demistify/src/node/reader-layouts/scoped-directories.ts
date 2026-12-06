@@ -10,6 +10,7 @@ import {
 	readerLink,
 	readerDecisionLink,
 	readerTable,
+	readerColumns,
 	statusBadge,
 } from './markup.ts';
 import { renderProjectOverviewLinks } from './overview.ts';
@@ -62,6 +63,7 @@ interface DecisionDirectoryRecord {
 	readonly milestones: readonly string[];
 	readonly scope: string;
 	readonly date?: string;
+	readonly timestamp?: string;
 }
 
 export function decisionDirectoryRecords(view: InitiativeView): DecisionDirectoryRecord[] {
@@ -108,6 +110,7 @@ export function decisionDirectoryRecords(view: InitiativeView): DecisionDirector
 							? 'Needs review'
 							: 'Settled';
 			const date = record.authority?.decidedOn ?? record.raisedOn;
+			const timestamp = record.authority?.decidedOn ? record.authority.decidedAt : record.raisedAt;
 			return [
 				{
 					id: record.id,
@@ -126,6 +129,7 @@ export function decisionDirectoryRecords(view: InitiativeView): DecisionDirector
 								? 'Milestone'
 								: 'Initiative',
 					...(date && { date }),
+					...(timestamp && { timestamp }),
 				},
 			];
 		},
@@ -218,11 +222,19 @@ export function renderDecisionsDirectory(
 				scope: [record.scope],
 			},
 			...(record.date && { date: record.date }),
+			...(record.timestamp && { timestamp: record.timestamp }),
 		})),
 	});
 	return renderFilteredDirectory(
 		{
-			columns: ['Status', 'Decision', 'Authority', 'Projects', 'Milestone', 'Date'],
+			columns: [
+				readerColumns.status,
+				readerColumns.decision,
+				readerColumns.authority,
+				readerColumns.projects,
+				readerColumns.milestone,
+				readerColumns.date,
+			],
 			rows: records.map((record) => [
 				statusBadge(
 					record.status,
@@ -268,11 +280,18 @@ export function renderWorkLogDirectory(
 				lead: [log.lead],
 			},
 			date: log.date,
+			...(log.reportedAt && { timestamp: log.reportedAt }),
 		})),
 	});
 	return renderFilteredDirectory(
 		{
-			columns: ['Work log', 'Date', 'Lead', 'Projects', 'Milestone'],
+			columns: [
+				readerColumns.workLog,
+				readerColumns.date,
+				readerColumns.lead,
+				readerColumns.projects,
+				readerColumns.milestone,
+			],
 			rows: logs.map((log) => [
 				readerLink(href(log.page), log.title),
 				dateCell(log.date),
@@ -296,7 +315,11 @@ export function renderMilestonesDirectory(
 	href: (page: string) => string,
 ): string {
 	return readerTable({
-		columns: ['Milestone', 'Contributing projects', 'Deliverables accepted'],
+		columns: [
+			readerColumns.milestone,
+			readerColumns.contributingProjects,
+			readerColumns.acceptedDeliverables,
+		],
 		rows: (view.milestones ?? []).map((milestone) => {
 			const records = milestone.core
 				.map((id) => view.deliverables[id])

@@ -98,3 +98,39 @@ test('contradictory date bounds match no records and preserve the original bound
 		'from=2026-12-05&to=2026-12-01',
 	);
 });
+
+test('Last hour matches only records with a timestamp in the rolling hour', (): void => {
+	const now = Date.parse('2026-12-06T12:00:00Z');
+	const selected = readDirectoryFilters(
+		config,
+		new URLSearchParams('range=last-hour&from=2026-12-05'),
+	);
+	const matches = (timestamp?: string): boolean =>
+		directoryRowMatches(
+			{ facets: {}, date: '2026-12-06', ...(timestamp && { timestamp }) },
+			selected,
+			now,
+		);
+	expect(matches('2026-12-06T06:00:00-05:00')).toBe(true);
+	expect(matches('2026-12-06T10:59:59Z')).toBe(false);
+	expect(matches('2026-12-06T12:01:00Z')).toBe(false);
+	expect(matches()).toBe(false);
+	expect(
+		writeDirectoryFilters(config, new URLSearchParams('from=2026-12-05'), selected).toString(),
+	).toBe('range=last-hour');
+});
+
+test('longer presets include date-only records on the lower boundary', (): void => {
+	const now = new Date(2026, 4, 31, 12).getTime();
+	const matches = (date: string, range: string): boolean =>
+		directoryRowMatches(
+			{ facets: {}, date },
+			readDirectoryFilters(config, new URLSearchParams({ range })),
+			now,
+		);
+	expect(matches('2026-05-29', 'last-2-days')).toBe(true);
+	expect(matches('2026-05-28', 'last-2-days')).toBe(false);
+	expect(matches('2026-04-30', 'last-month')).toBe(true);
+	expect(matches('2026-04-29', 'last-month')).toBe(false);
+	expect(matches('2026-06-01', 'last-month')).toBe(false);
+});
