@@ -30,7 +30,7 @@ ex-badge > .ph {
 	line-height: 1;
 }
 /* Metadata keeps neutral chrome; the icon identifies its semantic category. */
-ex-badge:not([tone])[icon='folder'] > .ph {
+ex-badge:not([tone])[icon='kanban'] > .ph {
 	color: var(--tone-tldr);
 }
 ex-badge:not([tone])[icon='flag'] > .ph {

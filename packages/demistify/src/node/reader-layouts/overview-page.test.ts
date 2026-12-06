@@ -273,7 +273,7 @@ test('compiles the three directories, a scoped milestone, and typed work-log ent
 	expect(log).toContain('id="entry-1"');
 	expect(log).toContain('<ex-badge icon="user">Working Lead · session-lead</ex-badge>');
 	expect(log).toContain(
-		'<ex-badge icon="folder">Sessions</ex-badge><ex-badge icon="flag">M2</ex-badge>',
+		'<ex-badge icon="kanban">Sessions</ex-badge><ex-badge icon="flag">M2</ex-badge>',
 	);
 	expect(log).toContain('account.html#proof');
 	expect(log).toContain('decision.html#initiative%2FD1');

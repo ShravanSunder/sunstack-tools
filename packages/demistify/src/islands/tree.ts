@@ -213,6 +213,7 @@ export class TreeIsland extends HTMLElement {
 				title,
 			});
 			label.querySelector('strong')?.classList.add('ex-tree-label');
+			if (branches.children.length) label.prepend(treeDisclosure(title, true));
 			item.append(label, branches);
 			root.append(item);
 			body.append(root);
@@ -220,16 +221,15 @@ export class TreeIsland extends HTMLElement {
 			this.removeAttribute('title');
 		} else body.append(branches);
 		const requirementTree = this.hasAttribute('data-design-need');
-		const hasIcons = requirementTree || Boolean(body.querySelector('.ex-tone-icon'));
 		this.classList.toggle('ex-requirement-tree', requirementTree);
-		this.classList.toggle('ex-tree-icons', hasIcons);
+		this.classList.add('ex-tree-icons');
 		for (const row of this.classList.contains('ex-tree-shared')
 			? []
 			: body.querySelectorAll('.ex-tree-node')) {
 			const branch = Boolean(row.parentElement?.querySelector(':scope > ul'));
 			const requirement = requirementTree && row.parentElement?.parentElement === branches;
 			row.classList.toggle('ex-tree-requirement', requirement);
-			if (hasIcons && !row.querySelector('.ex-tone-icon')) {
+			if (!row.querySelector('.ex-tone-icon')) {
 				const icon = createPhosphorIcon(
 					requirement ? 'target' : requirementTree ? 'article' : branch ? 'folder' : 'file',
 				);
@@ -345,21 +345,22 @@ function convertList(list: Element): HTMLUListElement {
 		node.append(label);
 		const nested = children.map(convertList);
 		if (nested.length > 0) {
-			const disclosure = document.createElement('button');
-			disclosure.type = 'button';
-			disclosure.className = 'ex-tree-disclosure ex-icon-button';
-			disclosure.setAttribute('aria-expanded', String(!foldedPrefix));
 			node.toggleAttribute('data-collapsed', Boolean(foldedPrefix));
-			disclosure.setAttribute(
-				'aria-label',
-				`Toggle ${labelContent.textContent?.trim() ?? 'branch'}`,
-			);
-			disclosure.append(createPhosphorIcon('caret-down'));
-			label.prepend(disclosure);
+			label.prepend(treeDisclosure(labelContent.textContent?.trim() ?? 'branch', !foldedPrefix));
 
 			node.append(...nested);
 		}
 		branches.append(node);
 	}
 	return branches;
+}
+
+function treeDisclosure(label: string, expanded: boolean): HTMLButtonElement {
+	const button = document.createElement('button');
+	button.type = 'button';
+	button.className = 'ex-tree-disclosure ex-icon-button';
+	button.setAttribute('aria-expanded', String(expanded));
+	button.setAttribute('aria-label', `Toggle ${label}`);
+	button.append(createPhosphorIcon('caret-down'));
+	return button;
 }

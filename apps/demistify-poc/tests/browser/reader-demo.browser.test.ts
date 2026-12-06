@@ -31,20 +31,26 @@ test.each([
 		decision.document.documentElement.dataset['theme'] = theme;
 		await expect
 			.poll(
-				() => !!decision.document.querySelector('ex-section-item[record="D1"] ex-badge .ph-folder'),
+				() => !!decision.document.querySelector('ex-section-item[record="D1"] ex-badge .ph-kanban'),
 			)
 			.toBe(true);
 		const metadata = requiredElement(
 			decision.document,
 			'ex-section-item[record="D1"] .ex-record-state-line',
 		);
-		const projectChip = requiredElement(metadata, 'ex-badge[icon="folder"]');
+		const projectChip = requiredElement(metadata, 'ex-badge[icon="kanban"]');
 		const milestoneChip = requiredElement(metadata, 'ex-badge[icon="flag"]');
 		const overviewChip = requiredElement(
 			overview.document,
-			'#pending-decisions-table ex-badge[icon="folder"]',
+			'#pending-decisions-table ex-badge[icon="kanban"]',
 		);
-		expect(requiredElement(projectChip, '.ph-folder').getAttribute('aria-hidden')).toBe('true');
+		const projectsColumn = requiredElement(
+			overview.document,
+			'#pending-decisions-table thead th:nth-child(2)',
+		);
+		expect(projectsColumn.textContent).toContain('Projects');
+		expect(overviewChip.closest('td')?.cellIndex).toBe(1);
+		expect(requiredElement(projectChip, '.ph-kanban').getAttribute('aria-hidden')).toBe('true');
 		expect(requiredElement(milestoneChip, '.ph-flag').getAttribute('aria-hidden')).toBe('true');
 		expect(chipStyles(projectChip)).toEqual(chipStyles(overviewChip));
 		expect(chipStyles(milestoneChip)).toEqual(chipStyles(overviewChip));

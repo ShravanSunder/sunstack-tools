@@ -296,10 +296,10 @@ export function renderDecisionsDirectory(
 		{
 			columns: [
 				readerColumns.status,
+				readerColumns.projects,
 				readerColumns.decision,
 				readerColumns.authority,
 				readerColumns.lead,
-				readerColumns.projects,
 				readerColumns.milestone,
 				readerColumns.date,
 			],
@@ -314,9 +314,6 @@ export function renderDecisionsDirectory(
 								? 'note'
 								: 'planned',
 				),
-				readerDecisionLink(record.href ? href(record.href) : undefined, record.title),
-				escapeHtml(record.authority),
-				readerMetadataChips(workingLeadChips(record.responsibleLead, record.recommendingLead), ''),
 				readerMetadataChips(
 					record.projects.map((id) => ({
 						label: projectName(view, id),
@@ -324,13 +321,16 @@ export function renderDecisionsDirectory(
 					})),
 					'Initiative',
 				),
+				readerDecisionLink(record.href ? href(record.href) : undefined, record.title),
+				escapeHtml(record.authority),
+				readerMetadataChips(workingLeadChips(record.responsibleLead, record.recommendingLead), ''),
 				readerMetadataChips(
 					record.milestones.map((label) => ({ label, icon: readerMetadataIcons.milestone })),
 					'Not recorded',
 				),
 				dateCell(record.date),
 			]),
-			rowHeading: 1,
+			rowHeading: 2,
 			empty: 'No decisions registered.',
 		},
 		filters,

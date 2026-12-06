@@ -179,12 +179,14 @@ export class DirectoryFiltersIsland extends HTMLElement {
 		this.input.autocomplete = 'off';
 		this.input.setAttribute('role', 'combobox');
 		this.input.setAttribute('aria-label', 'Filter records');
+		this.input.setAttribute('aria-keyshortcuts', '/');
 		this.input.setAttribute('aria-autocomplete', 'list');
 		this.input.setAttribute('aria-controls', this.listId);
 		this.input.setAttribute('aria-expanded', 'false');
 		const shortcut = document.createElement('kbd');
 		shortcut.textContent = '/';
 		shortcut.className = 'ex-directory-shortcut';
+		shortcut.title = 'Press / to focus filters';
 		const search = document.createElement('div');
 		search.className = 'ex-directory-search';
 		search.innerHTML = icon('magnifying-glass');

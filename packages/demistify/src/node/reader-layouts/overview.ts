@@ -1,6 +1,7 @@
 import { deliverableStatus } from '../../core/deliverable-status.ts';
 import type { ReaderMetadataChip } from '../../core/design-record-view.ts';
 import { escapeHtml } from '../../core/html-text.ts';
+import { readerMetadataIcons } from '../../core/icons.ts';
 import {
 	deliveryStatusCell,
 	deliveryDetails,
@@ -255,7 +256,7 @@ ${
 	);
 	return `
 ${overviewStatus(deliveries)}
-${overviewTabs('Initiative overview', diagrams, `<section label="Projects Directory" icon="folder"><h2 id="project-directory">Projects directory</h2>${directory}</section>`)}
+${overviewTabs('Initiative overview', diagrams, `<section label="Projects Directory" icon="${readerMetadataIcons.project}"><h2 id="project-directory">Projects directory</h2>${directory}</section>`)}
 ${context ?? ''}
 ${renderOverviewPendingDecisions(decisions, 'pending-decisions', decisionsHref)}
 ${renderOverviewWorkLogs(workLogs, workLogsHref)}
@@ -276,12 +277,20 @@ export function renderOverviewPendingDecisions(
 ): string {
 	return `<h2 id="${escapeHtml(headingId)}">Pending decisions</h2>
 ${readerTable({
-	columns: [readerColumns.status, readerColumns.decision],
+	columns: [readerColumns.status, readerColumns.projects, readerColumns.decision],
 	rows: decisions.map(({ status, href, title, scopeChips }) => [
 		statusBadge(status, status === 'Open' ? 'question' : 'note'),
-		readerDecisionLink(href, title) + readerMetadataChips(scopeChips ?? [], ''),
+		readerMetadataChips(
+			(scopeChips ?? []).filter((chip) => chip.icon === readerMetadataIcons.project),
+			'Not recorded',
+		),
+		readerDecisionLink(href, title) +
+			readerMetadataChips(
+				(scopeChips ?? []).filter((chip) => chip.icon !== readerMetadataIcons.project),
+				'',
+			),
 	]),
-	rowHeading: 1,
+	rowHeading: 2,
 	empty:
 		headingId === 'decisions'
 			? 'No decisions need your attention for this project.'

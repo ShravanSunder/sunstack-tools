@@ -1,6 +1,7 @@
 import { checkStateLabels, deliverableStatus } from '../../core/deliverable-status.ts';
 import type { CoreDeliverableView } from '../../core/deliverables-view.ts';
 import { escapeHtml } from '../../core/html-text.ts';
+import { readerMetadataIcons } from '../../core/icons.ts';
 import {
 	overviewDetails,
 	progressCount,
@@ -204,7 +205,7 @@ export function renderDeliveryBody({
 	]);
 	return `<div class="ex-delivery-details">
 <div class="ex-delivery-summary">
-${owningProject ? renderProjectOverviewLinks([{ ...owningProject, icon: 'folder' }], 'Owning project overview') : ''}
+${owningProject ? renderProjectOverviewLinks([{ ...owningProject, icon: readerMetadataIcons.project }], 'Owning project overview') : ''}
 ${deliveryStatusCell({ record })}
 ${summary ? `<p>${escapeHtml(summary)}</p>` : ''}
 </div>

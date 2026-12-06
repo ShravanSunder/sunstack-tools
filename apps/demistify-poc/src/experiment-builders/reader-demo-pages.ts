@@ -18,7 +18,7 @@ import { decisionQuestion, readerDemoRecords, retentionLink } from './reader-dem
 const navigation = 'navigation.json';
 const library = '/experiments/islands/';
 const retentionScope = [
-	{ label: 'Session recovery', icon: 'folder' },
+	{ label: 'Session recovery', icon: 'kanban' },
 	{ label: 'M2', icon: 'flag' },
 ] as const;
 const explanation = `<p>The retention window determines whether a returning reader can resume from a saved result.</p>

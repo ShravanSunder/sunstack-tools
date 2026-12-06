@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 
 import typescript from 'typescript';
 
+import { readerMetadataIcons } from '../../core/icons.ts';
 import type { InitiativeView, ProjectRecord } from '../../core/initiative-view.ts';
 import { deliveryMapGroups } from '../../core/map-kind.ts';
 import { milestoneRecordsSchema, type MilestoneRecord } from '../../core/scoped-reader-view.ts';
@@ -264,7 +265,7 @@ export function buildGeneratedMap({
 				kind: 'project',
 				title: project.title ?? name,
 				searchContext: project.achieves,
-				icon: 'folder',
+				icon: readerMetadataIcons.project,
 				status: status(project.state),
 				target: project.firstPage ? target({ page: project.firstPage }) : undefined,
 				children: [...mapDeliverables].flatMap(([id, node]) =>

@@ -583,12 +583,26 @@ test('mixed tree rows align their labels and keep disclosure, meaning and naviga
 	await expect
 		.poll((): number => fixture.querySelectorAll('#plain-tree .ex-tree-label').length)
 		.toBe(2);
-	expect(fixture.querySelector('#plain-tree .ex-tone-icon')).toBeNull();
+	expect(fixture.querySelectorAll('#plain-tree .ex-tone-icon')).toHaveLength(2);
 	expect(tree.querySelector('.ex-tree-node .ph-folder')).not.toBeNull();
 	expect(tree.querySelector('li[tone=done] > .ex-tree-node .ph-check-circle')).not.toBeNull();
 	expect(tree.querySelector('li:not([tone]) > .ex-tree-node .ph-file')).not.toBeNull();
 	for (const row of tree.querySelectorAll('.ex-tree-node'))
 		expect(row.querySelector('.ex-tone-icon')).not.toBeNull();
+	const branch = requiredElement(tree, 'li:has(> ul)');
+	const branchRow = requiredElement(branch, ':scope > .ex-tree-node');
+	const child = requiredElement(branch, ':scope > ul > li');
+	const childRow = requiredElement(child, ':scope > .ex-tree-node');
+	const control = requiredElement(branchRow, '.ex-tree-disclosure');
+	const view = fixture.defaultView;
+	if (!view) throw new Error('Missing fixture window.');
+	expect(
+		childRow.getBoundingClientRect().left - branchRow.getBoundingClientRect().left,
+	).toBeCloseTo(24);
+	expect(control.getBoundingClientRect().width).toBe(16);
+	expect(view.getComputedStyle(control).borderRadius).toBe('50%');
+	expect(view.getComputedStyle(child, '::before').borderInlineStartWidth).toBe('1px');
+	expect(view.getComputedStyle(child, '::after').borderBlockStartWidth).toBe('1px');
 	const toggle = frame.getByRole('button', { name: 'Toggle Session ownership', exact: true });
 	await toggle.click();
 	await expect.element(toggle).toHaveAttribute('aria-expanded', 'false');

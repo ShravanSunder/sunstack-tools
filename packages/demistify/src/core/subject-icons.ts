@@ -26,6 +26,7 @@ export const subjectIcons = [
 	'shield-check',
 	'file',
 	'folder',
+	'kanban',
 	'book-open',
 	'clock',
 	'envelope',

@@ -1,4 +1,4 @@
-export const readerMetadataIcons = { project: 'folder', milestone: 'flag', lead: 'user' } as const;
+export const readerMetadataIcons = { project: 'kanban', milestone: 'flag', lead: 'user' } as const;
 
 export const badgeIconNames = [
 	'target',
