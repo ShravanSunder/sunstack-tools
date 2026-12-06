@@ -601,6 +601,15 @@ test('mixed tree rows align their labels and keep disclosure, meaning and naviga
 	).toBeCloseTo(24);
 	expect(control.getBoundingClientRect().width).toBe(16);
 	expect(view.getComputedStyle(control).borderRadius).toBe('50%');
+	const glyph = requiredElement(control, '.ph').getBoundingClientRect();
+	const circle = control.getBoundingClientRect();
+	expect(glyph.left - circle.left).toBeGreaterThanOrEqual(2);
+	expect(circle.right - glyph.right).toBeGreaterThanOrEqual(2);
+	expect(glyph.top - circle.top).toBeGreaterThanOrEqual(2);
+	expect(circle.bottom - glyph.bottom).toBeGreaterThanOrEqual(2);
+	expect(view.getComputedStyle(requiredElement(control, '.ph')).transitionProperty).toBe(
+		'transform',
+	);
 	expect(view.getComputedStyle(child, '::before').borderInlineStartWidth).toBe('1px');
 	expect(view.getComputedStyle(child, '::after').borderBlockStartWidth).toBe('1px');
 	const toggle = frame.getByRole('button', { name: 'Toggle Session ownership', exact: true });

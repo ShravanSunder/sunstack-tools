@@ -361,6 +361,6 @@ function treeDisclosure(label: string, expanded: boolean): HTMLButtonElement {
 	button.className = 'ex-tree-disclosure ex-icon-button';
 	button.setAttribute('aria-expanded', String(expanded));
 	button.setAttribute('aria-label', `Toggle ${label}`);
-	button.append(createPhosphorIcon('caret-down'));
+	button.append(createPhosphorIcon('caret-right'));
 	return button;
 }

@@ -10,4 +10,4 @@ Use shared Phosphor Kanban, flag, and person icons on metadata badges. Metadata 
 
 Support optional checked Working Lead aliases and explicit per-entry work-log scope. Keep recommendation, authority and reporting attribution distinct. Give requirement trees shorter local IDs, distinct requirement and rule icons, and adjacent jump links. Apply the shared raised light-mode reader surfaces to sidebars and controls.
 
-Use one 24px tree indentation step, connected elbows, default node icons and circular disclosure controls. Place Projects before Decision in the overview and decision index tables. Make the filter keyboard shortcut a compact keycap.
+Use one 24px tree indentation step, connected elbows, default node icons and circular disclosure controls. Place Projects before Decision in the overview and decision index tables. Make the filter keyboard shortcut a compact keycap. Anchor dropdowns directly to the field with a floating shadow and place the count and Clear all above the field. Inset and animate the tree disclosure chevron.

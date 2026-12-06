@@ -30,8 +30,17 @@ test.each([
 		await expect.element(frame.getByRole('listbox', { name: 'Filter options' })).toBeVisible();
 		const bar = requiredElement(fixture, '.ex-directory-filter-bar');
 		const panel = requiredElement(fixture, '.ex-directory-panel');
+		expect(panel.querySelector('.ph-kanban')).not.toBeNull();
 		const bounds = panel.getBoundingClientRect();
 		expect(bounds.left).toBeCloseTo(bar.getBoundingClientRect().left, 0);
+		const barBounds = bar.getBoundingClientRect();
+		const controls = requiredElement(fixture, '.ex-directory-controls');
+		const gap =
+			bounds.top >= barBounds.bottom
+				? bounds.top - barBounds.bottom
+				: controls.getBoundingClientRect().top - bounds.bottom;
+		expect(gap).toBeCloseTo(6, 0);
+		expect(fixture.defaultView?.getComputedStyle(panel).boxShadow).not.toBe('none');
 		expect(bounds.right).toBeLessThanOrEqual(fixture.documentElement.clientWidth);
 		expect(bounds.bottom).toBeLessThanOrEqual(fixture.documentElement.clientHeight);
 		const list = requiredElement(panel, '.ex-directory-options');

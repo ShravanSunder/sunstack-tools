@@ -1078,11 +1078,22 @@ ex-tree.ex-tree-icons .ex-tree-actions {
 	background: var(--surface-page);
 	color: var(--ink-soft);
 }
-.ex-tree-disclosure .ph {
+.ex-tree-node > .ex-tree-disclosure > .ph {
+	display: grid;
+	place-items: center;
+	inline-size: 10px;
+	block-size: 10px;
 	font-size: 10px;
+	line-height: 1;
+	transition: transform var(--motion-fast) var(--ease-out);
 }
-.ex-tree-disclosure[aria-expanded='false'] .ph {
-	transform: rotate(-90deg);
+.ex-tree-disclosure[aria-expanded='true'] .ph {
+	transform: rotate(90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+	.ex-tree-node > .ex-tree-disclosure > .ph {
+		transition: none;
+	}
 }
 .ex-tree-go {
 	flex-shrink: 0;

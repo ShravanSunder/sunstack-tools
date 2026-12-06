@@ -324,6 +324,10 @@ ex-directory-filters {
 	min-width: 0;
 	margin-block: var(--space-4);
 }
+.ex-directory-filter-anchor {
+	position: relative;
+	min-inline-size: 0;
+}
 .ex-directory-filter-bar {
 	display: flex;
 	gap: var(--space-2);
@@ -419,7 +423,7 @@ ex-directory-filters {
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--space-3);
-	margin-top: var(--space-2);
+	margin-bottom: var(--space-2);
 }
 .ex-directory-count {
 	margin: 0;

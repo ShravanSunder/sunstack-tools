@@ -212,7 +212,10 @@ export class DirectoryFiltersIsland extends HTMLElement {
 		this.clear.className = 'ex-directory-clear';
 		this.clear.textContent = 'Clear all';
 		footer.append(this.count, this.clear);
-		controls.append(bar, footer, this.panel);
+		const anchor = document.createElement('div');
+		anchor.className = 'ex-directory-filter-anchor';
+		anchor.append(bar, this.panel);
+		controls.append(footer, anchor);
 		this.empty = document.createElement('p');
 		this.empty.className = 'ex-directory-empty';
 		this.prepend(controls);
@@ -497,22 +500,25 @@ export class DirectoryFiltersIsland extends HTMLElement {
 
 	private alignPanel(): void {
 		if (!this.panel || this.panel.hidden) return;
-		const controls = this.panel.parentElement;
-		if (!controls) return;
+		const anchor = this.panel.parentElement;
+		if (!anchor) return;
 		const twoPanes = this.canSplit();
 		this.panel.classList.toggle('ex-directory-panel-wide', twoPanes);
 		if (this.datesOpen && this.list) {
 			this.panel.classList.toggle('ex-directory-date-split', twoPanes);
 			this.list.hidden = !twoPanes;
 		}
-		const bounds = controls.getBoundingClientRect();
+		const bounds = anchor.getBoundingClientRect();
+		const controlsTop = anchor.parentElement?.getBoundingClientRect().top ?? bounds.top;
 		const below = Math.max(0, window.innerHeight - bounds.bottom - 12);
-		const above = Math.max(0, bounds.top - 12);
+		const above = Math.max(0, controlsTop - 12);
 		const maximum = Math.min(352, window.innerHeight * 0.55);
 		const openAbove = below < maximum && above > below;
 		const available = openAbove ? above : below;
 		this.panel.style.insetBlockStart = openAbove ? 'auto' : 'calc(100% + 6px)';
-		this.panel.style.insetBlockEnd = openAbove ? 'calc(100% + 6px)' : 'auto';
+		this.panel.style.insetBlockEnd = openAbove
+			? `calc(100% + ${bounds.top - controlsTop + 6}px)`
+			: 'auto';
 		this.panel.style.maxBlockSize = `${Math.min(available, maximum + 32)}px`;
 		if (this.list)
 			this.list.style.maxBlockSize = `${Math.max(0, Math.min(available - 28, maximum))}px`;
