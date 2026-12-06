@@ -1,6 +1,6 @@
 import { classifyDocumentLink } from '../core/document-links.ts';
 import { createHead, readIcon } from '../core/head.ts';
-import { createPhosphorIcon } from '../core/icons.ts';
+import { createPhosphorIcon, readerEntityVisuals } from '../core/icons.ts';
 import { reportIssue } from '../core/issues.ts';
 import type { SharedMapNode } from '../core/shared-navigation.ts';
 import { readIslandSource } from '../core/source-text.ts';
@@ -231,7 +231,13 @@ export class TreeIsland extends HTMLElement {
 			row.classList.toggle('ex-tree-requirement', requirement);
 			if (!row.querySelector('.ex-tone-icon')) {
 				const icon = createPhosphorIcon(
-					requirement ? 'target' : requirementTree ? 'article' : branch ? 'folder' : 'file',
+					requirement
+						? readerEntityVisuals.requirements.icon
+						: requirementTree
+							? readerEntityVisuals.specification.icon
+							: branch
+								? 'folder'
+								: 'file',
 				);
 				icon.classList.add('ex-tone-icon', 'ex-tree-subject');
 				row.prepend(icon);

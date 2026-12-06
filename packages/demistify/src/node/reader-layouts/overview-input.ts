@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { dirname, relative, resolve, sep } from 'node:path';
+import { basename, dirname, relative, resolve, sep } from 'node:path';
 
 import { parseDeliverablesView, type CoreDeliverableView } from '../../core/deliverables-view.ts';
+import { readerPageKindIcon, type ReaderEntityIcon } from '../../core/icons.ts';
 import {
 	parseInitiativeView,
 	projectDecisions,
@@ -301,7 +302,7 @@ export async function loadProjectOverview(
 	pageTitle: string,
 ): Promise<
 	Parameters<typeof renderProjectOverview>[0] & {
-		readonly documents: readonly { title: string; href: string }[];
+		readonly documents: readonly { title: string; href: string; icon?: ReaderEntityIcon }[];
 		readonly workLogs: Parameters<typeof renderOverviewWorkLogs>[0];
 	}
 > {
@@ -421,7 +422,10 @@ export async function loadProjectOverview(
 				status,
 				href: href(link),
 			})),
-		documents: overview.documents.map(({ title, href: link }) => ({ title, href: href(link) })),
+		documents: overview.documents.map(({ title, href: link }) => {
+			const icon = readerPageKindIcon(basename(link, '.html'));
+			return { title, href: href(link), ...(icon && { icon }) };
+		}),
 		workLogs:
 			scopedLogs ??
 			overview.workLogs.map(({ title, date, href: link }) => ({

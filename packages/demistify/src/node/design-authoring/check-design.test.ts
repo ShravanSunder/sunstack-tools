@@ -97,7 +97,10 @@ it('checks a real adjacent page and source inside an explicitly selected site ro
 		expect(JSON.parse(output)).toMatchObject({
 			recordDestinations: { NeedOverview: { page: 'index.html', fragment: 'NeedOverview' } },
 		});
-		expect(JSON.parse(await readFile(navigationPath, 'utf8'))).toMatchObject(navigation);
+		expect(JSON.parse(await readFile(navigationPath, 'utf8'))).toMatchObject({
+			...navigation,
+			pages: navigation.pages.map((entry) => Object.assign({}, entry, { icon: 'kanban' })),
+		});
 		expect(await readFile(definition, 'utf8')).toBe(withRecord);
 		expect(await readFile(join(deliverable, 'index.html'), 'utf8')).toBe(page);
 		const advisory =
@@ -149,7 +152,10 @@ it('checks a real adjacent page and source inside an explicitly selected site ro
 			'Local target resolves outside the site root: escaped.html',
 		);
 		await writeFile(join(deliverable, 'index.html'), page);
-		expect(JSON.parse(await readFile(navigationPath, 'utf8'))).toMatchObject(navigation);
+		expect(JSON.parse(await readFile(navigationPath, 'utf8'))).toMatchObject({
+			...navigation,
+			pages: navigation.pages.map((entry) => Object.assign({}, entry, { icon: 'kanban' })),
+		});
 		expect(await readFile(join(deliverable, 'design.generated.json'), 'utf8')).toBe(output);
 		await writeFile(definition, withRecord.replace("'Shared scope'", "'Updated shared scope'"));
 		const lock = join(deliverable, '.demistify-design.lock');

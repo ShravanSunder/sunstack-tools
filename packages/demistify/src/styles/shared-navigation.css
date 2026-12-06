@@ -45,7 +45,7 @@
 	line-height: 1.4;
 }
 .ex-navigation-map-row .ph {
-	color: var(--accent);
+	color: var(--reader-icon-color, var(--accent));
 	flex-shrink: 0;
 }
 .ex-navigation-map-title,
@@ -117,7 +117,7 @@ a.ex-navigation-map-row:is(:hover, :focus-visible) .ex-navigation-map-title {
 	font-weight: 400;
 }
 .ex-navigation-map[data-search-active] .ex-navigation-map-row[data-match='false'] .ph {
-	color: var(--ink-soft);
+	color: var(--reader-icon-color, var(--ink-soft));
 }
 .ex-navigation-map-toggle {
 	position: absolute;

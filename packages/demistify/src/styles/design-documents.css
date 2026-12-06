@@ -530,7 +530,7 @@ ex-directory-filters {
 }
 .ex-directory-category-label > .ph {
 	flex: none;
-	color: var(--accent);
+	color: var(--reader-icon-color, var(--accent));
 }
 .ex-directory-option small {
 	color: var(--ink-soft);

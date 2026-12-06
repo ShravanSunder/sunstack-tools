@@ -1,5 +1,6 @@
 import { decisionDetailsId, type RecordFace } from '../core/design-record-view.ts';
 import { assumptionStateGlossary, decisionStatusGlossary } from '../core/glossary.ts';
+import { readerEntityVisuals } from '../core/icons.ts';
 import { explainRecord, glossaryTerm } from './glossary.ts';
 
 export const choiceRecordFaces = new WeakMap<HTMLElement, RecordFace>();
@@ -21,10 +22,10 @@ function sourceLink(source: {
 }
 
 const recordKindBadges = {
-	need: { label: 'requirements', icon: 'target' },
-	rule: { label: 'spec', icon: 'article' },
-	realization: { label: 'program', icon: 'code' },
-	'planned-check': { label: 'verification', icon: 'shield-check' },
+	need: { label: 'requirements', icon: readerEntityVisuals.requirements.icon },
+	rule: { label: 'spec', icon: readerEntityVisuals.specification.icon },
+	realization: { label: 'program', icon: readerEntityVisuals.program.icon },
+	'planned-check': { label: 'verification', icon: readerEntityVisuals.verification.icon },
 } as const;
 
 export function recordCategoryBadge(

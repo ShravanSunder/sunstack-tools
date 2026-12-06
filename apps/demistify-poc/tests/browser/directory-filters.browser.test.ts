@@ -30,7 +30,9 @@ test.each([
 		await expect.element(frame.getByRole('listbox', { name: 'Filter options' })).toBeVisible();
 		const bar = requiredElement(fixture, '.ex-directory-filter-bar');
 		const panel = requiredElement(fixture, '.ex-directory-panel');
-		expect(panel.querySelector('.ph-kanban')).not.toBeNull();
+		expect(fixture.defaultView?.getComputedStyle(requiredElement(panel, '.ph-kanban')).color).toBe(
+			theme === 'light' ? 'rgb(31, 95, 168)' : 'rgb(138, 184, 239)',
+		);
 		const bounds = panel.getBoundingClientRect();
 		expect(bounds.left).toBeCloseTo(bar.getBoundingClientRect().left, 0);
 		const barBounds = bar.getBoundingClientRect();

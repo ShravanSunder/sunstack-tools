@@ -29,19 +29,9 @@ ex-badge > .ph {
 	block-size: 1em;
 	line-height: 1;
 }
-/* Metadata keeps neutral chrome; the icon identifies its semantic category. */
-ex-badge:not([tone])[icon='kanban'] > .ph {
-	color: var(--tone-tldr);
-}
-ex-badge:not([tone])[icon='flag'] > .ph {
-	color: var(--tone-question);
-}
-ex-badge:not([tone])[icon='user'] > .ph {
-	color: var(--tone-decision);
-}
-ex-badge:not([tone]):is([icon='target'], [icon='article'], [icon='code'], [icon='shield-check'])
-	> .ph {
-	color: var(--tone-note);
+/* The palette is generated from readerEntityVisuals; explicit tones own status colors. */
+ex-badge:not([tone]) > .ph {
+	color: var(--reader-icon-color, currentColor);
 }
 ex-badge[tone='done'] {
 	--tone: var(--tone-added);

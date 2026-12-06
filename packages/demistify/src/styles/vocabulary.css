@@ -62,6 +62,7 @@ ex-document h2:not(ex-document :not(section, article, main, div, details, ex-mar
 	margin-bottom: var(--space-2);
 }
 ex-document :is(p, li, dd, td) code:not(.ex-code-text, pre code) {
+	overflow-wrap: anywhere;
 	color: var(--patch);
 	background: color-mix(in srgb, var(--patch) 9%, var(--surface-page));
 }
@@ -1050,7 +1051,7 @@ ex-tree.ex-tree-icons .ex-tree-actions {
 	grid-column: 4;
 }
 .ex-tree-subject {
-	color: var(--ink-soft);
+	color: var(--reader-icon-color, var(--ink-soft));
 }
 .ex-tree-label > p {
 	margin: 0;
@@ -1140,7 +1141,7 @@ ex-tree li:has(> ul) > .ex-tree-node .ex-tree-label {
 	font-weight: 650;
 }
 .ex-requirement-tree .ex-tree-requirement > .ex-tree-subject {
-	color: var(--accent);
+	color: var(--reader-icon-color, var(--accent));
 }
 .ex-requirement-tree .ex-tree-label code {
 	margin-inline-end: var(--space-1);

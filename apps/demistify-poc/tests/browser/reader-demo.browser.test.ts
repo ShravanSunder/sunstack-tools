@@ -60,12 +60,14 @@ test.each([
 						project: 'rgb(31, 95, 168)',
 						milestone: 'rgb(154, 91, 0)',
 						lead: 'rgb(107, 72, 168)',
+						deliverable: 'rgb(39, 108, 66)',
 						document: 'rgb(29, 102, 114)',
 					}
 				: {
 						project: 'rgb(138, 184, 239)',
 						milestone: 'rgb(240, 180, 90)',
 						lead: 'rgb(195, 166, 240)',
+						deliverable: 'rgb(139, 213, 166)',
 						document: 'rgb(111, 192, 202)',
 					};
 		const view = decision.document.defaultView;
@@ -76,6 +78,9 @@ test.each([
 		);
 		for (const [icon, color] of [
 			['user', palette.lead],
+			['scales', palette.lead],
+			['package', palette.deliverable],
+			['clock', palette.document],
 			['target', palette.document],
 			['article', palette.document],
 			['code', palette.document],
@@ -92,6 +97,9 @@ test.each([
 		expect(
 			overview.document.defaultView?.getComputedStyle(requiredElement(overviewChip, '.ph')).color,
 		).toBe(palette.project);
+		expect(
+			overview.document.defaultView?.getComputedStyle(requiredElement(projectsColumn, '.ph')).color,
+		).toBe(palette.project);
 		const rowStart = metadata.getBoundingClientRect().left;
 		const badgeBounds = projectChip.getBoundingClientRect();
 		expect(badgeBounds.left - rowStart).toBeLessThan(120);
@@ -102,6 +110,39 @@ test.each([
 		await page.screenshot({
 			path: browserScreenshotPath(`reader-metadata-chips-${width}-${theme}.png`),
 		});
+	},
+);
+
+test.each(['light', 'dark'])(
+	'shared map uses the semantic entity palette in %s',
+	async (theme): Promise<void> => {
+		const { frame, document: fixture } = await openFixture('reader-demo');
+		fixture.documentElement.dataset['theme'] = theme;
+		await frame.getByRole('button', { name: 'Map', exact: true }).click();
+		await expect
+			.element(frame.getByRole('complementary', { name: 'Map', exact: true }))
+			.toBeVisible();
+		const palette =
+			theme === 'light'
+				? {
+						project: 'rgb(31, 95, 168)',
+						deliverable: 'rgb(39, 108, 66)',
+						decision: 'rgb(107, 72, 168)',
+					}
+				: {
+						project: 'rgb(138, 184, 239)',
+						deliverable: 'rgb(139, 213, 166)',
+						decision: 'rgb(195, 166, 240)',
+					};
+		const map = requiredElement(fixture, '.ex-navigation-map');
+		for (const [icon, color] of [
+			['kanban', palette.project],
+			['package', palette.deliverable],
+			['scales', palette.decision],
+		]) {
+			const glyph = requiredElement(map, `.ex-navigation-map-row .ph-${icon}`);
+			expect(fixture.defaultView?.getComputedStyle(glyph).color).toBe(color);
+		}
 	},
 );
 
@@ -192,6 +233,18 @@ test.each([1600, 390])(
 			.toHaveAttribute('href', 'deliverables.html#save-result');
 		const drawerElement = requiredElement(fixture, 'dialog:modal, .ex-drawer');
 		await Promise.all(drawerElement.getAnimations().map(({ finished }) => finished));
+		const owningLink = requiredElement(
+			drawerElement,
+			'nav[aria-label="Owning project overview"] a',
+		);
+		const headerLink = requiredElement(fixture, 'ex-document > .ex-project-links a');
+		const status = requiredElement(drawerElement, '.ex-delivery-summary ex-badge');
+		expect(fixture.defaultView?.getComputedStyle(owningLink).backgroundColor).toBe(
+			fixture.defaultView?.getComputedStyle(headerLink).backgroundColor,
+		);
+		expect(
+			status.getBoundingClientRect().top - owningLink.getBoundingClientRect().bottom,
+		).toBeGreaterThanOrEqual(16);
 		expect(drawerElement.scrollWidth).toBeLessThanOrEqual(drawerElement.clientWidth);
 		await page.screenshot({ path: browserScreenshotPath(`reader-demo-delivery-${width}.png`) });
 		await saved.getByRole('link', { name: 'Read evidence', exact: true }).click();

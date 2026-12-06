@@ -3,7 +3,7 @@ import { dirname, relative, sep } from 'node:path';
 import type { ReaderMetadataChip } from '../../core/design-record-view.ts';
 import { directoryFilterSchema, type DirectoryFacet } from '../../core/directory-filters.ts';
 import { escapeHtml } from '../../core/html-text.ts';
-import { readerMetadataIcons } from '../../core/icons.ts';
+import { readerEntityVisuals, readerMetadataIcons } from '../../core/icons.ts';
 import { projectDecisions, type InitiativeView } from '../../core/initiative-view.ts';
 import type { ReaderDirectories, WorkLogRecord } from '../../core/scoped-reader-view.ts';
 import { renderFilteredDirectory } from './directory.ts';
@@ -33,22 +33,31 @@ export function directoryLinks(
 	return renderProjectOverviewLinks(
 		[
 			...(overviewPage
-				? [{ title: 'Initiative Overview', href: href(overviewPage), icon: 'rocket' as const }]
+				? [
+						{
+							title: 'Initiative Overview',
+							href: href(overviewPage),
+							icon: readerEntityVisuals.initiative.icon,
+						},
+					]
 				: []),
 			{
 				title: 'Milestones Directory',
 				href: href(directories.milestones) + (filter?.key === 'project' ? query : ''),
-				icon: 'flag',
+				icon: readerEntityVisuals.milestone.icon,
 			},
 			{
 				title: 'Decisions Directory',
 				href: href(directories.decisions) + query,
-				icon: 'git-branch',
+				icon: readerEntityVisuals.decision.icon,
 			},
-			{ title: 'Work Log Directory', href: href(directories.workLogs) + query, icon: 'clock' },
+			{
+				title: 'Work Log Directory',
+				href: href(directories.workLogs) + query,
+				icon: readerEntityVisuals.workLog.icon,
+			},
 		],
 		'Related initiative directories',
-		'sidebar',
 	);
 }
 

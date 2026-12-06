@@ -24,6 +24,9 @@
 	background: transparent;
 	font: 600 var(--text-sm)/1.4 var(--font-display);
 }
+.ex-tab-bar > [role='tab'] > .ph {
+	color: var(--reader-icon-color, currentColor);
+}
 .ex-tab-bar > [role='tab'][aria-selected='true'] {
 	border-bottom-color: transparent;
 	background: transparent;

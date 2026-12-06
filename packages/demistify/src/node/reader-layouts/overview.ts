@@ -1,7 +1,7 @@
 import { deliverableStatus } from '../../core/deliverable-status.ts';
 import type { ReaderMetadataChip } from '../../core/design-record-view.ts';
 import { escapeHtml } from '../../core/html-text.ts';
-import { readerMetadataIcons } from '../../core/icons.ts';
+import { readerEntityVisuals, readerMetadataIcons } from '../../core/icons.ts';
 import {
 	deliveryStatusCell,
 	deliveryDetails,
@@ -224,7 +224,7 @@ ${projects.length ? graph('project-map', 'Project dependencies', projectsByLevel
 			`
 <p>${escapeHtml(milestone.summary)}</p><div class="ex-badge-row">${groupStatusBadge(members)} ${deliveryProgress(members)}</div>
 ${projectGroups || '<p>No projects contribute to this milestone.</p>'}
-${milestone.href ? renderProjectOverviewLinks([{ href: milestone.href, title: 'Open Milestone Overview', icon: 'flag' }], 'Milestone page') : ''}`,
+${milestone.href ? renderProjectOverviewLinks([{ href: milestone.href, title: 'Open Milestone Overview', icon: readerEntityVisuals.milestone.icon }], 'Milestone page') : ''}`,
 		);
 	});
 	const projectDetails = projects.map((project) =>
@@ -297,7 +297,7 @@ ${readerTable({
 			: 'No pending decisions.',
 	id: 'pending-decisions-table',
 })}
-${directoryHref ? renderProjectOverviewLinks([{ href: directoryHref, title: 'Open Decisions Directory', icon: 'git-branch' }], 'Related decisions') : ''}`;
+${directoryHref ? renderProjectOverviewLinks([{ href: directoryHref, title: 'Open Decisions Directory', icon: readerEntityVisuals.decision.icon }], 'Related decisions') : ''}`;
 }
 
 export { renderProjectOverviewLinks } from './markup.ts';
@@ -325,7 +325,7 @@ ${readerTable({
 	rowHeading: 0,
 	empty: 'No work logs registered.',
 })}
-${directoryHref ? renderProjectOverviewLinks([{ href: directoryHref, title: 'Open Work Log Directory', icon: 'clock' }], 'Related work logs') : ''}`;
+${directoryHref ? renderProjectOverviewLinks([{ href: directoryHref, title: 'Open Work Log Directory', icon: readerEntityVisuals.workLog.icon }], 'Related work logs') : ''}`;
 }
 
 interface OverviewStatus {
@@ -462,7 +462,7 @@ ${members.length ? graph('delivery-diagram', `${project.title} milestones and de
 	);
 	return `
 ${overviewStatus(members, true)}
-${overviewTabs('Project overview', diagrams, `<section label="Deliverables Directory" icon="folder"><h2 id="deliverables">Deliverables directory</h2>${directory}</section>`)}
+${overviewTabs('Project overview', diagrams, `<section label="Deliverables Directory" icon="${readerEntityVisuals.deliverable.icon}"><h2 id="deliverables">Deliverables directory</h2>${directory}</section>`)}
 ${context ?? ''}
 ${renderOverviewPendingDecisions(decisions, 'decisions', decisionsHref)}
 <div hidden>
@@ -576,6 +576,6 @@ export function renderMilestoneOverview({
 		),
 	];
 	const diagrams = `<h2 id="delivery-graph">Deliverables by project</h2><p>Select a deliverable to inspect its work and evidence. Rounded nodes are prerequisites outside this milestone.</p>${members.length ? graph('delivery-diagram', `${milestone.title} delivery dependencies`, lines) : '<p>No deliverables registered for this milestone.</p>'}`;
-	const directory = `<section label="Deliverables Directory" icon="folder"><h2 id="deliverables">Deliverables directory</h2>${groups.length ? groups.map(({ project, members: groupMembers }) => deliveryGroup({ title: project.title, href: project.href, deliveries: groupMembers })).join('\n') : '<p>No projects contribute to this milestone.</p>'}</section>`;
+	const directory = `<section label="Deliverables Directory" icon="${readerEntityVisuals.deliverable.icon}"><h2 id="deliverables">Deliverables directory</h2>${groups.length ? groups.map(({ project, members: groupMembers }) => deliveryGroup({ title: project.title, href: project.href, deliveries: groupMembers })).join('\n') : '<p>No projects contribute to this milestone.</p>'}</section>`;
 	return `${overviewStatus(members, true)}\n${overviewTabs('Milestone overview', diagrams, directory)}\n${context ?? ''}\n${renderOverviewPendingDecisions(decisions, 'pending-decisions', decisionsHref)}\n${renderOverviewWorkLogs(workLogs, workLogsHref)}\n<div hidden>${[...members, ...external].map((delivery) => deliveryDetails({ delivery, prerequisites: prerequisites(delivery) })).join('\n')}${later.map(laterDetails).join('\n')}</div>`;
 }

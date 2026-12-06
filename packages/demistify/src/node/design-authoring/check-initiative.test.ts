@@ -663,9 +663,9 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 			.flatMap(({ children }) => children)
 			.find(({ id }) => id === 'deliverable:sessions/DEL-01');
 		expect(sessionDeliverable?.children.map(({ id, title, icon }) => [id, title, icon])).toEqual([
-			['group:deliverable:sessions/DEL-01:needs', 'Requirements', 'users'],
-			['group:deliverable:sessions/DEL-01:rules', 'Specification', 'book-open'],
-			['group:deliverable:sessions/DEL-01:checks', 'Verification Design', 'test-tube'],
+			['group:deliverable:sessions/DEL-01:needs', 'Requirements', 'target'],
+			['group:deliverable:sessions/DEL-01:rules', 'Specification', 'article'],
+			['group:deliverable:sessions/DEL-01:checks', 'Verification Design', 'shield-check'],
 		]);
 		const sessionDeliveryView = deliverablesViewSchema.parse(
 			JSON.parse(await readFile(join(sessions, 'deliverables.generated.json'), 'utf8')),

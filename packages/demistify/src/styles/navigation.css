@@ -292,6 +292,7 @@ ex-page-menu.ex-pages-panel a:not([aria-current]):focus-visible {
 	}
 }
 ex-page-menu [data-page-depth] > .ph {
+	color: var(--reader-icon-color, currentColor);
 	flex: none;
 	line-height: inherit;
 }

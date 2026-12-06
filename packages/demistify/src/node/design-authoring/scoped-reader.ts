@@ -3,6 +3,7 @@ import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
 
 import { isDecision } from '../../core/decision-record.ts';
+import { readerEntityVisuals } from '../../core/icons.ts';
 import type { InitiativeView } from '../../core/initiative-view.ts';
 import {
 	milestonePrerequisites,
@@ -297,27 +298,37 @@ export function scopedNavigationRegistry(
 		rootPage.id,
 		'page',
 		undefined,
-		'flag',
+		readerEntityVisuals.milestone.icon,
 	);
 	const decisionsDirectory = assign(
 		reader.directories.decisions,
 		rootPage.id,
 		'decisions',
 		undefined,
-		'git-branch',
+		readerEntityVisuals.decision.icon,
 	);
 	const workLogsDirectory = assign(
 		reader.directories.workLogs,
 		rootPage.id,
 		'work-log',
 		undefined,
-		'clock',
+		readerEntityVisuals.workLog.icon,
 	);
 	for (const milestone of milestones)
-		if (milestone.overview) assign(milestone.overview, milestonesDirectory.id, 'overview');
-	for (const page of reader.decisionPages) assign(page, decisionsDirectory.id, 'decisions');
-	for (const page of reader.milestonePages) assign(page, milestonesDirectory.id, 'page');
-	for (const page of reader.workLogPages) assign(page, workLogsDirectory.id, 'work-log');
+		if (milestone.overview)
+			assign(
+				milestone.overview,
+				milestonesDirectory.id,
+				'overview',
+				undefined,
+				readerEntityVisuals.milestone.icon,
+			);
+	for (const page of reader.decisionPages)
+		assign(page, decisionsDirectory.id, 'decisions', undefined, readerEntityVisuals.decision.icon);
+	for (const page of reader.milestonePages)
+		assign(page, milestonesDirectory.id, 'page', undefined, readerEntityVisuals.milestone.icon);
+	for (const page of reader.workLogPages)
+		assign(page, workLogsDirectory.id, 'work-log', undefined, readerEntityVisuals.workLog.icon);
 	for (const log of reader.workLogs) {
 		const project = log.scope.kind === 'project' ? projects[log.scope.project] : undefined;
 		const overview = project?.firstPage
@@ -331,6 +342,7 @@ export function scopedNavigationRegistry(
 			overview?.id ?? workLogsDirectory.id,
 			'work-log',
 			allowedOwner,
+			readerEntityVisuals.workLog.icon,
 		);
 		if (log.fullAccount) assign(log.fullAccount, logPage.id, 'page', allowedOwner);
 	}

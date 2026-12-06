@@ -917,7 +917,7 @@ test('generated Map folder labels and linked branch chevrons fold in place', asy
 			requiredElement(requirements, '.ph').getBoundingClientRect().left,
 	).toBeCloseTo(16, 0);
 	expect(requirement.parentElement?.querySelector(':scope > button')).toBeNull();
-	expect(requirements.querySelector('.ph-users')).not.toBeNull();
+	expect(requirements.querySelector('.ph-target')).not.toBeNull();
 	await expect.element(map.getByRole('button', { name: 'Expand Work' })).not.toBeInTheDocument();
 	await fixtureLocator(frame, requiredElement(fixture, branch)).click();
 	await expect.element(project).not.toBeInTheDocument();

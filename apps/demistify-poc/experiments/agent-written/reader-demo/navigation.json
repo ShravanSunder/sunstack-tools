@@ -12,7 +12,7 @@
       "id": "recovery",
       "title": "Session recovery project",
       "href": "project.html",
-      "icon": "package",
+      "icon": "kanban",
       "kind": "overview",
       "parent": "initiative"
     },
@@ -20,7 +20,7 @@
       "id": "pilot",
       "title": "Pilot verification project",
       "href": "pilot.html",
-      "icon": "test-tube",
+      "icon": "kanban",
       "kind": "overview",
       "parent": "initiative"
     },
@@ -28,7 +28,7 @@
       "id": "decisions",
       "title": "Retention decision before the answer",
       "href": "decisions.html",
-      "icon": "git-branch",
+      "icon": "scales",
       "kind": "decisions",
       "parent": "initiative"
     },
@@ -36,7 +36,7 @@
       "id": "resolved",
       "title": "Retention decision after the answer",
       "href": "decisions-settled.html",
-      "icon": "shield-check",
+      "icon": "scales",
       "kind": "decisions",
       "parent": "decisions"
     },
@@ -44,7 +44,7 @@
       "id": "work-log",
       "title": "Session recovery work log",
       "href": "work-log.html",
-      "icon": "file",
+      "icon": "clock",
       "kind": "work-log",
       "parent": "recovery"
     },
@@ -76,7 +76,7 @@
       "id": "pilot-deliverables",
       "title": "Pilot verification deliverables",
       "href": "pilot-deliverables.html",
-      "icon": "test-tube",
+      "icon": "package",
       "kind": "page",
       "parent": "pilot"
     }
@@ -86,7 +86,7 @@
       "id": "recovery-map",
       "kind": "project",
       "title": "Session recovery",
-      "icon": "package",
+      "icon": "kanban",
       "target": {
         "page": "recovery"
       },
@@ -116,7 +116,7 @@
             {
               "kind": "decision",
               "title": "D1 \u00b7 Choose retention",
-              "icon": "git-branch",
+              "icon": "scales",
               "target": {
                 "page": "decisions",
                 "fragment": "D1"
@@ -125,7 +125,7 @@
             {
               "kind": "check",
               "title": "Expiry verification",
-              "icon": "test-tube",
+              "icon": "shield-check",
               "target": {
                 "page": "full-account",
                 "fragment": "entry-retention"
@@ -139,7 +139,7 @@
       "id": "pilot-map",
       "kind": "project",
       "title": "Pilot verification",
-      "icon": "test-tube",
+      "icon": "kanban",
       "target": {
         "page": "pilot"
       },

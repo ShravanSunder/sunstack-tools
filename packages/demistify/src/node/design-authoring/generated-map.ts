@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 
 import typescript from 'typescript';
 
-import { readerMetadataIcons } from '../../core/icons.ts';
+import { readerEntityVisuals } from '../../core/icons.ts';
 import type { InitiativeView, ProjectRecord } from '../../core/initiative-view.ts';
 import { deliveryMapGroups } from '../../core/map-kind.ts';
 import { milestoneRecordsSchema, type MilestoneRecord } from '../../core/scoped-reader-view.ts';
@@ -50,12 +50,12 @@ type MapNode = SharedMapNode & {
 type Destination = { readonly page: string; readonly fragment?: string | undefined };
 
 const typeIcons = {
-	need: 'user',
-	rule: 'book-open',
-	realization: 'gear',
-	'planned-check': 'test-tube',
-	choice: 'git-branch',
-	ruling: 'git-branch',
+	need: readerEntityVisuals.requirements.icon,
+	rule: readerEntityVisuals.specification.icon,
+	realization: readerEntityVisuals.program.icon,
+	'planned-check': readerEntityVisuals.verification.icon,
+	choice: readerEntityVisuals.decision.icon,
+	ruling: readerEntityVisuals.decision.icon,
 	assumption: 'key',
 } as const satisfies Record<ProjectRecord['kind'], SharedMapNode['icon']>;
 
@@ -180,7 +180,7 @@ export function buildGeneratedMap({
 			id,
 			kind: 'deliverable',
 			title: `${deliverable.id.split('/')[1]} · ${deliverable.title}`,
-			icon: 'package',
+			icon: readerEntityVisuals.deliverable.icon,
 			status: status(deliverable.state),
 			target: deliverable.kind === 'core' ? target(deliverable.links.plan) : undefined,
 			children: [],
@@ -195,7 +195,7 @@ export function buildGeneratedMap({
 			id,
 			kind: 'milestone',
 			title: milestone.title,
-			icon: 'flag',
+			icon: readerEntityVisuals.milestone.icon,
 			target: milestone.overview
 				? target({ page: milestone.overview })
 				: { page: home.id, ...(homeFragments.has(fragment) && { fragment }) },
@@ -265,7 +265,7 @@ export function buildGeneratedMap({
 				kind: 'project',
 				title: project.title ?? name,
 				searchContext: project.achieves,
-				icon: readerMetadataIcons.project,
+				icon: readerEntityVisuals.project.icon,
 				status: status(project.state),
 				target: project.firstPage ? target({ page: project.firstPage }) : undefined,
 				children: [...mapDeliverables].flatMap(([id, node]) =>
@@ -279,11 +279,11 @@ export function buildGeneratedMap({
 			id: 'initiative',
 			kind: 'initiative',
 			title: home.title,
-			icon: 'rocket',
+			icon: readerEntityVisuals.initiative.icon,
 			target: { page: home.id },
 			children: [
-				...group('milestones', 'Milestones', milestoneNodes),
-				...group('projects', 'Projects', projects),
+				...group('milestones', 'Milestones', milestoneNodes, readerEntityVisuals.milestone.icon),
+				...group('projects', 'Projects', projects, readerEntityVisuals.project.icon),
 				...group(
 					'guides',
 					'Guides',

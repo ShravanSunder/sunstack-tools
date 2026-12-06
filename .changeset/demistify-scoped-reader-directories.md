@@ -6,7 +6,7 @@ Compile checked milestone overviews and scoped Milestones, Decisions, and Work L
 
 Show project and milestone chips on pending decisions, decision cards, work log entries, and directory rows. Work log entries derive scope from their own checked references.
 
-Use shared Phosphor Kanban, flag, and person icons on metadata badges. Metadata badges keep neutral text and surfaces, with consistent semantic icon colors in both themes. Decision metadata stays beside the decision ID and wraps on narrow screens.
+Use a single semantic Phosphor icon and color registry across badges, navigation, directory filters, table headers and trees: Kanban for project, flag for milestone, package for deliverable, Scales for decision, clock for work log, and person for Lead. The owning-project link in a deliverable drawer uses the same raised navigation button and spacing as overview links. Metadata badges keep neutral text and surfaces, with consistent semantic icon colors in both themes. Decision metadata stays beside the decision ID and wraps on narrow screens.
 
 Support optional checked Working Lead aliases and explicit per-entry work-log scope. Keep recommendation, authority and reporting attribution distinct. Give requirement trees shorter local IDs, distinct requirement and rule icons, and adjacent jump links. Apply the shared raised light-mode reader surfaces to sidebars and controls.
 

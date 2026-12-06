@@ -108,6 +108,9 @@ ex-overview-details > ex-mermaid > svg {
 .ex-delivery-summary {
 	justify-items: start;
 }
+.ex-delivery-summary > .ex-project-links {
+	margin-block-end: var(--space-2);
+}
 .ex-delivery-details :is(p, h4, footer) {
 	margin: 0;
 }

@@ -240,9 +240,7 @@ test('compiles the three directories, a scoped milestone, and typed work-log ent
 	expect(decisions).toContain('Choose retention');
 	expect(decisions).toContain('<ex-badge icon="user">Working Lead · session-lead</ex-badge>');
 	expect(decisions).toContain('<ex-badge icon="user">Working Lead not recorded</ex-badge>');
-	expect(decisions).toContain(
-		'class="ph ph-git-branch" aria-hidden="true"></i><span>Decision</span>',
-	);
+	expect(decisions).toContain('class="ph ph-scales" aria-hidden="true"></i><span>Decision</span>');
 	expect(decisions).toContain('Unplaced owner question');
 	expect(decisions).toContain('No canonical decision page registered.');
 	const workLogs = await compile('ex-work-log-directory');

@@ -1,7 +1,7 @@
 import { localDeliveryHref } from '../../core/deliverables-view.ts';
 import type { ReaderMetadataChip } from '../../core/design-record-view.ts';
 import { escapeHtml } from '../../core/html-text.ts';
-import { readerMetadataIcons } from '../../core/icons.ts';
+import { readerEntityVisuals, readerMetadataIcons } from '../../core/icons.ts';
 import type { subjectIcons } from '../../core/subject-icons.ts';
 import type { ToneName } from '../../core/tone-names.ts';
 
@@ -75,8 +75,8 @@ type ReaderColumn = { readonly label: string; readonly icon: (typeof subjectIcon
 
 export const readerColumns = {
 	status: { label: 'Status', icon: 'chart-line' },
-	decision: { label: 'Decision', icon: 'git-branch' },
-	authority: { label: 'Authority', icon: 'user' },
+	decision: { label: 'Decision', icon: readerEntityVisuals.decision.icon },
+	authority: { label: 'Authority', icon: readerEntityVisuals.lead.icon },
 	lead: { label: 'Lead', icon: readerMetadataIcons.lead },
 	project: { label: 'Project', icon: readerMetadataIcons.project },
 	projects: { label: 'Projects', icon: readerMetadataIcons.project },
@@ -84,10 +84,10 @@ export const readerColumns = {
 	milestone: { label: 'Milestone', icon: readerMetadataIcons.milestone },
 	milestones: { label: 'Milestones', icon: readerMetadataIcons.milestone },
 	date: { label: 'Date', icon: 'clock' },
-	workLog: { label: 'Work log', icon: 'file' },
+	workLog: { label: 'Work log', icon: readerEntityVisuals.workLog.icon },
 	accepted: { label: 'Accepted', icon: 'shield-check' },
 	acceptedDeliverables: { label: 'Deliverables accepted', icon: 'shield-check' },
-	deliverable: { label: 'Deliverable', icon: 'package' },
+	deliverable: { label: 'Deliverable', icon: readerEntityVisuals.deliverable.icon },
 	prerequisite: { label: 'Prerequisite', icon: 'path' },
 	task: { label: 'Task', icon: 'terminal' },
 	completedTasks: { label: 'Tasks completed', icon: 'shield-check' },
@@ -144,10 +144,9 @@ export function renderProjectOverviewLinks(
 		readonly icon?: (typeof subjectIcons)[number];
 	}[],
 	label = 'Related project pages',
-	surface?: 'sidebar',
 ): string {
 	if (!links.length) return '';
-	return `<nav class="ex-project-links${surface === 'sidebar' ? ' ex-project-links-sidebar' : ''}" aria-label="${escapeHtml(label)}">
+	return `<nav class="ex-project-links" aria-label="${escapeHtml(label)}">
 ${links
 	.map(
 		({ href, title, icon }) =>

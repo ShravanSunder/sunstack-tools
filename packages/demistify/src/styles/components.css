@@ -616,12 +616,10 @@ ex-markdown.ex-inspectable:has(
 	font-size: var(--text-sm);
 	font-weight: 600;
 	text-decoration: none;
-}
-.ex-project-links-sidebar a {
 	background: var(--surface-reader-link);
 }
 .ex-project-links a .ph {
-	color: var(--ink-soft);
+	color: var(--reader-icon-color, var(--ink-soft));
 }
 .ex-project-links a:is(:hover, :focus-visible) {
 	background: var(--keep-bg);
@@ -635,7 +633,7 @@ ex-markdown.ex-inspectable:has(
 }
 .ex-reader-column .ph {
 	flex: none;
-	color: var(--ink-soft);
+	color: var(--reader-icon-color, var(--ink-soft));
 }
 .ex-reader-table tbody th[scope='row'] {
 	text-transform: none;
