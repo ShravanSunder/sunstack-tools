@@ -617,6 +617,9 @@ ex-markdown.ex-inspectable:has(
 	font-weight: 600;
 	text-decoration: none;
 }
+.ex-project-links-sidebar a {
+	background: color-mix(in srgb, var(--ink) 4%, var(--surface-document-card));
+}
 .ex-project-links a .ph {
 	color: var(--ink-soft);
 }
@@ -625,6 +628,15 @@ ex-markdown.ex-inspectable:has(
 	border-color: var(--accent);
 }
 
+.ex-reader-column {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+}
+.ex-reader-column .ph {
+	flex: none;
+	color: var(--ink-soft);
+}
 .ex-reader-table tbody th[scope='row'] {
 	text-transform: none;
 	letter-spacing: normal;

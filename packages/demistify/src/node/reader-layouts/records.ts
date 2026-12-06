@@ -1,12 +1,16 @@
 import { type DecisionRecord } from '../../core/decision-record.ts';
 import { type DesignRecordView } from '../../core/design-record-view.ts';
 import { escapeHtml } from '../../core/html-text.ts';
+import type { InitiativeView } from '../../core/initiative-view.ts';
+import type { WorkLogRecord } from '../../core/scoped-reader-view.ts';
 import { requiredSectionHolds } from '../design-authoring/section-layout.ts';
 import {
 	readerLink,
 	readerSection,
 	readerSectionItem,
 	readerTable,
+	readerColumns,
+	renderProjectOverviewLinks,
 	statusBadge,
 } from './markup.ts';
 
@@ -113,7 +117,7 @@ ${readerSection(
 		'verification',
 		log.verificationHeading,
 		readerTable({
-			columns: ['Status', 'Claim', 'Result and evidence'],
+			columns: [readerColumns.status, readerColumns.claim, readerColumns.evidence],
 			rows: log.verification.map(({ claim, result, observation, evidence }) => [
 				statusBadge(result[0]?.toUpperCase() + result.slice(1), tones[result]),
 				escapeHtml(claim),
@@ -125,4 +129,68 @@ ${readerSection(
 	),
 )}
 `;
+}
+
+const logSections = [
+	{ id: 'decide', label: 'For you to decide', icon: 'user', tone: 'question' },
+	{ id: 'done', label: "What's done", icon: 'shield-check', tone: 'done' },
+	{ id: 'next', label: "What's next", icon: 'clock', tone: 'note' },
+	{ id: 'changes', label: 'What changed and why', icon: 'git-branch', tone: 'decision' },
+	{ id: 'verified', label: 'What was verified', icon: 'test-tube', tone: 'done' },
+	{ id: 'unverified', label: 'What remains unverified', icon: 'test-tube', tone: 'risk' },
+] as const;
+
+interface TypedWorkLogPage {
+	readonly view: InitiativeView;
+	readonly log: WorkLogRecord;
+	readonly slots: ReadonlyMap<string, string>;
+	readonly href: (page: string) => string;
+}
+
+export function renderTypedWorkLog({ view, log, slots, href }: TypedWorkLogPage): string {
+	const expected = new Set(log.entries.map((entry) => entry.id));
+	for (const key of slots.keys())
+		if (key !== 'intro' && key !== 'context' && !expected.has(key))
+			throw new Error(`${log.id}: unknown entry slot ${key}.`);
+	const records = new Map(view.records.map((record) => [record.id, record]));
+	const renderEntry = (entry: WorkLogRecord['entries'][number]): string => {
+		const content = slots.get(entry.id);
+		if (!content) throw new Error(`${log.id}: missing entry slot ${entry.id}.`);
+		const links = entry.references.map((reference) => {
+			if (reference.kind === 'deliverable') {
+				const delivery = view.deliverables[reference.id];
+				if (delivery?.kind !== 'core') throw new Error(`Missing delivery ${reference.id}.`);
+				return {
+					title: `${delivery.id} · ${delivery.title}`,
+					href: href(
+						`${delivery.links.plan.page}#${encodeURIComponent(delivery.links.plan.fragment)}`,
+					),
+				};
+			}
+			const record = records.get(reference.id);
+			if (!record?.destination) throw new Error(`Missing record destination ${reference.id}.`);
+			return {
+				title: `${record.id} · ${record.title}`,
+				href: href(`${record.destination.page}#${encodeURIComponent(record.destination.fragment)}`),
+			};
+		});
+		entry.evidence.forEach((evidence, index) =>
+			links.push({
+				title: `Evidence ${index + 1}`,
+				href: href(`${evidence.page}#${encodeURIComponent(evidence.fragment)}`),
+			}),
+		);
+		return `<ex-section-item section="${entry.section}" id="${escapeHtml(entry.id)}">${content}${renderProjectOverviewLinks(links, 'Related records and evidence')}</ex-section-item>`;
+	};
+	const summary = `<p><strong>Date</strong> <time datetime="${escapeHtml(log.date)}">${escapeHtml(log.date)}</time> · <strong>Lead</strong> ${escapeHtml(log.lead)}</p>`;
+	const sections = logSections
+		.map((section) => {
+			const entries = log.entries.filter((entry) => entry.section === section.id);
+			return readerSection(
+				section,
+				entries.length ? entries.map(renderEntry).join('\n') : '<p>No entries recorded.</p>',
+			);
+		})
+		.join('\n');
+	return `${summary}${log.fullAccount ? renderProjectOverviewLinks([{ title: 'Open full account', href: href(log.fullAccount), icon: 'file' }], 'Full work log account') : ''}${sections}`;
 }

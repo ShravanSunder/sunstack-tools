@@ -34,6 +34,7 @@ const ownerAuthority = z.strictObject({
 	state: z.literal('owner-decided'),
 	sourceKind: z.enum(['owner-words', 'owner-accepted']),
 	decidedOn: z.iso.date(),
+	decidedAt: z.iso.datetime({ offset: true }).optional(),
 	source: decisionSource,
 });
 const agentFields = {
@@ -41,6 +42,7 @@ const agentFields = {
 	[decisionActorField]: recordActor,
 	rationale: text,
 	decidedOn: z.iso.date(),
+	decidedAt: z.iso.datetime({ offset: true }).optional(),
 	weight,
 	ownerReview: z.strictObject({ reviewedOn: z.iso.date(), href: relativeHref }).optional(),
 };
@@ -55,7 +57,18 @@ const identity = {
 	title: text.optional(),
 	sources: z.array(decisionSource).optional(),
 };
-const decisionIdentity = { ...identity, supersedes: recordReference.optional() };
+export const decisionApplicabilitySchema = z.strictObject({
+	projects: z.array(designRecordId).optional(),
+	milestones: z.array(designRecordId).optional(),
+});
+const decisionIdentity = {
+	...identity,
+	supersedes: recordReference.optional(),
+	raisedOn: z.iso.date().optional(),
+	raisedAt: z.iso.datetime({ offset: true }).optional(),
+	scope: z.enum(['initiative', 'milestone', 'project']).optional(),
+	appliesTo: decisionApplicabilitySchema.optional(),
+};
 const choiceAnswer = { chosen: designRecordId, decision: text };
 export const choiceRecord = z.strictObject({
 	...decisionIdentity,

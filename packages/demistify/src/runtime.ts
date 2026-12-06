@@ -7,6 +7,7 @@ import { CodeIsland, CodeNoteIsland } from './islands/code.ts';
 import { CommentsIsland } from './islands/comments.ts';
 import { CompareIsland } from './islands/compare.ts';
 import { DeliverablesIsland } from './islands/deliverables.ts';
+import { DirectoryFiltersIsland } from './islands/directory-filters.ts';
 import { DrawerIsland } from './islands/drawer.ts';
 import { EvidenceTraceIsland } from './islands/evidence-trace.ts';
 import { FileTreeIsland } from './islands/file-tree.ts';
@@ -58,6 +59,7 @@ const islands = [
 	['ex-gallery', GalleryIsland],
 	['ex-pre', PreformattedIsland],
 	['ex-deliverables', DeliverablesIsland],
+	['ex-directory-filters', DirectoryFiltersIsland],
 	['ex-initiative-overview', InitiativeOverviewIsland],
 	['ex-project-overview', ProjectOverviewIsland],
 	['ex-tree', TreeIsland],

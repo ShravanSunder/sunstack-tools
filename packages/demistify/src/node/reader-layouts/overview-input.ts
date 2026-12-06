@@ -2,13 +2,18 @@ import { readFile } from 'node:fs/promises';
 import { dirname, relative, resolve, sep } from 'node:path';
 
 import { parseDeliverablesView, type CoreDeliverableView } from '../../core/deliverables-view.ts';
-import { parseInitiativeView, projectDecisions } from '../../core/initiative-view.ts';
+import {
+	parseInitiativeView,
+	projectDecisions,
+	type InitiativeView,
+} from '../../core/initiative-view.ts';
 import {
 	parseProjectOverviewView,
 	projectOverviewFilename,
 } from '../../core/project-overview-view.ts';
+import { milestonePrerequisites } from '../../core/scoped-reader-view.ts';
 import { readMapMilestones } from '../design-authoring/generated-map.ts';
-import type { OverviewDelivery } from './delivery.ts';
+import type { OverviewDelivery, OverviewLaterPrerequisite } from './delivery.ts';
 import type {
 	OverviewMilestone,
 	OverviewProject,
@@ -16,6 +21,7 @@ import type {
 	renderProjectOverview,
 	renderOverviewWorkLogs,
 } from './overview.ts';
+import { decisionDirectoryRecords, workLogProjects } from './scoped-directories.ts';
 
 type MilestoneRecord = Awaited<ReturnType<typeof readMapMilestones>>[number];
 
@@ -81,13 +87,49 @@ function diagramId(prefix: string, identifier: string): string {
 	return `${prefix}_${identifier.replace(/[^a-z0-9]/giu, (character) => `_${character.codePointAt(0)?.toString(16)}_`)}`;
 }
 
-function overviewMilestones(records: readonly MilestoneRecord[]): OverviewMilestone[] {
+function overviewMilestones(
+	records: readonly MilestoneRecord[],
+	href?: (page: string) => string,
+): OverviewMilestone[] {
 	const ids = new Set(records.map(({ id }) => id));
 	if (ids.size !== records.length) throw new Error('Duplicate overview milestone ID.');
-	return records.map(({ id, title, summary, after }) => {
+	return records.map(({ id, title, summary, after, prerequisites, overview }) => {
 		if (!/^[A-Za-z][A-Za-z0-9-]*$/u.test(id)) throw new Error(`Invalid milestone ID: ${id}.`);
-		if (after && !ids.has(after)) throw new Error(`Unknown milestone prerequisite: ${after}.`);
-		return { id, title, summary: summary ?? '', ...(after && { after }) };
+		for (const prerequisite of milestonePrerequisites({ after, prerequisites }))
+			if (!ids.has(prerequisite))
+				throw new Error(`Unknown milestone prerequisite: ${prerequisite}.`);
+		return {
+			id,
+			title,
+			summary: summary ?? '',
+			...(milestonePrerequisites({ after, prerequisites }).length && {
+				after: milestonePrerequisites({ after, prerequisites }),
+			}),
+			...(overview && href && { href: href(overview) }),
+		};
+	});
+}
+
+function laterPrerequisites(
+	record: CoreDeliverableView,
+	records: InitiativeView['deliverables'],
+	projects: InitiativeView['projects'] | undefined,
+	origin: string,
+	destination: string,
+): OverviewLaterPrerequisite[] {
+	return record.blockedBy.flatMap((id) => {
+		const prerequisite = records[id];
+		if (prerequisite?.kind !== 'later') return [];
+		const projectId = id.split('/')[0];
+		const project = projectId ? projects?.[projectId] : undefined;
+		return [
+			{
+				id,
+				node: diagramId('delivery', id),
+				title: `${id} · ${prerequisite.title}`,
+				...(project?.firstPage && { href: rebaseLink(project.firstPage, origin, destination) }),
+			},
+		];
 	});
 }
 
@@ -96,6 +138,7 @@ function overviewDeliveries(
 	milestones: readonly MilestoneRecord[],
 	origin: string,
 	destination: string,
+	projectView?: InitiativeView['projects'],
 ): OverviewDelivery[] {
 	const members = new Map<string, string[]>();
 	for (const { id, core } of milestones)
@@ -105,18 +148,33 @@ function overviewDeliveries(
 			members.set(delivery, assigned);
 		}
 
-	return Object.values(records).flatMap((record) =>
-		record.kind === 'core'
+	return Object.values(records).flatMap((record) => {
+		const projectId = record.id.split('/')[0];
+		const project = projectId ? projectView?.[projectId] : undefined;
+		return record.kind === 'core'
 			? [
 					{
 						node: diagramId('delivery', record.id),
 						milestone: members.get(record.id) ?? [],
 						summary: '',
+						laterPrerequisites: laterPrerequisites(
+							record,
+							records,
+							projectView,
+							origin,
+							destination,
+						),
+						...(project?.firstPage && {
+							owningProject: {
+								href: rebaseLink(project.firstPage, origin, destination),
+								title: project.title ?? projectId ?? 'Project',
+							},
+						}),
 						record: rebaseDelivery(record, (href) => rebaseLink(href, origin, destination)),
 					},
 				]
-			: [],
-	);
+			: [];
+	});
 }
 
 function namespace(deliverableId: string): string {
@@ -133,13 +191,22 @@ export async function loadInitiativeOverview(
 ): Promise<Parameters<typeof renderInitiativeOverview>[0]> {
 	const origin = dirname(source);
 	const view = parseInitiativeView(await readFile(source, 'utf8'));
-	const milestoneRecords = await readMapMilestones(origin, (file) => readFile(file, 'utf8'));
-	const milestones = overviewMilestones(milestoneRecords);
+	const milestoneRecords =
+		view.milestones ?? (await readMapMilestones(origin, (file) => readFile(file, 'utf8')));
+	const milestones = overviewMilestones(milestoneRecords, (page) =>
+		rebaseLink(page, origin, directory),
+	);
 	for (const { core } of milestoneRecords)
 		for (const id of core)
 			if (view.deliverables[id]?.kind !== 'core')
 				throw new Error(`Milestone references an unknown core deliverable: ${id}.`);
-	const deliveries = overviewDeliveries(view.deliverables, milestoneRecords, origin, directory);
+	const deliveries = overviewDeliveries(
+		view.deliverables,
+		milestoneRecords,
+		origin,
+		directory,
+		view.projects,
+	);
 	const href = (link: string): string => rebaseLink(link, origin, directory);
 	const projects = view.order.map((projectId): OverviewProject => {
 		const project = view.projects[projectId];
@@ -181,6 +248,11 @@ export async function loadInitiativeOverview(
 			workLogs.set(rebased, { ...log, href: rebased });
 		}
 
+	if (view.workLogs) {
+		workLogs.clear();
+		for (const log of view.workLogs)
+			workLogs.set(log.id, { title: log.title, href: href(log.page), date: log.date });
+	}
 	const decisions = projectDecisions(view.records).flatMap(({ record, status }) => {
 		const needsReview =
 			record.authority?.state === 'agent-decided' && !record.authority['ownerReview'];
@@ -195,7 +267,20 @@ export async function loadInitiativeOverview(
 			},
 		];
 	});
-	return { projects, milestones, decisions, workLogs: [...workLogs.values()] };
+	const pending = view.directories
+		? decisionDirectoryRecords(view).flatMap((record) =>
+				record.status === 'Open' || record.status === 'Needs review'
+					? [
+							{
+								title: record.title,
+								status: record.status,
+								...(record.href && { href: href(record.href) }),
+							},
+						]
+					: [],
+			)
+		: decisions;
+	return { projects, milestones, decisions: pending, workLogs: [...workLogs.values()] };
 }
 
 export async function loadProjectOverview(
@@ -220,9 +305,11 @@ export async function loadProjectOverview(
 	const initiativeView = initiative
 		? parseInitiativeView(await readFile(initiative, 'utf8'))
 		: undefined;
-	const milestoneRecords = initiative
-		? await readMapMilestones(dirname(initiative), (file) => readFile(file, 'utf8'))
-		: [];
+	const milestoneRecords =
+		initiativeView?.milestones ??
+		(initiative
+			? await readMapMilestones(dirname(initiative), (file) => readFile(file, 'utf8'))
+			: []);
 	const milestones = overviewMilestones(milestoneRecords);
 	const localDeliveries = overviewDeliveries(
 		local.deliverables,
@@ -230,7 +317,26 @@ export async function loadProjectOverview(
 		origin,
 		directory,
 	);
-	const members = localDeliveries.filter(({ record }) => localIds.has(record.id));
+	const scopedLocal = localDeliveries.map((delivery) => {
+		const projectId = delivery.record.id.split('/')[0];
+		const project = projectId ? initiativeView?.projects[projectId] : undefined;
+		return project?.firstPage && initiative
+			? Object.assign({}, delivery, {
+					laterPrerequisites: laterPrerequisites(
+						delivery.record,
+						initiativeView?.deliverables ?? local.deliverables,
+						initiativeView?.projects,
+						dirname(initiative),
+						directory,
+					),
+					owningProject: {
+						href: rebaseLink(project.firstPage, dirname(initiative), directory),
+						title: project.title ?? projectId ?? 'Project',
+					},
+				})
+			: delivery;
+	});
+	const members = scopedLocal.filter(({ record }) => localIds.has(record.id));
 	for (const id of localIds)
 		if (local.deliverables[id]?.kind !== 'core') throw new Error(`Missing core delivery: ${id}.`);
 	const external =
@@ -240,6 +346,7 @@ export async function loadProjectOverview(
 					milestoneRecords,
 					dirname(initiative),
 					directory,
+					initiativeView.projects,
 				).filter(({ record }) => !local.deliverables[record.id])
 			: [];
 	const project: OverviewProject = {
@@ -251,20 +358,63 @@ export async function loadProjectOverview(
 		deliveries: members,
 	};
 	const href = (link: string): string => rebaseLink(link, origin, directory);
+	const projectId =
+		initiative && initiativeView
+			? Object.entries(initiativeView.projects).find(
+					([, record]) =>
+						dirname(resolve(dirname(initiative), decodeURIComponent(record.path))) === origin,
+				)?.[0]
+			: undefined;
+	const scopedDecisions =
+		initiativeView?.directories && projectId && initiative
+			? decisionDirectoryRecords(initiativeView)
+					.filter(
+						(record) =>
+							record.projects.includes(projectId) &&
+							(record.status === 'Open' || record.status === 'Needs review'),
+					)
+					.flatMap((record) =>
+						record.status === 'Open' || record.status === 'Needs review'
+							? [
+									{
+										title: record.title,
+										status: record.status,
+										...(record.href && {
+											href: rebaseLink(record.href, dirname(initiative), directory),
+										}),
+									},
+								]
+							: [],
+					)
+			: undefined;
+	const scopedLogs =
+		initiativeView?.workLogs && projectId && initiative
+			? initiativeView.workLogs
+					.filter((log) => workLogProjects(log).includes(projectId))
+					.map((log) => ({
+						title: log.title,
+						date: log.date,
+						href: rebaseLink(log.page, dirname(initiative), directory),
+					}))
+			: undefined;
 	return {
 		project,
 		milestones,
-		deliveries: [...localDeliveries, ...external],
-		decisions: overview.decisions.map(({ title, status, href: link }) => ({
-			title,
-			status,
-			href: href(link),
-		})),
+		deliveries: [...scopedLocal, ...external],
+		decisions:
+			scopedDecisions ??
+			overview.decisions.map(({ title, status, href: link }) => ({
+				title,
+				status,
+				href: href(link),
+			})),
 		documents: overview.documents.map(({ title, href: link }) => ({ title, href: href(link) })),
-		workLogs: overview.workLogs.map(({ title, date, href: link }) => ({
-			title,
-			date,
-			href: href(link),
-		})),
+		workLogs:
+			scopedLogs ??
+			overview.workLogs.map(({ title, date, href: link }) => ({
+				title,
+				date,
+				href: href(link),
+			})),
 	};
 }

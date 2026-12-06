@@ -167,6 +167,37 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 			'One project’s deliverable progress, design documents, decisions and dated work logs.',
 		attributes: { src: text('Relative project-overview.generated.json output.', true) },
 	},
+	'ex-milestone-overview': {
+		description:
+			'Compile a milestone delivery overview from checked initiative data with demistify overview.',
+		attributes: {
+			src: text('Relative initiative.generated.json output.', true),
+			milestone: text('Stable milestone ID.', true),
+		},
+	},
+	'ex-milestones-directory': {
+		description: 'Compile the milestone directory from checked initiative data.',
+		attributes: { src: text('Relative initiative.generated.json output.', true) },
+	},
+	'ex-decisions-directory': {
+		description: 'Compile the filterable decisions directory from checked initiative data.',
+		attributes: { src: text('Relative initiative.generated.json output.', true) },
+	},
+	'ex-work-log-directory': {
+		description: 'Compile the filterable work log directory from checked initiative data.',
+		attributes: { src: text('Relative initiative.generated.json output.', true) },
+	},
+	'ex-work-log-page': {
+		description: 'Compile a dated work log from checked metadata and authored entry slots.',
+		attributes: {
+			src: text('Relative initiative.generated.json output.', true),
+			log: text('Stable work log ID.', true),
+		},
+	},
+	'ex-directory-filters': {
+		description: 'Filter a directory table using checked facets and URL query parameters.',
+		attributes: {},
+	},
 	'ex-deliverables': {
 		description: 'Delivery progress, dependencies and evidence from a checked design set.',
 		attributes: { label, src: text('Relative deliverables.generated.json output.', true) },

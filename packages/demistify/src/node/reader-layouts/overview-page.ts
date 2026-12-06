@@ -6,15 +6,27 @@ import { parse, serializeOuter, type DefaultTreeAdapterMap } from 'parse5';
 
 import { localDeliveryHref } from '../../core/deliverables-view.ts';
 import { escapeHtml } from '../../core/html-text.ts';
+import { parseInitiativeView } from '../../core/initiative-view.ts';
 import { projectOverviewFilename } from '../../core/project-overview-view.ts';
 import { checkHtml, formatFindings } from '../check.ts';
 import { loadInitiativeOverview, loadProjectOverview } from './overview-input.ts';
 import {
 	renderInitiativeOverview,
+	renderMilestoneOverview,
 	renderOverviewWorkLogs,
 	renderProjectOverview,
 	renderProjectOverviewLinks,
 } from './overview.ts';
+import { renderTypedWorkLog } from './records.ts';
+import {
+	decisionDirectoryRecords,
+	directoryLinks,
+	renderDecisionsDirectory,
+	renderMilestonesDirectory,
+	renderWorkLogDirectory,
+	scopedHref,
+	workLogMilestones,
+} from './scoped-directories.ts';
 
 type Element = DefaultTreeAdapterMap['element'];
 type ChildNode = DefaultTreeAdapterMap['childNode'];
@@ -48,25 +60,42 @@ function localOverviewSource(
 	return file;
 }
 
-function readOverviewSlots(element: Element): ReadonlyMap<string, string> {
+function readOverviewSlots(element: Element, workLogPage = false): ReadonlyMap<string, string> {
 	const slots = new Map<string, string>();
 	for (const child of element.childNodes) {
 		if (child.nodeName === '#comment' || ('value' in child && !child.value.trim())) continue;
 		if (!isElement(child)) throw new Error('Put Overview content in an intro or context slot.');
 		const slot = child.attrs.find(({ name }) => name === 'slot')?.value;
-		if (slot !== 'intro' && slot !== 'context')
+		if (!slot || (!workLogPage && slot !== 'intro' && slot !== 'context'))
 			throw new Error(`Unknown Overview slot: ${slot ?? '(none)'}. Use intro or context.`);
 		if (slots.has(slot)) throw new Error(`Duplicate Overview slot: ${slot}.`);
-		child.attrs = child.attrs.filter(({ name }) => name !== 'slot');
+		const entrySlot = workLogPage && slot !== 'intro' && slot !== 'context';
+		if (entrySlot && child.attrs.find(({ name }) => name === 'id')?.value !== slot)
+			throw new Error(`Work log entry slot ${slot} needs the same stable id.`);
+		child.attrs = child.attrs.filter(
+			({ name }) => name !== 'slot' && !(entrySlot && name === 'id'),
+		);
 		slots.set(slot, serializeOuter(child));
 	}
 	return slots;
 }
 
-export async function compileOverviewPage(html: string, directory: string): Promise<string> {
+export async function compileOverviewPage(
+	html: string,
+	directory: string,
+	outputFile?: string,
+): Promise<string> {
 	const elements = collectElements(parse(html, { sourceCodeLocationInfo: true }));
-	const roots = elements.filter(
-		({ tagName }) => tagName === 'ex-initiative-overview' || tagName === 'ex-project-overview',
+	const roots = elements.filter(({ tagName }) =>
+		[
+			'ex-initiative-overview',
+			'ex-project-overview',
+			'ex-milestone-overview',
+			'ex-milestones-directory',
+			'ex-decisions-directory',
+			'ex-work-log-directory',
+			'ex-work-log-page',
+		].includes(tagName),
 	);
 	const [overview] = roots;
 	if (
@@ -81,14 +110,21 @@ export async function compileOverviewPage(html: string, directory: string): Prom
 	const location = overview.sourceCodeLocation;
 	if (!location?.endTag) throw new Error('Close the Overview element in the authoring file.');
 	const project = overview.tagName === 'ex-project-overview';
+	const milestonePage = overview.tagName === 'ex-milestone-overview';
+	const workLogPage = overview.tagName === 'ex-work-log-page';
 	const attributes = new Map(overview.attrs.map(({ name, value }) => [name, value]));
 	for (const name of attributes.keys())
-		if (name !== 'src' && (name !== 'initiative-src' || !project))
+		if (
+			name !== 'src' &&
+			!(name === 'initiative-src' && project) &&
+			!(name === 'milestone' && milestonePage) &&
+			!(name === 'log' && workLogPage)
+		)
 			throw new Error(`Unsupported Overview attribute: ${name}.`);
 
 	const reference = attributes.get('src');
 	if (!reference) throw new Error('An Overview needs src pointing to checked generated data.');
-	const slots = readOverviewSlots(overview);
+	const slots = readOverviewSlots(overview, workLogPage);
 	const context = slots.get('context') ?? '';
 	const intro = slots.get('intro') ?? '';
 	const heading = overview.parentNode.childNodes.find(
@@ -110,6 +146,7 @@ export async function compileOverviewPage(html: string, directory: string): Prom
 	const initiativeFiles = ['initiative.generated.json', 'project.generated.json'];
 
 	let body: string;
+	let pageIdentity: string | undefined;
 	if (project) {
 		const initiativeReference = attributes.get('initiative-src');
 		const initiative =
@@ -125,18 +162,158 @@ export async function compileOverviewPage(html: string, directory: string): Prom
 		const documents = input.documents.length
 			? renderProjectOverviewLinks(input.documents, 'Design documents')
 			: '<p>No design pages are registered for this project.</p>';
-		body = `${renderProjectOverview({ ...input, context })}
+		const view = initiative ? parseInitiativeView(await readFile(initiative, 'utf8')) : undefined;
+		const projectId =
+			initiative && view
+				? Object.entries(view.projects).find(
+						([, record]) =>
+							dirname(resolve(dirname(initiative), decodeURIComponent(record.path))) ===
+							dirname(localOverviewSource(directory, reference, [projectOverviewFilename])),
+					)?.[0]
+				: undefined;
+		const links =
+			initiative && view
+				? directoryLinks(
+						view.directories,
+						(page) => scopedHref(page, initiative, directory),
+						projectId ? { key: 'project', value: projectId } : undefined,
+						view.overviewPage,
+					)
+				: '';
+		const projectQuery = projectId
+			? `?${new URLSearchParams({ project: projectId }).toString()}`
+			: '';
+		const decisionsHref =
+			initiative && view?.directories
+				? scopedHref(view.directories.decisions, initiative, directory) + projectQuery
+				: undefined;
+		const workLogsHref =
+			initiative && view?.directories
+				? scopedHref(view.directories.workLogs, initiative, directory) + projectQuery
+				: undefined;
+		body = `${links}${renderProjectOverview({ ...input, context, ...(decisionsHref && { decisionsHref }) })}
 <h2 id="design-pages">Design pages</h2>
 ${documents}
-${renderOverviewWorkLogs(input.workLogs)}`;
+${renderOverviewWorkLogs(input.workLogs, workLogsHref)}`;
 	} else {
 		const source = localOverviewSource(directory, reference, initiativeFiles);
-		body = renderInitiativeOverview({
-			...(await loadInitiativeOverview(source, directory)),
-			context,
-		});
+		const view = parseInitiativeView(await readFile(source, 'utf8'));
+		const href = (page: string): string => scopedHref(page, source, directory);
+		const selectedMilestone = attributes.get('milestone');
+		const selectedLog = attributes.get('log');
+		const expected = milestonePage
+			? view.milestones?.find((item) => item.id === selectedMilestone)?.overview
+			: workLogPage
+				? view.workLogs?.find((item) => item.id === selectedLog)?.page
+				: overview.tagName === 'ex-milestones-directory'
+					? view.directories?.milestones
+					: overview.tagName === 'ex-decisions-directory'
+						? view.directories?.decisions
+						: overview.tagName === 'ex-work-log-directory'
+							? view.directories?.workLogs
+							: undefined;
+		if (
+			expected &&
+			outputFile &&
+			resolve(dirname(source), decodeURIComponent(expected)) !== resolve(outputFile)
+		)
+			throw new Error(`The checked page destination is ${expected}; compile this page there.`);
+		if (overview.tagName !== 'ex-initiative-overview')
+			pageIdentity =
+				overview.tagName +
+				(milestonePage
+					? `:${selectedMilestone ?? ''}`
+					: workLogPage
+						? `:${selectedLog ?? ''}`
+						: '');
+		if (milestonePage) {
+			const id = attributes.get('milestone');
+			const input = await loadInitiativeOverview(source, directory);
+			const milestone = input.milestones.find((item) => item.id === id);
+			if (!milestone) throw new Error(`Unknown milestone: ${id ?? '(none)'}.`);
+			const decisions = decisionDirectoryRecords(view)
+				.filter((record) => record.milestones.includes(milestone.id))
+				.flatMap((record) =>
+					record.status === 'Open' || record.status === 'Needs review'
+						? [
+								{
+									title: record.title,
+									...(record.href && { href: href(record.href) }),
+									status: record.status,
+								},
+							]
+						: [],
+				);
+			const workLogs = (view.workLogs ?? [])
+				.filter((log) => workLogMilestones(log).includes(milestone.id))
+				.map((log) => ({ title: log.title, date: log.date, href: href(log.page) }));
+			body =
+				directoryLinks(
+					view.directories,
+					href,
+					{ key: 'milestone', value: milestone.id },
+					view.overviewPage,
+				) +
+				renderMilestoneOverview({
+					...(view.directories && {
+						decisionsHref:
+							href(view.directories.decisions) + `?milestone=${encodeURIComponent(milestone.id)}`,
+						workLogsHref:
+							href(view.directories.workLogs) + `?milestone=${encodeURIComponent(milestone.id)}`,
+					}),
+					milestone,
+					projects: input.projects,
+					decisions,
+					workLogs,
+					context,
+				});
+		} else if (workLogPage) {
+			const log = view.workLogs?.find((item) => item.id === attributes.get('log'));
+			if (!log) throw new Error(`Unknown work log: ${attributes.get('log') ?? '(none)'}.`);
+			const filter =
+				log.scope.kind === 'project'
+					? { key: 'project' as const, value: log.scope.project }
+					: log.scope.kind === 'milestone'
+						? { key: 'milestone' as const, value: log.scope.milestone }
+						: undefined;
+			body =
+				directoryLinks(view.directories, href, filter, view.overviewPage) +
+				renderTypedWorkLog({ view, log, slots, href }) +
+				context;
+		} else if (overview.tagName === 'ex-milestones-directory')
+			body =
+				directoryLinks(view.directories, href, undefined, view.overviewPage) +
+				renderMilestonesDirectory(view, href) +
+				context;
+		else if (overview.tagName === 'ex-decisions-directory')
+			body =
+				directoryLinks(view.directories, href, undefined, view.overviewPage) +
+				renderDecisionsDirectory(view, href) +
+				context;
+		else if (overview.tagName === 'ex-work-log-directory')
+			body =
+				directoryLinks(view.directories, href, undefined, view.overviewPage) +
+				renderWorkLogDirectory(view, href) +
+				context;
+		else
+			body =
+				directoryLinks(view.directories, href) +
+				renderInitiativeOverview({
+					...(await loadInitiativeOverview(source, directory)),
+					context,
+					...(view.directories && {
+						decisionsHref: href(view.directories.decisions),
+						workLogsHref: href(view.directories.workLogs),
+					}),
+				});
 	}
-	return `${html.slice(0, location.startOffset)}${header}${intro}\n${body}${html.slice(location.endOffset)}`;
+	const compiled = `${html.slice(0, location.startOffset)}${header}${intro}\n${body}${html.slice(location.endOffset)}`;
+	return pageIdentity
+		? compiled.replace(
+				/<\/head>/iu,
+				`<meta name="demistify-reader-page" content="${escapeHtml(pageIdentity)}"></head>`,
+			)
+		: compiled;
 }
 
 function comparablePath(path: string): string {
@@ -164,7 +341,7 @@ export async function writeOverviewPage(source: string, output: string): Promise
 		comparablePath(sourceFile) === comparablePath(outputFile)
 	)
 		throw new Error('Use a separate output file for the compiled Overview.');
-	const html = await compileOverviewPage(await readFile(sourceFile, 'utf8'), directory);
+	const html = await compileOverviewPage(await readFile(sourceFile, 'utf8'), directory, outputFile);
 	const checked = await checkHtml(html, {
 		readSource: async (path): Promise<string | undefined> => {
 			const file = resolve(directory, path);

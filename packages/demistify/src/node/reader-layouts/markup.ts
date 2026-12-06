@@ -1,5 +1,6 @@
 import { localDeliveryHref } from '../../core/deliverables-view.ts';
 import { escapeHtml } from '../../core/html-text.ts';
+import type { subjectIcons } from '../../core/subject-icons.ts';
 import type { ToneName } from '../../core/tone-names.ts';
 
 interface ReaderPage {
@@ -37,6 +38,12 @@ export function readerLink(href: string, label: string): string {
 	return `<a href="${escapeHtml(localDeliveryHref.parse(href))}">${escapeHtml(label)}</a>`;
 }
 
+export function readerDecisionLink(href: string | undefined, title: string): string {
+	return href
+		? readerLink(href, title)
+		: `${escapeHtml(title)}<small class="ex-delivery-blocker">No canonical decision page registered.</small>`;
+}
+
 export function statusBadge(label: string, tone: ToneName): string {
 	return `<ex-badge tone="${tone}">${escapeHtml(label)}</ex-badge>`;
 }
@@ -46,8 +53,38 @@ export function progressCount(label: string, count: number, total: number): stri
 	return `<ex-progress compact label="${escapeHtml(label)}" value="${count}" max="${total}"></ex-progress>`;
 }
 
+type ReaderColumn = { readonly label: string; readonly icon: (typeof subjectIcons)[number] };
+
+export const readerColumns = {
+	status: { label: 'Status', icon: 'chart-line' },
+	decision: { label: 'Decision', icon: 'git-branch' },
+	authority: { label: 'Authority', icon: 'user' },
+	lead: { label: 'Lead', icon: 'user' },
+	project: { label: 'Project', icon: 'folder' },
+	projects: { label: 'Projects', icon: 'folder' },
+	contributingProjects: { label: 'Contributing projects', icon: 'folder' },
+	milestone: { label: 'Milestone', icon: 'flag' },
+	milestones: { label: 'Milestones', icon: 'flag' },
+	date: { label: 'Date', icon: 'clock' },
+	workLog: { label: 'Work log', icon: 'file' },
+	accepted: { label: 'Accepted', icon: 'shield-check' },
+	acceptedDeliverables: { label: 'Deliverables accepted', icon: 'shield-check' },
+	deliverable: { label: 'Deliverable', icon: 'package' },
+	prerequisite: { label: 'Prerequisite', icon: 'path' },
+	task: { label: 'Task', icon: 'terminal' },
+	completedTasks: { label: 'Tasks completed', icon: 'shield-check' },
+	check: { label: 'Check', icon: 'test-tube' },
+	claim: { label: 'Claim', icon: 'test-tube' },
+	evidence: { label: 'Result and evidence', icon: 'file' },
+} as const satisfies Record<string, ReaderColumn>;
+
+function renderReaderColumn(column: string | ReaderColumn): string {
+	if (typeof column === 'string') return `<th scope="col">${escapeHtml(column)}</th>`;
+	return `<th scope="col"><span class="ex-reader-column"><i class="ph ph-${column.icon}" aria-hidden="true"></i><span>${escapeHtml(column.label)}</span></span></th>`;
+}
+
 export interface TableLayout {
-	readonly columns: readonly string[];
+	readonly columns: readonly (string | ReaderColumn)[];
 	readonly rows: readonly (readonly string[])[];
 	readonly rowHeading: number;
 	readonly empty: string;
@@ -57,7 +94,7 @@ export interface TableLayout {
 export function readerTable(layout: TableLayout): string {
 	if (!layout.rows.length) return `<p>${escapeHtml(layout.empty)}</p>`;
 	return `<div class="ex-table-scroll ex-reader-table"${layout.id ? ` id="${escapeHtml(layout.id)}"` : ''}><table>
-<thead><tr>${layout.columns.map((column) => `<th scope="col">${escapeHtml(column)}</th>`).join('')}</tr></thead>
+<thead><tr>${layout.columns.map(renderReaderColumn).join('')}</tr></thead>
 <tbody>${layout.rows.map((row) => `<tr>${row.map((cell, index) => (index === layout.rowHeading ? `<th scope="row">${cell}</th>` : `<td>${cell}</td>`)).join('')}</tr>`).join('\n')}</tbody>
 </table></div>`;
 }
@@ -80,4 +117,24 @@ ${items}`;
 
 export function readerSectionItem(section: string, title: string, content: string): string {
 	return `<ex-section-item section="${escapeHtml(section)}"><h4>${escapeHtml(title)}</h4>${content}</ex-section-item>`;
+}
+
+export function renderProjectOverviewLinks(
+	links: readonly {
+		readonly href: string;
+		readonly title: string;
+		readonly icon?: (typeof subjectIcons)[number];
+	}[],
+	label = 'Related project pages',
+	surface?: 'sidebar',
+): string {
+	if (!links.length) return '';
+	return `<nav class="ex-project-links${surface === 'sidebar' ? ' ex-project-links-sidebar' : ''}" aria-label="${escapeHtml(label)}">
+${links
+	.map(
+		({ href, title, icon }) =>
+			`<a href="${escapeHtml(localDeliveryHref.parse(href))}">${icon ? `<i class="ph ph-${icon}" aria-hidden="true"></i>` : ''}<span>${escapeHtml(title)}</span></a>`,
+	)
+	.join('\n')}
+</nav>`;
 }
