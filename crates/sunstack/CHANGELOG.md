@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.25.1
+
+- SDK inference checks `SUNSTACK_OPENROUTER_API_KEY` first, then
+  `OPENROUTER_API_KEY`. It uses environment credentials only.
+- Missing SDK credentials produce diagnostics that tell callers which variables
+  to set. Local checks continue to run.
+- CLI inference retains its OS credential store fallback.
+- SDK contract revision 24 makes `single_group` explicit in related-unit
+  declarations. Diff evidence reports when scan limits make coverage incomplete.
+
 ## 0.25.0
 
 - Publish the TypeScript SDK and native addons for Apple Silicon macOS and
