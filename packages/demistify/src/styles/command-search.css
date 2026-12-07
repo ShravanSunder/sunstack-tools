@@ -62,9 +62,6 @@
 .ex-command-results [role='option']:is(:hover, [aria-selected='true']) {
 	background: var(--accent-soft);
 }
-.ex-command-results .ex-command-tree-row {
-	padding-inline-start: calc(var(--space-3) + min(var(--ex-search-page-depth), 5) * var(--space-2));
-}
 .ex-command-results [role='option'] > .ph {
 	color: var(--reader-icon-color, var(--accent));
 	font-size: 20px;

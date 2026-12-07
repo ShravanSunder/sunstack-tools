@@ -383,10 +383,6 @@ export class DocumentSearch {
 			const title = document.createElement('strong');
 			title.textContent = entry.title;
 			copy.append(title);
-			if (browsingHierarchy) {
-				row.style.setProperty('--ex-search-page-depth', String(entry.ancestors.length));
-				row.classList.add('ex-command-tree-row');
-			}
 			if (path.length) {
 				const context = document.createElement('span');
 				context.className = 'ex-command-context';

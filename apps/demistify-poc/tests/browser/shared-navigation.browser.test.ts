@@ -913,7 +913,24 @@ test.each([
 		expect(selection.getAttribute('aria-current')).toBe('page');
 		await userEvent.keyboard('p{Control>}k{/Control}');
 		await expect.element(search).toBeVisible();
-		expect(fixture.querySelectorAll('.ex-command-results strong').length).toBeGreaterThan(1);
+		const results = requiredElement(fixture, '.ex-command-results');
+		const rows = Array.from(results.querySelectorAll('[role="option"]'));
+		const parent = rows.find((row) => row.querySelector('strong')?.textContent === 'Specification');
+		const child = rows.find((row) => row.querySelector('strong')?.textContent === 'Examples');
+		if (!parent || !child) throw new Error('Expected the parent and child in Cmd-K browse.');
+		expect(rows.indexOf(child)).toBe(rows.indexOf(parent) + 1);
+		expect(requiredElement(child, '.ex-command-context').textContent).toContain(
+			'Project › Specification',
+		);
+		expect(requiredElement(child, '.ph').getBoundingClientRect().x).toBeCloseTo(
+			requiredElement(parent, '.ph').getBoundingClientRect().x,
+			0,
+		);
+		expect(requiredElement(child, 'strong').getBoundingClientRect().x).toBeCloseTo(
+			requiredElement(parent, 'strong').getBoundingClientRect().x,
+			0,
+		);
+		await page.screenshot({ path: browserScreenshotPath(`cmdk-aligned-${width}-${theme}.png`) });
 		await userEvent.keyboard('{Control>}k{/Control}');
 		await expect.element(search).not.toBeVisible();
 	},
