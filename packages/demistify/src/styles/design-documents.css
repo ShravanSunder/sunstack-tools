@@ -424,8 +424,6 @@ ex-directory-filters {
 }
 .ex-directory-clear {
 	background: var(--surface-reader-control);
-	font-size: var(--text-sm);
-	padding: var(--space-1) var(--space-2);
 }
 .ex-directory-clear:disabled {
 	visibility: hidden;

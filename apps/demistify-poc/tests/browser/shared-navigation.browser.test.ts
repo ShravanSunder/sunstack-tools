@@ -703,9 +703,16 @@ test.each([
 		expect(fixtureWindow.getComputedStyle(field).outlineWidth).toBe('2px');
 		expect(fixtureWindow.getComputedStyle(close).backgroundColor).toBe(mapBackground);
 		expect(close.getBoundingClientRect().right).toBeLessThanOrEqual(width);
+		expect(fixtureWindow.getComputedStyle(close).borderRadius).toBe('999px');
+		expect(close.getBoundingClientRect().width).toBeCloseTo(34);
+		expect(close.getBoundingClientRect().height).toBeCloseTo(34);
 		await frame.getByRole('button', { name: 'Search documents', exact: true }).click();
 		const dialog = requiredElement(fixture, '.ex-command-dialog');
 		expect(fixtureWindow.getComputedStyle(dialog).backgroundColor).toBe(mapBackground);
+		const searchClose = requiredElement(dialog, '.ex-panel-close');
+		expect(fixtureWindow.getComputedStyle(searchClose).borderRadius).toBe('999px');
+		expect(searchClose.getBoundingClientRect().width).toBeCloseTo(34);
+		expect(searchClose.getBoundingClientRect().height).toBeCloseTo(34);
 		const context = requiredElement(dialog, '[role="option"] .ex-command-context');
 		const row = context.closest('[role="option"]');
 		if (!row) throw new Error('Expected a search result with a breadcrumb.');

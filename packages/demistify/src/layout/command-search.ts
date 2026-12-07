@@ -3,7 +3,7 @@ import {
 	type SearchDestination,
 	type SearchScope,
 } from '../core/document-search.ts';
-import { createIconButton, createPhosphorIcon } from '../core/icons.ts';
+import { createIconButton, createPanelCloseButton, createPhosphorIcon } from '../core/icons.ts';
 import type { MapKind } from '../core/map-kind.ts';
 import { registerReaderControl } from './reader-controls.ts';
 import { resolveTarget } from './target-resolution.ts';
@@ -111,7 +111,7 @@ export class DocumentSearch {
 		this.header.append(
 			this.headerIcon,
 			this.input,
-			createIconButton('x', 'Close search', (): void => this.dialog.close()),
+			createPanelCloseButton('Close search', (): void => this.dialog.close()),
 		);
 		const footer = document.createElement('footer');
 		footer.append('↑ ↓ to move · ↵ to open', this.status);

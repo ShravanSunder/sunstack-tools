@@ -1,8 +1,8 @@
-import { createIconButton } from '../core/icons.ts';
+import { createPanelCloseButton } from '../core/icons.ts';
 import { setModalControlHost } from '../layout/reader-controls.ts';
 
 function createDrawerCloseButton(label: string, close: () => void): HTMLButtonElement {
-	const button = createIconButton('x', label, close);
+	const button = createPanelCloseButton(label, close);
 	button.dataset['drawerClose'] = '';
 	return button;
 }

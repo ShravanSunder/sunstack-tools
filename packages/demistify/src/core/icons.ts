@@ -71,6 +71,12 @@ export function createIconButton(
 	return button;
 }
 
+export function createPanelCloseButton(label: string, close: () => void): HTMLButtonElement {
+	const button = createIconButton('x', label, close);
+	button.classList.add('ex-panel-close');
+	return button;
+}
+
 /** Phosphor Icons 2.1.2 chat-text regular/fill, MIT; license ships with the shared assets. */
 export function createCommentIcon(filled = false): SVGSVGElement {
 	const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

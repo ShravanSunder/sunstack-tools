@@ -40,6 +40,9 @@
 	> .ex-icon-button:not([aria-pressed='true'], [aria-selected='true'], :disabled) {
 	background: var(--surface-reader-control);
 }
+:is(.ex-panel-close, [data-drawer-close], .ex-directory-clear) {
+	border-radius: var(--radius-pill);
+}
 .ex-map-trigger[aria-expanded='true'] {
 	color: var(--accent);
 	background: var(--selection-surface);

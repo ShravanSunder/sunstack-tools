@@ -72,7 +72,12 @@ test.each([
 		await filter.fill('');
 		await userEvent.keyboard('{Backspace}{Backspace}');
 		await expect.element(frame.getByText('2 of 3 records', { exact: true })).toBeVisible();
-		await frame.getByRole('button', { name: 'Clear all' }).click();
+		const clearButton = frame.getByRole('button', { name: 'Clear all', exact: true });
+		await expect.element(clearButton).toHaveAttribute('title', 'Clear all');
+		const clearIcon = requiredElement(fixture, '.ex-directory-clear .ph-funnel-simple-x');
+		expect(clearIcon.parentElement?.textContent).toBe('');
+		expect(fixture.defaultView?.getComputedStyle(clearIcon, '::before').content).not.toBe('none');
+		await clearButton.click();
 		await expect.element(frame.getByText('3 of 3 records', { exact: true })).toBeVisible();
 		expect(new URL(fixture.URL).search).toBe('');
 	},
@@ -343,7 +348,7 @@ test.each([
 		const teal = light ? 'rgb(29, 102, 114)' : 'rgb(111, 192, 202)';
 		const chip = requiredElement(fixture, '.ex-directory-token');
 		const chipStyle = view.getComputedStyle(chip);
-		expect(chipStyle.backgroundColor).toBe(light ? 'rgb(255, 255, 255)' : 'rgb(40, 40, 40)');
+		expect(chipStyle.backgroundColor).toBe(light ? 'rgb(255, 255, 255)' : 'rgb(32, 32, 32)');
 		expect(chipStyle.borderTopColor).toBe(light ? 'rgb(125, 134, 147)' : 'rgb(130, 130, 130)');
 		expect(chipStyle.color).toBe(ink);
 

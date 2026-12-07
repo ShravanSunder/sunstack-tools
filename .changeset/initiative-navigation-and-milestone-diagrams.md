@@ -15,3 +15,7 @@ Use neutral directory filter selections, stronger applied-chip boundaries, and a
 Align Cmd-K browse rows while retaining page order and breadcrumb context.
 
 Use the recessed reader palette for the toolbar, sidebar and navigation controls. Dark directory menus use a slightly deeper surface than their filter fields.
+
+Match dark applied filter chips to the popup and use a filter-clear icon with an accessible name for the clear-all action.
+
+Make reader panel close buttons and the filter-clear action circular to match the toolbar controls.
