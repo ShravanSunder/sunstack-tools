@@ -38,6 +38,19 @@ function searchWords(value: string): string {
 		.trim();
 }
 
+/** Joined spellings can start at a word boundary and span consecutive words in one field. */
+function matchesSearchTerm(text: string, term: string): boolean {
+	if (text.includes(term)) return true;
+	if (!text.includes(' ')) return false;
+	const joined = text.replaceAll(' ', '');
+	let offset = 0;
+	for (const word of text.split(' ')) {
+		if (joined.startsWith(term, offset)) return true;
+		offset += word.length;
+	}
+	return false;
+}
+
 /** Exact and title matches precede ancestry matches; an empty query preserves document order. */
 export function searchDocumentDestinations(
 	entries: readonly SearchDestination[],
@@ -53,20 +66,26 @@ export function searchDocumentDestinations(
 				return [];
 			const title = searchWords(entry.title);
 			const ownContext = [entry.description, entry.searchContext];
-			const context = searchWords(
-				(entry.kind === 'map'
-					? ownContext
-					: [entry.pageTitle, ...entry.ancestors, ...ownContext]
-				).join(' '),
-			);
-			if (!terms.every((term): boolean => `${title} ${context}`.includes(term))) return [];
+			const context = (
+				entry.kind === 'map' ? ownContext : [entry.pageTitle, ...entry.ancestors, ...ownContext]
+			).map((field) => searchWords(field ?? ''));
+			const titleMatches = terms.every((term): boolean => matchesSearchTerm(title, term));
+			if (
+				!titleMatches &&
+				!terms.every(
+					(term): boolean =>
+						matchesSearchTerm(title, term) ||
+						context.some((field): boolean => matchesSearchTerm(field, term)),
+				)
+			)
+				return [];
 			const rank = !normalized
 				? 0
 				: title === normalized
 					? 100
 					: title.startsWith(normalized)
 						? 80
-						: terms.every((term): boolean => title.includes(term))
+						: titleMatches
 							? 60
 							: 20;
 			return [{ entry, rank, index }];

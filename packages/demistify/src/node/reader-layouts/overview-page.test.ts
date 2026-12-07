@@ -189,7 +189,7 @@ test('compiles the three directories, a scoped milestone, and typed work-log ent
 				'sessions/DEL-02': {
 					kind: 'later',
 					id: 'sessions/DEL-02',
-					title: 'Deferred prerequisite',
+					title: 'Deferred prerequisite requires a new plan',
 					state: 'later',
 				},
 			},
@@ -259,7 +259,13 @@ test('compiles the three directories, a scoped milestone, and typed work-log ent
 	expect(milestone).toContain('decisions.html?milestone=M2');
 	expect(milestone).toContain('Choose retention');
 	expect(milestone).toContain('Recovery report');
-	expect(milestone).toContain('Deferred prerequisite');
+	expect(milestone).toContain('<summary>Sessions · 1 deliverable</summary>');
+	expect(milestone).toMatch(/id="delivery-diagram-[^"]+"[^>]*>\s*<template>\s*flowchart TD/u);
+	expect(milestone).toMatch(
+		/label="Full graph"[\s\S]*id="delivery-diagram"[^>]*>\s*<template>\s*flowchart LR/u,
+	);
+	expect(milestone).toContain('Deferred prerequisite&lt;br/>requires a new plan');
+	expect(milestone).toContain('Deferred prerequisite requires a new plan');
 	expect(milestone).toContain('Owning project overview');
 	expect(milestone).toContain('max="1"');
 	await expect(

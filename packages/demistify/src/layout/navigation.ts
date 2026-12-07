@@ -203,8 +203,9 @@ export class HeadingNavigation extends HTMLElement {
 		this.documentSearch.connect();
 		if (
 			this.hasAttribute('src')
-				? this.sharedSource?.navigation.walkthroughs.length
-				: document.querySelector('ex-presentation[id]') ||
+				? this.sharedSource
+				: indexed.some(({ kind }) => kind === 'walkthrough' || kind === 'journey') ||
+					document.querySelector('ex-presentation[id]') ||
 					this.querySelector('[slot="presentations"] a')
 		) {
 			this.presentationsButton = createIconButton('compass', 'Browse walkthroughs', (): void =>

@@ -311,7 +311,7 @@ flowchart LR
 			fixtureWindow.getComputedStyle(colorProbe).backgroundColor,
 		);
 		if (theme === 'light')
-			expect(fixtureWindow.getComputedStyle(panel).backgroundColor).toBe('rgb(236, 239, 243)');
+			expect(fixtureWindow.getComputedStyle(panel).backgroundColor).toBe('rgb(228, 231, 235)');
 		expect(fixtureWindow.getComputedStyle(header).backgroundColor).toBe(
 			fixtureWindow.getComputedStyle(toolbar).backgroundColor,
 		);

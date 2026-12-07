@@ -1,12 +1,12 @@
 import { labelControl } from '../core/controls.ts';
-import { createIconButton, createPhosphorIcon } from '../core/icons.ts';
+import { createPhosphorIcon } from '../core/icons.ts';
 import {
 	formatReview,
 	type CommentAnchor,
 	type PageComment,
 	type ReviewEnvelope,
 } from '../core/review-model.ts';
-import { openDrawer, type DrawerContent } from './drawer.ts';
+import { createDrawerHeader, openDrawer, type DrawerContent } from './drawer.ts';
 
 interface CommentsViewOptions {
 	readonly review: () => ReviewEnvelope;
@@ -33,9 +33,12 @@ function textElement<TTag extends keyof HTMLElementTagNameMap>(
 
 /** Comments borrows the same native panel as inspection; this view owns no rail geometry. */
 export class CommentsView {
-	private readonly header = document.createElement('header');
+	private readonly drawerHeader = createDrawerHeader(
+		'Comments',
+		(): void => this.closePanel?.(),
+		'Close comments',
+	);
 	private readonly body = document.createElement('div');
-	private readonly title = textElement('strong', 'Comments');
 	private readonly status = textElement('p', '', 'ex-comment-status');
 	private readonly composer = document.createElement('section');
 	private readonly targetLabel = textElement('h3', '');
@@ -53,11 +56,6 @@ export class CommentsView {
 	private closePanel: (() => void) | undefined;
 
 	constructor(private readonly options: CommentsViewOptions) {
-		this.header.className = 'ex-inspect-header';
-		this.header.append(
-			this.title,
-			createIconButton('x', 'Close comments', (): void => this.closePanel?.()),
-		);
 		this.body.className = 'ex-inspect-body ex-comments-body';
 		const markerLabel = textElement('label', '', 'ex-comment-marker-setting');
 		const markerToggle = document.createElement('input');
@@ -157,7 +155,7 @@ export class CommentsView {
 		if (this.closePanel) return;
 		this.closePanel = openDrawer('Comments', (): DrawerContent => ({
 			presentation: { kind: 'standard' },
-			header: this.header,
+			header: this.drawerHeader.header,
 			body: this.body,
 			restore: (): void => {
 				this.closePanel = undefined;
@@ -204,7 +202,7 @@ export class CommentsView {
 
 	refresh(): void {
 		const review = this.options.review();
-		this.title.textContent = `Comments · ${review.comments.length}`;
+		this.drawerHeader.title.textContent = `Comments · ${review.comments.length}`;
 		this.answers.replaceChildren();
 		this.list.replaceChildren();
 		const rendered = new Set<string>();

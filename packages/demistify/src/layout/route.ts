@@ -1,4 +1,4 @@
-import { createIconButton, createPhosphorIcon } from '../core/icons.ts';
+import { createIconButton, createPanelCloseButton, createPhosphorIcon } from '../core/icons.ts';
 import { reportIssue } from '../core/issues.ts';
 import { readIslandSource } from '../core/source-text.ts';
 import { resolveSubjectIcon } from '../core/subject-icons.ts';
@@ -140,7 +140,7 @@ class RoutePlayer {
 		this.narration.setAttribute('aria-live', 'polite');
 		const previous = createIconButton('arrow-left', 'Previous step', (): void => this.step(-1));
 		const next = createIconButton('arrow-right', 'Next step', (): void => this.step(1));
-		const close = createIconButton('x', 'Close walkthrough', (): void => this.stop());
+		const close = createPanelCloseButton('Close walkthrough', (): void => this.stop());
 		const controls = document.createElement('div');
 		controls.className = 'ex-route-controls';
 		controls.append(this.title, previous, this.counter, next, close);

@@ -21,7 +21,7 @@ ex-nav {
 	height: var(--ex-document-toolbar-height);
 	padding: var(--space-1) var(--space-3);
 	border-bottom: 1px solid var(--rule);
-	background: var(--surface-page);
+	background: var(--surface-reader-sidebar);
 	font: var(--text-sm) var(--font-display);
 }
 .ex-document-toolbar > .ex-icon-button {

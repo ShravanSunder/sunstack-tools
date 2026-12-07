@@ -626,8 +626,12 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 			],
 		});
 		expect(
+			JSON.parse(await readFile(join(sessions, 'navigation.generated.json'), 'utf8')),
+		).toMatchObject({ walkthroughs: generatedNavigation.walkthroughs });
+		expect(
 			JSON.parse(await readFile(join(root, 'navigation.generated.json'), 'utf8')),
 		).toMatchObject({
+			walkthroughs: generatedNavigation.walkthroughs,
 			pages: [
 				{ id: 'sessions/home', href: 'projects/2026-11-sessions%23archive/index.html' },
 				{ id: 'messages/home', href: 'projects/2026-11-messages/index.html' },
