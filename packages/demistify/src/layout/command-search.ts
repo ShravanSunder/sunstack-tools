@@ -3,7 +3,7 @@ import {
 	type SearchDestination,
 	type SearchScope,
 } from '../core/document-search.ts';
-import { createIconButton, createPhosphorIcon } from '../core/icons.ts';
+import { createIconButton, createPanelCloseButton, createPhosphorIcon } from '../core/icons.ts';
 import type { MapKind } from '../core/map-kind.ts';
 import { registerReaderControl } from './reader-controls.ts';
 import { resolveTarget } from './target-resolution.ts';
@@ -111,7 +111,7 @@ export class DocumentSearch {
 		this.header.append(
 			this.headerIcon,
 			this.input,
-			createIconButton('x', 'Close search', (): void => this.dialog.close()),
+			createPanelCloseButton('Close search', (): void => this.dialog.close()),
 		);
 		const footer = document.createElement('footer');
 		footer.append('↑ ↓ to move · ↵ to open', this.status);
@@ -383,10 +383,6 @@ export class DocumentSearch {
 			const title = document.createElement('strong');
 			title.textContent = entry.title;
 			copy.append(title);
-			if (browsingHierarchy) {
-				row.style.setProperty('--ex-search-page-depth', String(entry.ancestors.length));
-				row.classList.add('ex-command-tree-row');
-			}
 			if (path.length) {
 				const context = document.createElement('span');
 				context.className = 'ex-command-context';
@@ -413,7 +409,11 @@ export class DocumentSearch {
 		}
 		if (!this.matches.length) {
 			const empty = document.createElement('p');
-			empty.textContent = 'No matching destinations.';
+			empty.textContent =
+				this.scope === 'walkthroughs' &&
+				!this.destinations.some(({ kind }) => kind === 'walkthrough' || kind === 'journey')
+					? 'No walkthroughs have been published for this collection.'
+					: 'No matching destinations.';
 			this.results.append(empty);
 		}
 		this.status.textContent = `${this.matches.length} ${this.matches.length === 1 ? 'result' : 'results'}`;

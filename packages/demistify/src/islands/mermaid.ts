@@ -27,6 +27,7 @@ function sizeDiagram(owner: HTMLElement): void {
 		`${Math.max(Math.round(preferredWidth), readableWidth)}px`,
 	);
 	svg.style.setProperty('--diagram-readable-width', `${readableWidth}px`);
+	svg.style.setProperty('--diagram-intrinsic-width', `${Math.ceil(width)}px`);
 }
 
 function openLinkedElement(target: HTMLElement): void {

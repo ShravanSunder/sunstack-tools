@@ -136,9 +136,11 @@ export const sharedNavigationSchema = z
 		}
 		const routeIds = new Set<string>();
 		for (const route of navigation.walkthroughs) {
-			if (routeIds.has(route.id))
-				context.addIssue({ code: 'custom', message: `Duplicate walkthrough id: ${route.id}` });
-			routeIds.add(route.id);
+			// The player addresses a route by its home page and local ID.
+			const key = `${route.home ?? navigation.pages[0]?.id}#${route.id}`;
+			if (routeIds.has(key))
+				context.addIssue({ code: 'custom', message: `Duplicate walkthrough id at ${key}` });
+			routeIds.add(key);
 			if (route.home) checkTarget({ page: route.home });
 			for (const step of route.steps) if (step.target) checkTarget(step.target);
 		}

@@ -90,6 +90,7 @@ export const shippedIconNames = [
 	'arrow-square-out',
 	'squares-four',
 	'funnel-simple',
+	'funnel-simple-x',
 	'resize',
 	'caret-down',
 	'arrow-counter-clockwise',

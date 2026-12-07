@@ -10,6 +10,7 @@ import {
 	type DirectoryFacet,
 	type DirectoryFilterData,
 } from '../core/directory-filters.ts';
+import { createIconButton } from '../core/icons.ts';
 import { reportIssue } from '../core/issues.ts';
 import { icon } from '../design-documents/document-markup.ts';
 import { directoryDatePicker } from './directory-date-picker.ts';
@@ -93,15 +94,6 @@ export class DirectoryFiltersIsland extends HTMLElement {
 				if (event.key !== 'Escape' || !this.datesOpen) return;
 				event.preventDefault();
 				this.input?.focus({ preventScroll: true });
-			},
-			{ signal },
-		);
-		this.clear?.addEventListener(
-			'click',
-			(): void => {
-				this.selected.clear();
-				this.close();
-				this.refresh();
 			},
 			{ signal },
 		);
@@ -208,10 +200,12 @@ export class DirectoryFiltersIsland extends HTMLElement {
 		this.count = document.createElement('p');
 		this.count.className = 'ex-directory-count';
 		this.count.setAttribute('role', 'status');
-		this.clear = document.createElement('button');
-		this.clear.type = 'button';
-		this.clear.className = 'ex-directory-clear';
-		this.clear.textContent = 'Clear all';
+		this.clear = createIconButton('funnel-simple-x', 'Clear all', (): void => {
+			this.selected.clear();
+			this.close();
+			this.refresh();
+		});
+		this.clear.classList.add('ex-directory-clear');
 		footer.append(this.count, this.clear);
 		const anchor = document.createElement('div');
 		anchor.className = 'ex-directory-filter-anchor';

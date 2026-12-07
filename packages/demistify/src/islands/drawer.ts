@@ -1,5 +1,30 @@
-import { createIconButton } from '../core/icons.ts';
+import { createPanelCloseButton } from '../core/icons.ts';
 import { setModalControlHost } from '../layout/reader-controls.ts';
+
+function createDrawerCloseButton(label: string, close: () => void): HTMLButtonElement {
+	const button = createPanelCloseButton(label, close);
+	button.dataset['drawerClose'] = '';
+	return button;
+}
+
+/** The shared panel chrome. Callers insert any view-specific actions before the close button. */
+export function createDrawerHeader(
+	label: string,
+	close: () => void,
+	closeLabel = 'Close',
+): {
+	readonly header: HTMLElement;
+	readonly title: HTMLElement;
+	readonly closeButton: HTMLButtonElement;
+} {
+	const header = document.createElement('header');
+	header.className = 'ex-inspect-header';
+	const title = document.createElement('strong');
+	title.textContent = label;
+	const closeButton = createDrawerCloseButton(closeLabel, close);
+	header.append(title, closeButton);
+	return { header, title, closeButton };
+}
 
 export type DrawerPresentation = { readonly kind: 'standard' | 'map' | 'overview-details' };
 
@@ -221,7 +246,7 @@ export function openDrawer(
 	placeModalControls(session);
 	window.dispatchEvent(new Event('resize'));
 	content.header
-		.querySelector<HTMLButtonElement>('button:last-of-type')
+		.querySelector<HTMLButtonElement>('[data-drawer-close]')
 		?.focus({ preventScroll: true });
 	return close;
 }
@@ -256,7 +281,6 @@ export class DrawerIsland extends HTMLElement {
 	private returnFocus: HTMLElement | null = null;
 	private reflectingOpen = false;
 	private initialized = false;
-	private closeButton: HTMLButtonElement | undefined;
 
 	static get observedAttributes(): string[] {
 		return ['open'];
@@ -272,19 +296,17 @@ export class DrawerIsland extends HTMLElement {
 		this.setAttribute('role', 'dialog');
 		if (!this.hasAttribute('aria-label'))
 			this.setAttribute('aria-label', this.getAttribute('label') ?? 'Details');
-		if (!this.querySelector(':scope > .ex-inspect-header > [data-drawer-close]')) {
-			const authoredHeader = this.querySelector(':scope > .ex-inspect-header');
-			const header = authoredHeader ?? this.ownerDocument.createElement('header');
-			if (!authoredHeader) {
-				header.className = 'ex-inspect-header';
-				const title = this.ownerDocument.createElement('strong');
-				title.textContent = this.getAttribute('aria-label') ?? 'Details';
-				header.append(title);
-				this.prepend(header);
-			}
-			this.closeButton ??= createIconButton('x', 'Close drawer', (): void => this.close());
-			this.closeButton.dataset['drawerClose'] = '';
-			header.append(this.closeButton);
+		const authoredHeader = this.querySelector(':scope > .ex-inspect-header');
+		const close = (): void => this.close();
+		if (!authoredHeader) {
+			const { header } = createDrawerHeader(
+				this.getAttribute('aria-label') ?? 'Details',
+				close,
+				'Close drawer',
+			);
+			this.prepend(header);
+		} else if (!authoredHeader.querySelector(':scope > [data-drawer-close]')) {
+			authoredHeader.append(createDrawerCloseButton('Close drawer', close));
 		}
 		this.initialized = true;
 		if (this.open) this.show();

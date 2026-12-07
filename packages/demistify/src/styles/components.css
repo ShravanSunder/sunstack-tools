@@ -20,6 +20,16 @@ ex-mermaid > svg {
 	height: auto;
 	margin-inline: auto;
 }
+/* Milestone graphs can fit at their native size and still use fullscreen for magnification. */
+ex-mermaid.ex-milestone-dependency-diagram > svg {
+	min-width: min(var(--diagram-intrinsic-width, 0px), var(--diagram-readable-width, 0px));
+}
+.ex-milestone-project-diagram {
+	margin-block: var(--space-2);
+}
+.ex-milestone-project-diagram > summary {
+	cursor: pointer;
+}
 ex-mermaid:not([data-inspector-content]):has(> .ex-diagram-scroll-hint)
 	> :is(svg, .ex-inspect-controls) {
 	grid-area: 2 / 1;
@@ -224,7 +234,7 @@ ex-mermaid > .ex-inspect-controls {
 	min-block-size: var(--ex-document-toolbar-height, 44px);
 	padding: var(--space-1) var(--space-5);
 	border-bottom: 1px solid var(--rule);
-	background: var(--surface-page);
+	background: var(--surface-reader-sidebar);
 	font: 600 var(--text-sm) var(--font-display);
 }
 .ex-inspect-header strong {

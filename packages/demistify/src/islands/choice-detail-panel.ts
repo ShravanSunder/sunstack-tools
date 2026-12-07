@@ -1,4 +1,4 @@
-import { createIconButton } from '../core/icons.ts';
+import { createIconButton, createPanelCloseButton } from '../core/icons.ts';
 
 /** One local Details panel per card choice, with its own disclosure state. */
 export class ChoiceDetailPanel {
@@ -35,7 +35,7 @@ export class ChoiceDetailPanel {
 		header.className = 'ex-choice-detail-header';
 		const title = document.createElement('strong');
 		title.textContent = label;
-		const close = createIconButton('x', 'Close details', (): void => this.close(true));
+		const close = createPanelCloseButton('Close details', (): void => this.close(true));
 		close.classList.add('ex-choice-detail-close');
 		header.append(title, close);
 		panel.append(header, contents);

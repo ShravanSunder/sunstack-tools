@@ -230,3 +230,13 @@ test('walkthrough results retain page context, explanations and distinct path or
 		.toBeVisible();
 	expect(requiredElement(fixture, 'a[href$="#capture-review"] .ph-images')).toBeTruthy();
 });
+
+test('an indexed peer without a local route can launch a collection walkthrough', async (): Promise<void> => {
+	const { frame } = await openFixture('search', '', 'reading.html');
+	await frame.getByRole('button', { name: 'Browse walkthroughs', exact: true }).click();
+	const chooser = frame.getByRole('dialog', { name: 'Search documents', exact: true });
+	await chooser.getByRole('option', { name: /Review queue/u }).click();
+	const player = frame.getByRole('region', { name: 'Walkthrough player', exact: true });
+	await expect.element(player).toBeVisible();
+	await expect.element(player.getByText('Inspect ownership.', { exact: true })).toBeVisible();
+});
