@@ -26,6 +26,7 @@ import { renderThemedDiagram } from '../render/diagram.ts';
 import { hasGraphEdges } from '../render/graph-source.ts';
 import { renderChoiceTitle, renderMarkdownContent } from '../render/markdown-content.ts';
 import { checkAttributes, closest, taughtElements, vocabulary } from '../vocabulary.ts';
+import { readPageMarkup } from './design-authoring/design-page-markup.ts';
 import { sectionMarkupProblem } from './design-authoring/section-layout.ts';
 import { checkDesignMarkup } from './design-markup.ts';
 import { checkMapMarkup } from './map-markup.ts';
@@ -104,6 +105,26 @@ export async function documentFragmentIds(
 			targets.add(id);
 	}
 	if (!bindsRuntime) return targets;
+	// The initiative authoring checker owns typed record placement and its anchor grammar.
+	// The compiler checks raw linked HTML too, not just the prepared literal-ID projection.
+	if (
+		elements.some((element) => {
+			const attrs = attributeMap(element);
+			return (
+				!attrs.has('id') &&
+				(attrs.has('data-design-record') ||
+					(element.tagName === 'ex-section-item' && attrs.has('record')))
+			);
+		})
+	) {
+		try {
+			for (const anchor of readPageMarkup(html, 'linked document').recordAnchors)
+				targets.add(anchor);
+		} catch {
+			// A malformed declaration is not a valid virtual anchor. Prepared documents
+			// already contribute their literal IDs above.
+		}
+	}
 	const owners = elements.filter((element): boolean => element.tagName === 'ex-nav');
 	const defaultScope =
 		elements.find((element): boolean => ['ex-document', 'main'].includes(element.tagName)) ??

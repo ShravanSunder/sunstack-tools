@@ -779,7 +779,7 @@ test.each([
 	{ width: 390, theme: 'light' },
 	{ width: 390, theme: 'dark' },
 ])(
-	'hierarchical Pages shows its direct family and preserves its placement at $width in $theme',
+	'hierarchical Pages shows its direct family and scopes More pages to parent siblings at $width in $theme',
 	async ({ width, theme }): Promise<void> => {
 		await page.viewport(width, 1000);
 		const { document: fixture, frame } = await openFixture(
@@ -839,6 +839,13 @@ test.each([
 		const selection = requiredElement(menu, 'a[aria-current="page"]');
 		expect(selection.textContent).toBe('Specification');
 		expect(fixture.activeElement).toBe(selection);
+		const more = requiredElement(menu, 'button[data-page-relation="more"]');
+		expect(more.textContent).toBe('More pages · 1');
+		expect(more.previousElementSibling?.textContent).toBe('Project');
+		expect(more.nextElementSibling?.textContent).toBe('Requirements');
+		expect(more.querySelector('.ph-list')).not.toBeNull();
+		expect(more.getBoundingClientRect().x).toBe(selection.getBoundingClientRect().x);
+		expect(more.getBoundingClientRect().width).toBe(selection.getBoundingClientRect().width);
 		const sibling = requiredElement(menu, 'a[data-page-relation="sibling"]');
 		expect(sibling.getBoundingClientRect().x).toBe(selection.getBoundingClientRect().x);
 		expect(sibling.getBoundingClientRect().width).toBe(selection.getBoundingClientRect().width);
@@ -879,12 +886,25 @@ test.each([
 		expect(fixture.activeElement?.textContent).toBe('Directory page');
 		await userEvent.keyboard('{Home}');
 		expect(fixture.activeElement?.textContent).toBe('Project');
-		await userEvent.keyboard('p{Control>}k{/Control}');
+		await userEvent.keyboard('{ArrowDown}');
+		expect(fixture.activeElement).toBe(more);
+		await userEvent.keyboard('{Enter}');
 		const search = frame.getByRole('dialog', {
 			name: 'Search documents',
 			exact: true,
 			includeHidden: true,
 		});
+		await expect.element(search).toBeVisible();
+		expect(menu.matches(':popover-open')).toBe(false);
+		expect(
+			[...fixture.querySelectorAll('.ex-command-results strong')].map((row) => row.textContent),
+		).toEqual(['Other project']);
+		await expect.element(search.getByRole('option', { name: /Other project/ })).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => fixture.activeElement).toBe(more);
+		expect(menu.matches(':popover-open')).toBe(true);
+		expect(selection.getAttribute('aria-current')).toBe('page');
+		await userEvent.keyboard('p{Control>}k{/Control}');
 		await expect.element(search).toBeVisible();
 		expect(fixture.querySelectorAll('.ex-command-results strong').length).toBeGreaterThan(1);
 		await userEvent.keyboard('{Control>}k{/Control}');

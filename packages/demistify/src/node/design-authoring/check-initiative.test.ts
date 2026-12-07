@@ -968,7 +968,12 @@ export default { projects: { notes: { design: notesDesign, number: 1 } }, decisi
 }
 
 function initiativeRecordPage(title: string): string {
-	return `<!doctype html><title>${title}</title><meta name="demistify-records" content="records.generated.js"><p data-design-record="initiative/D1"></p>`;
+	return `<!doctype html><html><head><title>${title}</title>
+<link rel="stylesheet" href="https://demistify.getagentstudio.dev/v1/theme.css">
+<script type="module" src="https://demistify.getagentstudio.dev/v1/runtime.js"></script></head><body>
+<ex-nav for="content" src="./navigation.generated.json"></ex-nav><ex-document id="content">
+<h1>${title}</h1><ex-section id="settled" title="You decided" holds="settled"></ex-section><ex-section-item record="initiative/D1"></ex-section-item>
+</ex-document></body></html>`;
 }
 
 it('places initiative records on initiative pages and warns about pages nothing registers', async (): Promise<void> => {
@@ -1007,6 +1012,27 @@ sources: [{ href: 'evidence.txt', excerpt: 'Use the current result.' }] }];`,
 		expect(view.records.find(({ id }) => id === 'initiative/D1')?.destination?.page).toBe(
 			'decisions.html',
 		);
+
+		const source = join(root, 'overview.source.html');
+		const output = join(root, 'overview-preview.html');
+		await writeFile(
+			source,
+			`<!doctype html><html><head><title>Initiative overview</title>
+<link rel="stylesheet" href="https://demistify.getagentstudio.dev/v1/theme.css">
+<script type="module" src="https://demistify.getagentstudio.dev/v1/runtime.js"></script></head><body>
+<ex-nav for="content" src="./navigation.generated.json"></ex-nav><ex-document id="content">
+<ex-initiative-overview src="./initiative.generated.json"></ex-initiative-overview>
+</ex-document></body></html>`,
+		);
+		await run(process.execPath, [cli, 'overview', source, output]);
+		expect(await readFile(output, 'utf8')).toContain('Projects by initiative level');
+		expect(await readFile(join(root, 'decisions.html'), 'utf8')).toBe(
+			initiativeRecordPage('Shared decisions'),
+		);
+		expect(await readFile(join(project, 'index.html'), 'utf8')).toBe(fixturePage);
+		// The source and output are disposable compiler fixtures, not registered initiative pages.
+		await rm(source);
+		await rm(output);
 
 		await writeFile(join(root, 'initiative.ts'), initiativeWithPages('[]'));
 		const unregistered = await check();
