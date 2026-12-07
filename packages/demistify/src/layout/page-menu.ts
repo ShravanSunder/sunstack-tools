@@ -1,11 +1,14 @@
+import type { SearchDestination } from '../core/document-search.ts';
 import { createPhosphorIcon } from '../core/icons.ts';
 import type { NavigationPage } from '../core/shared-navigation.ts';
 import { NavigationGuide } from './navigation-guide.ts';
 import type { LoadedNavigation } from './shared-navigation.ts';
 
 interface PageMenuContent {
-	readonly controls: readonly HTMLAnchorElement[];
+	readonly controls: readonly (HTMLAnchorElement | HTMLButtonElement)[];
 }
+
+export type OpenSiblingPages = (pages: readonly SearchDestination[], restore: () => void) => void;
 
 function pageAddress(href: string, base: string): string {
 	const address = new URL(href, base);
@@ -23,7 +26,7 @@ export function currentNavigationPage(source: LoadedNavigation): NavigationPage 
 export class PageMenuIsland extends HTMLElement {
 	private readonly rows = document.createElement('div');
 	private readonly guide = new NavigationGuide(this.rows);
-	private controls: readonly HTMLAnchorElement[] = [];
+	private controls: readonly (HTMLAnchorElement | HTMLButtonElement)[] = [];
 
 	connectedCallback(): void {
 		this.guide.replaceRows(this.controls);
@@ -33,7 +36,11 @@ export class PageMenuIsland extends HTMLElement {
 		this.guide.disconnect();
 	}
 
-	render(source: LoadedNavigation, current: NavigationPage): PageMenuContent {
+	render(
+		source: LoadedNavigation,
+		current: NavigationPage,
+		openSiblingPages: OpenSiblingPages,
+	): PageMenuContent {
 		const pages = source.navigation.pages;
 		const parent = pages.find((page) => page.id === current.parent);
 		const peers = pages.filter((page) => page.parent === current.parent);
@@ -61,7 +68,51 @@ export class PageMenuIsland extends HTMLElement {
 			return entry;
 		}
 
-		const controls = parent ? [link(parent, 'parent')] : [];
+		const controls: (HTMLAnchorElement | HTMLButtonElement)[] = parent
+			? [link(parent, 'parent')]
+			: [];
+		const parentPeers = parent
+			? pages.filter((page) => page.parent === parent.parent && page.id !== parent.id)
+			: [];
+		if (parent && parentPeers.length) {
+			const ancestors: string[] = [];
+			const seen = new Set([parent.id]);
+			for (
+				let ancestor = pages.find((page) => page.id === parent.parent);
+				ancestor && !seen.has(ancestor.id);
+				ancestor = pages.find((page) => page.id === ancestor?.parent)
+			) {
+				seen.add(ancestor.id);
+				ancestors.unshift(ancestor.title);
+			}
+			const browse = document.createElement('button');
+			browse.type = 'button';
+			browse.dataset['pageRelation'] = 'more';
+			browse.dataset['pageDepth'] = String(currentDepth);
+			browse.setAttribute('aria-haspopup', 'dialog');
+			const label = document.createElement('span');
+			label.textContent = `More pages · ${parentPeers.length}`;
+			browse.append(createPhosphorIcon('list'), label);
+			browse.addEventListener('click', (): void => {
+				this.hidePopover();
+				openSiblingPages(
+					parentPeers.map((peer): SearchDestination => ({
+						kind: 'page',
+						title: peer.title,
+						pageTitle: peer.title,
+						ancestors,
+						href: new URL(peer.href, source.sourceUrl).href,
+						icon: peer.icon,
+					})),
+					(): void => {
+						if (!this.isConnected) return;
+						this.showPopover();
+						browse.focus({ preventScroll: true });
+					},
+				);
+			});
+			controls.push(browse);
+		}
 		const currentLink = link(current, 'current');
 		for (const peer of peers) {
 			if (peer.id === current.id)

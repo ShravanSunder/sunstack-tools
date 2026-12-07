@@ -74,7 +74,7 @@ Markdown islands render GFM tables, fenced code, nested/task lists, links, image
 
 ## Pages, headings and presentations
 
-Declare one native page-link list on each file. Its first link is Home; the matching URL supplies the current page name. The header shows the current page title. The Pages dropdown shows the parent when present, the current page among its siblings, and the current page’s direct children. Real headings populate the left-hand On this page outline, with indentation for nested headings. Captions do not add outline entries. Walkthroughs and Theme use the same navigation system.
+Declare one native page-link list on each file. Its first link is Home; the matching URL supplies the current page name. The header shows the current page title. The Pages dropdown shows the parent when present, the current page among its siblings, and the current page’s direct children. More pages opens collection search scoped to the parent’s siblings, without listing those pages inline. Real headings populate the left-hand On this page outline, with indentation for nested headings. Captions do not add outline entries. Walkthroughs and Theme use the same navigation system.
 
 ```html
 <ex-nav for="content"

@@ -2,7 +2,7 @@ import { readIcon } from '../core/head.ts';
 import { createIconButton } from '../core/icons.ts';
 import type { NavigationPage } from '../core/shared-navigation.ts';
 import { subjectIcons } from '../core/subject-icons.ts';
-import { currentNavigationPage, PageMenuIsland } from './page-menu.ts';
+import { currentNavigationPage, PageMenuIsland, type OpenSiblingPages } from './page-menu.ts';
 import type { LoadedNavigation } from './shared-navigation.ts';
 
 // Registered page IDs start with a letter. The current document may be outside that registry.
@@ -55,6 +55,7 @@ export function createDocumentToolbar(
 	pageLinks: readonly HTMLAnchorElement[],
 	sharedSource: LoadedNavigation | undefined,
 	title: string,
+	openSiblingPages: OpenSiblingPages,
 ): DocumentToolbar {
 	const element = document.createElement('header');
 	element.className = 'ex-document-toolbar';
@@ -72,7 +73,7 @@ export function createDocumentToolbar(
 	const hint = document.createElement('kbd');
 	hint.className = 'ex-shortcut-hint';
 	hint.textContent = 'P';
-	const { controls } = pagePanel.render(source, current);
+	const { controls } = pagePanel.render(source, current, openSiblingPages);
 	const label = document.createElement('span');
 	label.className = 'ex-page-menu-label';
 	const updateTitle = (name: string): void => {

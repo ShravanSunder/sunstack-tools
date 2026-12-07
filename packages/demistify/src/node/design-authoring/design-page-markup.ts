@@ -29,6 +29,7 @@ interface ChoiceOptionBinding extends MarkupRange {
 
 export interface PageMarkup {
 	readonly ids: Set<string>;
+	readonly recordAnchors: Set<string>;
 	readonly sectionLayout: SectionLayout;
 	readonly links: string[];
 	readonly navigationSources: string[];
@@ -104,6 +105,7 @@ export function readPageMarkup(html: string, file: string): PageMarkup {
 	const elements: DefaultTreeAdapterMap['element'][] = [];
 	const result: Omit<PageMarkup, 'sectionLayout'> = {
 		ids: new Set(),
+		recordAnchors: new Set(),
 		links: [],
 		navigationSources: [],
 		deliverySources: [],
@@ -118,6 +120,10 @@ export function readPageMarkup(html: string, file: string): PageMarkup {
 		if (result.ids.has(anchor))
 			throw new Error(`Duplicate HTML id or record placement "${anchor}" in ${file}.`);
 		result.ids.add(anchor);
+	}
+	function addRecordAnchor(anchor: string): void {
+		addAnchor(anchor);
+		result.recordAnchors.add(anchor);
 	}
 	function visit(node: DefaultTreeAdapterMap['node']): void {
 		if ('attrs' in node) {
@@ -157,8 +163,8 @@ export function readPageMarkup(html: string, file: string): PageMarkup {
 				);
 			const need = get('data-design-need');
 			const status = get('data-design-status');
-			const anchor = reference ?? id;
-			if (anchor) addAnchor(anchor);
+			if (reference) addRecordAnchor(reference);
+			else if (id) addAnchor(id);
 			if (reference !== undefined || need !== undefined || status !== undefined) {
 				const binding = choiceChild ?? node;
 				const location = binding.sourceCodeLocation;
@@ -218,7 +224,7 @@ export function readPageMarkup(html: string, file: string): PageMarkup {
 					const options: ChoiceOptionBinding[] = [];
 					let hasExplanation = false;
 					if (sectionReference || tag === 'ex-choice') {
-						addAnchor(decisionDetailsId(reference));
+						addRecordAnchor(decisionDetailsId(reference));
 					}
 					if (tag === 'ex-choice') {
 						for (const child of binding.childNodes) {
@@ -273,8 +279,8 @@ export function readPageMarkup(html: string, file: string): PageMarkup {
 								start: opening.startOffset,
 								end: opening.endOffset,
 							});
-							addAnchor(oldAnchor ?? `${reference}--${option}`);
-							addAnchor(detailsAnchor);
+							addRecordAnchor(oldAnchor ?? `${reference}--${option}`);
+							addRecordAnchor(detailsAnchor);
 						}
 					}
 					result.placements.push({
