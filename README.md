@@ -165,7 +165,9 @@ Mechanical checks run locally. Evidence selection sends bounded candidate and
 shared field views; asking rules send a piece's bounded field view to the
 configured backend. Such work needs
 `decision_model: { "model": "jev-latest" }` and an OpenRouter key
-from `OPENROUTER_API_KEY` or the OS credential store. The default endpoint is `https://openrouter.ai/api/v1/systemone`.
+from the first nonblank value of `SUNSTACK_OPENROUTER_API_KEY`, then
+`OPENROUTER_API_KEY`, with the OS credential store as a fallback.
+The default endpoint is `https://openrouter.ai/api/v1/systemone`.
 The environment wins without touching the store. To save the current environment
 key to macOS Keychain or Linux Secret Service, run `sunstack credentials save`;
 ordinary model runs never save it automatically. The command is listed in `sunstack --help`.

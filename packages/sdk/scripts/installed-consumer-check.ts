@@ -125,6 +125,7 @@ const sdkSpecifier =
 
 // Examples run keyless: no provider request can be made from this check.
 const keyless: NodeJS.ProcessEnv = { ...process.env, SUNSTACK_CREDENTIAL_STORE: 'off' };
+delete keyless['SUNSTACK_OPENROUTER_API_KEY'];
 delete keyless['OPENROUTER_API_KEY'];
 delete keyless['SUNSTACK_JEV_ENDPOINT'];
 
