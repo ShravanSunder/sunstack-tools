@@ -7,9 +7,9 @@ import { CodeIsland, CodeNoteIsland } from './islands/code.ts';
 import { CommentsIsland } from './islands/comments.ts';
 import { CompareIsland } from './islands/compare.ts';
 import { DeliverablesIsland } from './islands/deliverables.ts';
+import { DirectoryFiltersIsland } from './islands/directory-filters.ts';
 import { DrawerIsland } from './islands/drawer.ts';
 import { EvidenceTraceIsland } from './islands/evidence-trace.ts';
-import { ExplorerIsland } from './islands/explorer.ts';
 import { FileTreeIsland } from './islands/file-tree.ts';
 import { GalleryIsland } from './islands/gallery.ts';
 import { InitiativeOverviewIsland } from './islands/initiative-overview.ts';
@@ -19,10 +19,9 @@ import { MermaidIsland } from './islands/mermaid.ts';
 import { OverviewDetailsIsland } from './islands/overview-details.ts';
 import { PreformattedIsland } from './islands/preformatted.ts';
 import { ProjectOverviewIsland } from './islands/project-overview.ts';
+import { SectionIsland } from './islands/section.ts';
 import { BadgeIsland, BreakdownIsland, ProgressIsland } from './islands/small-parts.ts';
 import { StatIsland } from './islands/stat.ts';
-import { FoldToggleIsland, SectionIsland } from './islands/story-section.ts';
-import { StoryIsland } from './islands/story.ts';
 import { TabsIsland } from './islands/tabs.ts';
 import { TreeIsland } from './islands/tree.ts';
 import { ArrowIsland } from './layout/arrows.ts';
@@ -37,19 +36,13 @@ import { installRoutes, RouteElement, StepElement } from './layout/route.ts';
 import { placeSectionItems, SectionItemIsland } from './layout/section-items.ts';
 import { installArrowTracing } from './layout/trace.ts';
 
-// The custom-element registry requires a distinct constructor for each name.
-class TimelineAlias extends EvidenceTraceIsland {}
-
 // A board is defined first so it arranges its children before they upgrade.
 const islands = [
 	['ex-board', BoardIsland],
 	['ex-region', RegionIsland],
 	['ex-trace', EvidenceTraceIsland],
-	['ex-timeline', TimelineAlias],
-	['ex-story', StoryIsland],
 	['ex-section', SectionIsland],
 	['ex-section-item', SectionItemIsland],
-	['ex-fold-toggle', FoldToggleIsland],
 	['ex-markdown', MarkdownIsland],
 	['ex-option', OptionIsland],
 	['ex-choice', ChoiceIsland],
@@ -65,8 +58,8 @@ const islands = [
 	['ex-file-tree', FileTreeIsland],
 	['ex-gallery', GalleryIsland],
 	['ex-pre', PreformattedIsland],
-	['ex-explorer', ExplorerIsland],
 	['ex-deliverables', DeliverablesIsland],
+	['ex-directory-filters', DirectoryFiltersIsland],
 	['ex-initiative-overview', InitiativeOverviewIsland],
 	['ex-project-overview', ProjectOverviewIsland],
 	['ex-tree', TreeIsland],

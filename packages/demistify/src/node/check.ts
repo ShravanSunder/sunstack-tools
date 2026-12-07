@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { type DefaultTreeAdapterMap, parse } from 'parse5';
 
 import { parseDeliverablesView } from '../core/deliverables-view.ts';
+import { directoryFilterSchema } from '../core/directory-filters.ts';
 import { availableHeadingFragment, headingSlug } from '../core/heading-fragments.ts';
 import { parseInitiativeView } from '../core/initiative-view.ts';
 import { parseMarkdownSource } from '../core/markdown-source.ts';
@@ -20,16 +21,16 @@ import {
 	type ProgressValue,
 } from '../core/small-parts.ts';
 import { normalizeIslandText } from '../core/source-text.ts';
-import { parseGraphDocument } from '../explorer/graph-document.ts';
 import { parseCode } from '../render/code-lines.ts';
 import { renderThemedDiagram } from '../render/diagram.ts';
 import { hasGraphEdges } from '../render/graph-source.ts';
 import { renderChoiceTitle, renderMarkdownContent } from '../render/markdown-content.ts';
 import { checkAttributes, closest, taughtElements, vocabulary } from '../vocabulary.ts';
+import { readPageMarkup } from './design-authoring/design-page-markup.ts';
+import { sectionMarkupProblem } from './design-authoring/section-layout.ts';
 import { checkDesignMarkup } from './design-markup.ts';
 import { checkMapMarkup } from './map-markup.ts';
 import { checkSharedNavigation, checkSharedTreeMarkup } from './shared-navigation-markup.ts';
-import { checkStoryMarkup } from './story-markup.ts';
 
 type Element = DefaultTreeAdapterMap['element'];
 type ParentNode = DefaultTreeAdapterMap['parentNode'];
@@ -104,6 +105,26 @@ export async function documentFragmentIds(
 			targets.add(id);
 	}
 	if (!bindsRuntime) return targets;
+	// The initiative authoring checker owns typed record placement and its anchor grammar.
+	// The compiler checks raw linked HTML too, not just the prepared literal-ID projection.
+	if (
+		elements.some((element) => {
+			const attrs = attributeMap(element);
+			return (
+				!attrs.has('id') &&
+				(attrs.has('data-design-record') ||
+					(element.tagName === 'ex-section-item' && attrs.has('record')))
+			);
+		})
+	) {
+		try {
+			for (const anchor of readPageMarkup(html, 'linked document').recordAnchors)
+				targets.add(anchor);
+		} catch {
+			// A malformed declaration is not a valid virtual anchor. Prepared documents
+			// already contribute their literal IDs above.
+		}
+	}
 	const owners = elements.filter((element): boolean => element.tagName === 'ex-nav');
 	const defaultScope =
 		elements.find((element): boolean => ['ex-document', 'main'].includes(element.tagName)) ??
@@ -149,6 +170,15 @@ export interface Finding {
 }
 
 const elementAliases: Readonly<Record<string, string>> = {
+	'ex-story': 'ex-section with ex-section-item and native details',
+	'ex-fold-toggle': 'native details',
+	'ex-timeline': 'ex-trace',
+	'ex-explorer': 'ex-tree or ex-mermaid',
+	'ex-zoom': 'ex-mermaid with its built-in controls',
+	'ex-decision': 'ex-choice',
+	'ex-diagram-diff': 'ex-diff',
+	'ex-layer': 'ex-layers',
+	'ex-requirements': 'ex-tree',
 	'ex-diagram': 'ex-mermaid',
 	'ex-chart': 'ex-mermaid (xychart-beta)',
 	'ex-graph': 'ex-mermaid',
@@ -361,8 +391,10 @@ export async function checkHtml(source: string, options: CheckOptions = {}): Pro
 			...(edit ? { edit } : {}),
 		});
 	};
-	for (const problem of checkStoryMarkup(elements))
-		report(problem.element, 'error', problem.rule, problem.message);
+	for (const element of elements) {
+		const problem = sectionMarkupProblem(element);
+		if (problem) report(element, 'error', 'section', problem);
+	}
 
 	// Ids outside SVG, and words in diagram sources (route steps may target diagram nodes).
 	const ids = new Map<string, Element>();
@@ -463,6 +495,37 @@ export async function checkHtml(source: string, options: CheckOptions = {}): Pro
 				'gallery-page',
 				'A Gallery needs a dedicated page: one <ex-gallery> directly in <ex-document>, with only an optional preceding <h1>. Move prose to another page and link here; use an ordinary <figure> for an inline picture.',
 			);
+		if (name === 'ex-directory-filters') {
+			if (elements.filter((item) => item.tagName === 'ex-directory-filters').length > 1)
+				report(element, 'error', 'directory-filters', 'Use one directory filter per page.');
+			try {
+				const filterSource = element.childNodes
+					.filter(isElement)
+					.find(
+						(child) =>
+							child.tagName === 'script' && attributeMap(child).get('type') === 'application/json',
+					);
+				const data = directoryFilterSchema.parse(
+					JSON.parse(filterSource ? textOf(filterSource) : 'null'),
+				);
+				const rows = [...walk(element)].filter(
+					(child) =>
+						child.tagName === 'tr' &&
+						child.parentNode &&
+						isElement(child.parentNode) &&
+						child.parentNode.tagName === 'tbody',
+				);
+				if (rows.length !== data.rows.length)
+					throw new Error('Directory rows and filter records must match.');
+			} catch (error) {
+				report(
+					element,
+					'error',
+					'directory-filters',
+					error instanceof Error ? error.message : 'Invalid directory filter data.',
+				);
+			}
+		}
 		if (name === 'link' && /theme\.css(\?|$)/.test(attributes.get('href') ?? '')) loadsTheme = true;
 		if (name === 'script' && runtimeSource.test(attributes.get('src') ?? '')) loadsRuntime = true;
 		if (name === 'style')
@@ -689,51 +752,18 @@ export async function checkHtml(source: string, options: CheckOptions = {}): Pro
 			}
 		}
 
-		if (name === 'ex-explorer') {
-			const file = attributes.get('src');
-			const script = element.childNodes
-				.filter(isElement)
-				.find(
-					(child): boolean =>
-						child.tagName === 'script' && attributeMap(child).get('type') === 'application/json',
-				);
-			// oxlint-disable-next-line no-await-in-loop -- external content is checked in page order, once per explorer.
-			const external = file && options.readSource ? await options.readSource(file) : undefined;
-			const content = external ?? (script ? textOf(script) : undefined);
-			if (content === undefined)
-				report(
-					element,
-					'error',
-					'explorer',
-					file
-						? `Cannot read explorer source "${file}"; provide the file next to the page.`
-						: 'ex-explorer needs src or an application/json block.',
-				);
-			else {
-				try {
-					const graph = parseGraphDocument(JSON.parse(content));
-					const selected = attributes.get('selected');
-					if (selected && !graph.nodes.some((node): boolean => node.id === selected))
-						report(
-							element,
-							'error',
-							'explorer',
-							`Unknown initial graph selection: ${selected}.`,
-							'selected',
-						);
-				} catch (error) {
-					report(
-						element,
-						'error',
-						'explorer',
-						error instanceof Error ? error.message : 'Invalid explorer data.',
-					);
-				}
-			}
-		}
-
 		if (
-			['ex-deliverables', 'ex-initiative-overview', 'ex-project-overview'].includes(name) &&
+			[
+				'ex-deliverables',
+				'ex-initiative-overview',
+				'ex-project-overview',
+				'ex-milestone-overview',
+				'ex-projects-directory',
+				'ex-milestones-directory',
+				'ex-decisions-directory',
+				'ex-work-log-directory',
+				'ex-work-log-page',
+			].includes(name) &&
 			options.readSource
 		) {
 			const file = attributes.get('src')?.trim();
@@ -756,7 +786,7 @@ export async function checkHtml(source: string, options: CheckOptions = {}): Pro
 			}
 		}
 
-		if (name === 'ex-trace' || name === 'ex-timeline') {
+		if (name === 'ex-trace') {
 			for (const child of element.childNodes.filter(isElement)) {
 				const summaries = child.childNodes
 					.filter(isElement)

@@ -2,26 +2,19 @@ import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 
 import typescript from 'typescript';
-import { z } from 'zod';
 
+import { readerEntityVisuals } from '../../core/icons.ts';
 import type { InitiativeView, ProjectRecord } from '../../core/initiative-view.ts';
+import { deliveryMapGroups } from '../../core/map-kind.ts';
+import { milestoneRecordsSchema, type MilestoneRecord } from '../../core/scoped-reader-view.ts';
 import type { NavigationTarget, SharedMapNode } from '../../core/shared-navigation.ts';
 import type { NavigationRegistry } from './design-navigation.ts';
 import { readLiteral } from './read-design.ts';
 
-const milestoneList = z.array(
-	z.object({
-		id: z.string().min(1),
-		title: z.string().min(1),
-		core: z.array(z.string().regex(/^[A-Za-z][A-Za-z0-9-]*\/DEL-[A-Za-z0-9-]+$/)),
-	}),
-);
-type Milestone = z.infer<typeof milestoneList>[number];
-
 export async function readMapMilestones(
 	root: string,
 	read: (file: string) => Promise<string>,
-): Promise<readonly Milestone[]> {
+): Promise<readonly MilestoneRecord[]> {
 	const file = join(root, 'milestones.ts');
 	const text = await read(file).catch((error: unknown): string | undefined => {
 		if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
@@ -31,13 +24,13 @@ export async function readMapMilestones(
 	const source = typescript.createSourceFile(file, text, typescript.ScriptTarget.ES2022, true);
 	for (const statement of source.statements) {
 		if (typescript.isExportAssignment(statement) && !statement.isExportEquals)
-			return milestoneList.parse(readLiteral(statement.expression, source));
+			return milestoneRecordsSchema.parse(readLiteral(statement.expression, source));
 		if (!typescript.isVariableStatement(statement)) continue;
 		const declaration = statement.declarationList.declarations.find(
 			(item) => typescript.isIdentifier(item.name) && item.name.text === 'milestones',
 		);
 		if (declaration?.initializer)
-			return milestoneList.parse(readLiteral(declaration.initializer, source));
+			return milestoneRecordsSchema.parse(readLiteral(declaration.initializer, source));
 	}
 	throw new Error(`${file}: declare a literal milestones array.`);
 }
@@ -46,7 +39,7 @@ interface MapInputs {
 	readonly root: string;
 	readonly registry: NavigationRegistry;
 	readonly view: InitiativeView;
-	readonly milestones: readonly Milestone[];
+	readonly milestones: readonly MilestoneRecord[];
 	readonly homeFragments: ReadonlySet<string>;
 	readonly guides: ReadonlyMap<string, readonly SharedMapNode[]>;
 }
@@ -57,12 +50,12 @@ type MapNode = SharedMapNode & {
 type Destination = { readonly page: string; readonly fragment?: string | undefined };
 
 const typeIcons = {
-	need: 'user',
-	rule: 'book-open',
-	realization: 'gear',
-	'planned-check': 'test-tube',
-	choice: 'git-branch',
-	ruling: 'git-branch',
+	need: readerEntityVisuals.requirements.icon,
+	rule: readerEntityVisuals.specification.icon,
+	realization: readerEntityVisuals.program.icon,
+	'planned-check': readerEntityVisuals.verification.icon,
+	choice: readerEntityVisuals.decision.icon,
+	ruling: readerEntityVisuals.decision.icon,
 	assumption: 'key',
 } as const satisfies Record<ProjectRecord['kind'], SharedMapNode['icon']>;
 
@@ -76,7 +69,12 @@ const recordKinds = {
 	assumption: 'assumption',
 } as const satisfies Record<ProjectRecord['kind'], MapNode['kind']>;
 
-function group(id: string, title: string, children: readonly SharedMapNode[]): MapNode[] {
+function group(
+	id: string,
+	title: string,
+	children: readonly SharedMapNode[],
+	icon: SharedMapNode['icon'] = 'folder',
+): MapNode[] {
 	return children.length
 		? [
 				{
@@ -84,11 +82,20 @@ function group(id: string, title: string, children: readonly SharedMapNode[]): M
 					kind: 'group',
 					title,
 					count: children.length,
-					icon: 'folder',
+					icon,
 					children: [...children],
 				},
 			]
 		: [];
+}
+
+function deliveryGroup(
+	deliverableId: string,
+	key: keyof typeof deliveryMapGroups,
+	children: readonly SharedMapNode[],
+): MapNode[] {
+	const { title, icon } = deliveryMapGroups[key];
+	return group(`${deliverableId}:${key}`, title, children, icon);
 }
 
 function status(state: string): SharedMapNode['status'] {
@@ -136,7 +143,6 @@ export function buildGeneratedMap({
 	if (!home) return [];
 	const records = new Map(view.records.map((record) => [record.id, record]));
 	const deliverables = Object.values(view.deliverables);
-	const milestonesByDeliverable = new Map<string, MapNode[]>();
 	const mapDeliverables = new Map<string, MapNode>();
 
 	function target(destination: Destination | undefined): NavigationTarget | undefined {
@@ -174,7 +180,7 @@ export function buildGeneratedMap({
 			id,
 			kind: 'deliverable',
 			title: `${deliverable.id.split('/')[1]} · ${deliverable.title}`,
-			icon: 'package',
+			icon: readerEntityVisuals.deliverable.icon,
 			status: status(deliverable.state),
 			target: deliverable.kind === 'core' ? target(deliverable.links.plan) : undefined,
 			children: [],
@@ -185,40 +191,24 @@ export function buildGeneratedMap({
 	const milestoneNodes: MapNode[] = milestones.map((milestone) => {
 		const id = `milestone:${milestone.id}`;
 		const fragment = `ms_${milestone.id}`;
-		for (const deliverableId of milestone.core)
-			if (!view.deliverables[deliverableId])
-				throw new Error(
-					`Milestone ${milestone.id} references unknown deliverable ${deliverableId}.`,
-				);
 		const node: MapNode = {
 			id,
 			kind: 'milestone',
 			title: milestone.title,
-			icon: 'flag',
-			target: { page: home.id, ...(homeFragments.has(fragment) && { fragment }) },
+			icon: readerEntityVisuals.milestone.icon,
+			target: milestone.overview
+				? target({ page: milestone.overview })
+				: { page: home.id, ...(homeFragments.has(fragment) && { fragment }) },
 			children: [],
 		};
-		node.children.push(
-			...view.order.flatMap((project) =>
-				group(
-					`${id}:${project}`,
-					view.projects[project]?.title ?? project,
-					deliverables.flatMap((deliverable) => {
-						if (
-							!deliverable.id.startsWith(`${project}/`) ||
-							!milestone.core.includes(deliverable.id)
-						)
-							return [];
-						const full = mapDeliverables.get(deliverable.id);
-						if (!full) return [];
-						const memberships = milestonesByDeliverable.get(deliverable.id) ?? [];
-						memberships.push(node);
-						milestonesByDeliverable.set(deliverable.id, memberships);
-						return [reference(id, full)];
-					}),
-				),
-			),
-		);
+		for (const deliverableId of new Set(milestone.core)) {
+			const full = mapDeliverables.get(deliverableId);
+			if (!full)
+				throw new Error(
+					`Milestone ${milestone.id} references unknown deliverable ${deliverableId}.`,
+				);
+			node.children.push(reference(id, full));
+		}
 		return node;
 	});
 
@@ -236,54 +226,33 @@ export function buildGeneratedMap({
 			),
 		);
 		full.children.push(
-			...group(
-				`${id}:needs`,
-				'Needs',
+			...deliveryGroup(
+				id,
+				'needs',
 				[...needs].flatMap((need) =>
 					mapRecord(id, { id: need, label: records.get(need)?.title ?? need }),
 				),
 			),
-			...group(
-				`${id}:rules`,
-				'Rules',
+			...deliveryGroup(
+				id,
+				'rules',
 				links.rules.flatMap((link) => mapRecord(id, link)),
 			),
-			...group(
-				`${id}:realizations`,
-				'Realizations',
+			...deliveryGroup(
+				id,
+				'realizations',
 				links.designItems.flatMap((link) => mapRecord(id, link)),
 			),
-			...group(
-				`${id}:checks`,
-				'Checks',
+			...deliveryGroup(
+				id,
+				'checks',
 				links.verificationChecks.flatMap((link) => mapRecord(id, link)),
 			),
-			...group(
-				`${id}:governance`,
-				'Decided by',
+			...deliveryGroup(
+				id,
+				'governance',
 				links.governingItems.flatMap((link) => mapRecord(id, link)),
 			),
-			...group(
-				`${id}:work`,
-				'Work',
-				deliverable.implementation.issues.map((issue) => ({
-					id: `issue:${deliverable.id}/${issue.id}`,
-					kind: 'issue',
-					title: issue.title,
-					icon: 'bug',
-					target: full.target,
-					children: [],
-				})),
-			),
-			...group(`${id}:links`, 'Links', [
-				...deliverable.blockedBy.flatMap((prerequisite) => {
-					const prerequisiteNode = mapDeliverables.get(prerequisite);
-					return prerequisiteNode ? [reference(id, prerequisiteNode)] : [];
-				}),
-				...(milestonesByDeliverable.get(deliverable.id) ?? []).map((milestone) =>
-					reference(id, milestone),
-				),
-			]),
 		);
 	}
 
@@ -296,7 +265,7 @@ export function buildGeneratedMap({
 				kind: 'project',
 				title: project.title ?? name,
 				searchContext: project.achieves,
-				icon: 'folder',
+				icon: readerEntityVisuals.project.icon,
 				status: status(project.state),
 				target: project.firstPage ? target({ page: project.firstPage }) : undefined,
 				children: [...mapDeliverables].flatMap(([id, node]) =>
@@ -310,11 +279,11 @@ export function buildGeneratedMap({
 			id: 'initiative',
 			kind: 'initiative',
 			title: home.title,
-			icon: 'rocket',
+			icon: readerEntityVisuals.initiative.icon,
 			target: { page: home.id },
 			children: [
-				...group('milestones', 'Milestones', milestoneNodes),
-				...group('projects', 'Projects', projects),
+				...group('milestones', 'Milestones', milestoneNodes, readerEntityVisuals.milestone.icon),
+				...group('projects', 'Projects', projects, readerEntityVisuals.project.icon),
 				...group(
 					'guides',
 					'Guides',

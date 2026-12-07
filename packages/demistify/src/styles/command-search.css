@@ -9,7 +9,7 @@
 	padding: 0;
 	border: 1px solid var(--rule);
 	border-radius: var(--radius-lg);
-	background: var(--surface-content);
+	background: var(--surface-reader-sidebar);
 	color: var(--ink);
 	box-shadow: var(--shadow-float);
 	font: 400 18px/1.5 var(--font-body);
@@ -52,9 +52,9 @@
 .ex-command-results [role='option'] {
 	display: grid;
 	grid-template-columns: 20px minmax(0, 1fr) auto;
-	align-items: center;
+	align-items: start;
 	gap: var(--space-3);
-	padding: var(--space-3);
+	padding: var(--space-2) var(--space-3);
 	border-radius: var(--radius-sm);
 	color: var(--ink);
 	text-decoration: none;
@@ -66,8 +66,12 @@
 	padding-inline-start: calc(var(--space-3) + min(var(--ex-search-page-depth), 5) * var(--space-2));
 }
 .ex-command-results [role='option'] > .ph {
-	color: var(--accent);
+	color: var(--reader-icon-color, var(--accent));
 	font-size: 20px;
+	line-height: calc(18px * 1.4);
+}
+.ex-command-results [role='option'] > kbd {
+	align-self: center;
 }
 .ex-command-results strong {
 	display: block;

@@ -26,6 +26,7 @@ import {
 	planningViewsSchema,
 	themedPlanningMermaid,
 } from '../src/experiment-builders/planning-fixture.ts';
+import { readerDemoPages } from '../src/experiment-builders/reader-demo-pages.ts';
 import { applySvgTheme } from '../src/experiment-builders/svg-theme.ts';
 import type { AuthorUsageFile } from '../src/experiment-builders/usage-measurement.ts';
 
@@ -178,6 +179,11 @@ await writeFile(
 // grouped by experiment round; each round folder gets its own copy of the library.
 await cp('experiments/html-islands/media', `${outputDirectory}/media`, { recursive: true });
 await cp('experiments/agent-written', `${outputDirectory}/agent-written`, { recursive: true });
+await Promise.all(
+	Object.entries(readerDemoPages()).map(([filename, html]) =>
+		writeFile(`${outputDirectory}/agent-written/reader-demo/${filename}`, html),
+	),
+);
 await Promise.all(
 	(await readdir('experiments/agent-written', { withFileTypes: true }))
 		.filter((entry) => entry.isDirectory())

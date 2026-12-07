@@ -61,11 +61,13 @@ ex-document h2:not(ex-document :not(section, article, main, div, details, ex-mar
 	margin-top: var(--space-10);
 	margin-bottom: var(--space-2);
 }
-ex-document :is(p, li, dd, td) code:not(.ex-code-text, pre code) {
+ex-document :is(p, li, dd, td, summary) code:not(.ex-code-text, pre code) {
+	overflow-wrap: anywhere;
 	color: var(--patch);
 	background: color-mix(in srgb, var(--patch) 9%, var(--surface-page));
 }
 ex-document summary {
+	overflow-wrap: anywhere;
 	color: var(--accent);
 }
 
@@ -953,6 +955,10 @@ ex-board[data-mode='map'] ex-region[data-open] {
 
 /* Tree: a Markdown list as an outline, or as a left-to-right mind map when there is room. */
 ex-tree {
+	--tree-indent: var(--space-6);
+	--tree-control-column: 20px;
+	--tree-control-center: 10px;
+	--tree-line-center: calc(3px + var(--text-base) * 0.75);
 	display: block;
 	container-type: inline-size;
 	font: 400 var(--text-base) / 1.5 var(--font-display);
@@ -966,13 +972,51 @@ ex-tree li {
 	margin: 0;
 }
 ex-tree li > ul {
-	margin-left: 9px;
-	padding-left: var(--space-4);
-	border-left: 1px solid var(--rule);
+	margin-inline-start: 0;
+	padding-inline-start: var(--tree-indent);
+}
+/* In outline layouts, the parent stem joins each child's elbow on a fixed rail. */
+:where(ex-tree:not(.ex-tree-shared)) li {
+	position: relative;
+}
+:where(ex-tree:not(.ex-tree-shared)) li > ul > li::before,
+:where(ex-tree:not(.ex-tree-shared)) li > ul > li::after,
+:where(ex-tree:not(.ex-tree-shared)) li:not([data-collapsed]):has(> ul) > .ex-tree-node::before {
+	content: '';
+	position: absolute;
+	pointer-events: none;
+}
+:where(ex-tree:not(.ex-tree-shared)) li > ul > li::before {
+	inset-block: 0;
+	inset-inline-start: calc(var(--tree-control-center) - var(--tree-indent));
+	border-inline-start: 1px solid var(--rule);
+}
+:where(ex-tree:not(.ex-tree-shared)) li > ul > li:last-child::before {
+	inset-block-end: auto;
+	block-size: var(--tree-line-center);
+}
+:where(ex-tree:not(.ex-tree-shared)) li > ul > li::after {
+	inset-block-start: var(--tree-line-center);
+	inset-inline-start: calc(var(--tree-control-center) - var(--tree-indent));
+	inline-size: calc(var(--tree-indent) - 8px);
+	border-block-start: 1px solid var(--rule);
+}
+:where(ex-tree:not(.ex-tree-shared)) li > ul > li:not(:has(> ul))::after {
+	inline-size: calc(
+		var(--tree-indent) + var(--tree-control-column) - var(--tree-control-center) + var(--space-2)
+	);
+}
+:where(ex-tree:not(.ex-tree-shared)) li:not([data-collapsed]):has(> ul) > .ex-tree-node::before {
+	inset-inline-start: var(--tree-control-center);
+	inset-block-start: calc(var(--tree-line-center) + 8px);
+	inset-block-end: 0;
+	border-inline-start: 1px solid var(--rule);
 }
 .ex-tree-node {
+	position: relative;
 	display: grid;
-	grid-template-columns: 22px minmax(0, 1fr) auto;
+	grid-template-columns: var(--tree-control-column) minmax(0, max-content) max-content;
+	justify-content: start;
 	align-items: flex-start;
 	gap: 2px var(--space-2);
 	width: 100%;
@@ -980,7 +1024,7 @@ ex-tree li > ul {
 	padding: 3px 0;
 }
 ex-tree.ex-tree-icons .ex-tree-node {
-	grid-template-columns: 22px 18px minmax(0, 1fr) auto;
+	grid-template-columns: var(--tree-control-column) 18px minmax(0, max-content) max-content;
 }
 .ex-tree-label {
 	grid-column: 2;
@@ -1008,7 +1052,7 @@ ex-tree.ex-tree-icons .ex-tree-actions {
 	grid-column: 4;
 }
 .ex-tree-subject {
-	color: var(--ink-soft);
+	color: var(--reader-icon-color, var(--ink-soft));
 }
 .ex-tree-label > p {
 	margin: 0;
@@ -1017,18 +1061,41 @@ ex-tree.ex-tree-icons .ex-tree-actions {
 	margin-top: var(--space-2);
 }
 .ex-tree-node > .ex-tone-icon {
+	display: grid;
+	place-items: center;
+	block-size: calc(var(--tree-line-center) * 2 - 6px);
 	font-size: var(--text-md);
-	line-height: inherit;
+	line-height: 1;
 }
 /* Disclosure, meaning and destination each have their own column. */
 .ex-tree-disclosure {
-	width: 22px;
-	height: 22px;
-	border: 0;
-	background: transparent;
+	position: relative;
+	z-index: 1;
+	justify-self: center;
+	margin-block-start: calc(var(--tree-line-center) - 11px);
+	width: 16px;
+	height: 16px;
+	border: 1px solid var(--rule);
+	border-radius: 50%;
+	background: var(--surface-page);
+	color: var(--ink-soft);
 }
-.ex-tree-disclosure[aria-expanded='false'] .ph {
-	transform: rotate(-90deg);
+.ex-tree-node > .ex-tree-disclosure > .ph {
+	display: grid;
+	place-items: center;
+	inline-size: 10px;
+	block-size: 10px;
+	font-size: 10px;
+	line-height: 1;
+	transition: transform var(--motion-fast) var(--ease-out);
+}
+.ex-tree-disclosure[aria-expanded='true'] .ph {
+	transform: rotate(90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+	.ex-tree-node > .ex-tree-disclosure > .ph {
+		transition: none;
+	}
 }
 .ex-tree-go {
 	flex-shrink: 0;
@@ -1050,8 +1117,36 @@ ex-tree li:has(> ul) > .ex-tree-node .ex-tree-label {
 	font-size: var(--text-tree-root);
 	font-weight: 600;
 }
+.ex-tree-root > .ex-tree-node {
+	--tree-line-center: calc(3px + var(--text-tree-root) * 0.75);
+}
 .ex-tree-node a {
 	color: var(--accent);
+}
+.ex-requirement-tree li > ul {
+	margin-block-start: 0;
+}
+.ex-requirement-tree {
+	--tree-line-center: calc(3px + var(--text-md) * 0.75);
+}
+.ex-requirement-tree .ex-tree-requirement {
+	--tree-line-center: calc(3px + var(--text-lg) * 0.75);
+}
+.ex-requirement-tree .ex-tree-label {
+	color: var(--ink-soft);
+	font-size: var(--text-md);
+}
+.ex-requirement-tree .ex-tree-requirement .ex-tree-label {
+	color: var(--ink);
+	font-size: var(--text-lg);
+	font-weight: 650;
+}
+.ex-requirement-tree .ex-tree-requirement > .ex-tree-subject {
+	color: var(--reader-icon-color, var(--accent));
+}
+.ex-requirement-tree .ex-tree-label code {
+	margin-inline-end: var(--space-1);
+	white-space: nowrap;
 }
 @container (min-width: 640px) {
 	ex-tree[layout='map'] .ex-tree-body {
@@ -1086,6 +1181,9 @@ ex-tree li:has(> ul) > .ex-tree-node .ex-tree-label {
 	}
 	ex-tree[layout='map'] li > ul > li::before {
 		left: calc(-1 * var(--space-4));
+		border-inline-start: 0;
+		block-size: auto;
+		bottom: auto;
 	}
 	ex-tree[layout='map'] li > ul > li::after {
 		content: '';
@@ -1094,6 +1192,8 @@ ex-tree li:has(> ul) > .ex-tree-node .ex-tree-label {
 		bottom: 0;
 		left: calc(-1 * var(--space-4));
 		border-left: 1.5px solid var(--rule);
+		border-block-start: 0;
+		inline-size: auto;
 	}
 	ex-tree[layout='map'] li > ul > li:first-child::after {
 		top: 50%;
@@ -1111,6 +1211,9 @@ ex-tree li:has(> ul) > .ex-tree-node .ex-tree-label {
 		border: 1px solid var(--rule);
 		border-radius: var(--radius-md);
 		background: var(--surface-content);
+	}
+	ex-tree[layout='map'] .ex-tree-node::before {
+		display: none;
 	}
 	ex-tree[layout='map'] li[tone] > .ex-tree-node {
 		border-color: color-mix(in srgb, var(--tone) 50%, var(--rule));
@@ -1133,6 +1236,11 @@ ex-tree.ex-tree-shared .ex-tree-node {
 }
 ex-tree.ex-tree-shared li {
 	padding-block: var(--space-1);
+}
+ex-tree.ex-tree-shared li > ul {
+	margin-inline-start: 9px;
+	padding-inline-start: var(--space-4);
+	border-inline-start: 1px solid var(--rule);
 }
 .ex-tree-title-row {
 	display: grid;
@@ -1161,6 +1269,11 @@ ex-tree.ex-tree-shared li {
 	padding: 0;
 }
 @container (min-width: 640px) {
+	ex-tree.ex-tree-shared[layout='map'] li > ul {
+		margin-inline-start: 0;
+		padding-inline-start: var(--space-8);
+		border-inline-start: 0;
+	}
 	ex-tree.ex-tree-shared[layout='map'] .ex-tree-node {
 		inline-size: max-content;
 		min-inline-size: 14rem;

@@ -58,7 +58,7 @@ For each matching condition below, load the named reference and return its autho
 | The reader must select answers, attach feedback or override review identity | `references/choices-and-comments.md` | Requested response/feedback arrangement, default or overridden identities and binding, optional supporting details and intended interactions |
 | A compact status or identity, exact progress count or named phase comparison | `references/small-parts.md` | Supported parts, the complete combined-row recipe when requested, truthful boundaries, stable phase slots and exact supplied values |
 | Typed design records, their placements, deliverables or a deliverable brief | `references/typed-design.md` | The record IDs and where each is placed, the authored TypeScript and HTML files, the `design check` or `initiative check` result, and any `brief` a helper receives |
-| Pages, heading links, breadcrumbs or collection search | `references/navigation.md` | Native page links, stable targets and current collection index when needed |
+| Pages, heading links or collection search | `references/navigation.md` | Native page links, stable targets and current collection index when needed |
 | Sidebar/fullscreen inspection, including a visual's default controls | `references/inspection.md` | Inspection choice and return/state behavior |
 | A large bottom workspace beside Comments, such as related documents | `references/inspection.md` | Drawer markup, its initial state and lifecycle, and who reopens it after a close |
 | A Mermaid view, Mermaid fence or numeric chart | `references/diagrams.md` | Supported family, including the chart's, safe source and readable, resolving targets |
@@ -69,11 +69,10 @@ For each matching condition below, load the named reference and return its autho
 | Alternatives on corresponding topics | `references/comparisons.md` | Matching topic keys, authored columns/tabs and natural content height |
 | Hierarchy, file paths or a literal text drawing | `references/trees.md` | Shared or independent Tree, File Tree, or exact text |
 | An ordered explanation with expandable evidence | `references/traces.md` | Native step disclosures with source/observation status |
-| A page-level `ex-map` reader panel, an `ex-story` account with labelled rows and a supporting record, or empty section declarations with sibling section items | `references/stories.md` | The supported composition, authored fields and states, and stable destinations |
+| A page-level `ex-map` reader panel or empty section declarations with sibling section items | `references/sections-and-map.md` | The supported composition, authored fields and states, and stable destinations |
 | Source-derived call-path changes | `references/call-paths.md` | Calls, branches and unknown execution kept distinct |
 | An HTML or Markdown table | `references/tables.md` | The table’s headers and local scrolling surface |
 | A disclosure for optional detail | `references/optional-detail.md` | Summary, content and initial state |
-| A supplied Explorer graph document | `references/explorers.md` | Original graph data, real selection IDs and source-backed views |
 
 Existing pages using `ex-call-stack` keep working. For new source-derived call paths, load `references/call-paths.md` and use Trace.
 

@@ -217,22 +217,21 @@ ex-mermaid > .ex-inspect-controls {
 }
 .ex-inspect-header {
 	display: flex;
+	flex: none;
 	align-items: center;
 	flex-wrap: wrap;
 	gap: var(--space-2);
-	padding: var(--space-3) var(--space-5);
+	min-block-size: var(--ex-document-toolbar-height, 44px);
+	padding: var(--space-1) var(--space-5);
 	border-bottom: 1px solid var(--rule);
-	font: 600 var(--text-md) var(--font-display);
+	background: var(--surface-page);
+	font: 600 var(--text-sm) var(--font-display);
 }
 .ex-inspect-header strong {
 	flex: 1;
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-.ex-inspect-read-labels {
-	min-height: var(--space-8);
 	white-space: nowrap;
 }
 .ex-inspect-body {
@@ -431,6 +430,8 @@ ex-document
 	tab-size: 2;
 }
 pre {
+	max-inline-size: 100%;
+	overflow-x: auto;
 	background: var(--surface-code);
 }
 ex-markdown ex-mermaid svg {
@@ -505,9 +506,6 @@ ex-callout[type='risk'] {
 }
 
 @media (max-width: 760px) {
-	.ex-inspect-header:has(> .ex-inspect-read-labels) strong {
-		flex-basis: 100%;
-	}
 	.ex-inspect-controls > .ex-inspect-sidebar {
 		display: none;
 	}
@@ -591,4 +589,59 @@ ex-markdown.ex-inspectable:has(
 	)
 	> .ex-inspect-controls {
 	top: calc(var(--space-1) - var(--space-8));
+}
+
+.ex-project-overview-status {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	align-items: start;
+	gap: var(--space-3) var(--space-5);
+}
+.ex-project-links {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--space-3) var(--space-5);
+}
+.ex-project-overview-status .ex-badge-row {
+	margin: 0;
+}
+.ex-project-links a {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+	max-inline-size: 100%;
+	padding: var(--space-2) var(--space-3);
+	border: 1px solid var(--rule);
+	border-radius: var(--radius-sm);
+	color: var(--ink);
+	font-size: var(--text-sm);
+	font-weight: 600;
+	text-decoration: none;
+	background: var(--surface-reader-link);
+}
+.ex-project-links a .ph {
+	color: var(--reader-icon-color, var(--ink-soft));
+}
+.ex-project-links a:is(:hover, :focus-visible) {
+	background: var(--keep-bg);
+	border-color: var(--accent);
+}
+
+.ex-reader-column {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+}
+.ex-reader-column .ph {
+	flex: none;
+	color: var(--reader-icon-color, var(--ink-soft));
+}
+.ex-reader-table tbody th[scope='row'] {
+	text-transform: none;
+	letter-spacing: normal;
+	overflow-wrap: anywhere;
+}
+#pending-decisions-table thead th:first-child {
+	width: 8rem;
 }

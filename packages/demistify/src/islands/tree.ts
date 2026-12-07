@@ -1,6 +1,6 @@
 import { classifyDocumentLink } from '../core/document-links.ts';
 import { createHead, readIcon } from '../core/head.ts';
-import { createPhosphorIcon } from '../core/icons.ts';
+import { createPhosphorIcon, readerEntityVisuals } from '../core/icons.ts';
 import { reportIssue } from '../core/issues.ts';
 import type { SharedMapNode } from '../core/shared-navigation.ts';
 import { readIslandSource } from '../core/source-text.ts';
@@ -213,20 +213,32 @@ export class TreeIsland extends HTMLElement {
 				title,
 			});
 			label.querySelector('strong')?.classList.add('ex-tree-label');
+			if (branches.children.length) label.prepend(treeDisclosure(title, true));
 			item.append(label, branches);
 			root.append(item);
 			body.append(root);
 			this.setAttribute('label', this.getAttribute('label') ?? title);
 			this.removeAttribute('title');
 		} else body.append(branches);
-		const hasIcons = Boolean(body.querySelector('.ex-tone-icon'));
-		this.classList.toggle('ex-tree-icons', hasIcons);
+		const requirementTree = this.hasAttribute('data-design-need');
+		this.classList.toggle('ex-requirement-tree', requirementTree);
+		this.classList.add('ex-tree-icons');
 		for (const row of this.classList.contains('ex-tree-shared')
 			? []
 			: body.querySelectorAll('.ex-tree-node')) {
 			const branch = Boolean(row.parentElement?.querySelector(':scope > ul'));
-			if (hasIcons && !row.querySelector('.ex-tone-icon')) {
-				const icon = createPhosphorIcon(branch ? 'folder' : 'file');
+			const requirement = requirementTree && row.parentElement?.parentElement === branches;
+			row.classList.toggle('ex-tree-requirement', requirement);
+			if (!row.querySelector('.ex-tone-icon')) {
+				const icon = createPhosphorIcon(
+					requirement
+						? readerEntityVisuals.requirements.icon
+						: requirementTree
+							? readerEntityVisuals.specification.icon
+							: branch
+								? 'folder'
+								: 'file',
+				);
 				icon.classList.add('ex-tone-icon', 'ex-tree-subject');
 				row.prepend(icon);
 			}
@@ -339,21 +351,22 @@ function convertList(list: Element): HTMLUListElement {
 		node.append(label);
 		const nested = children.map(convertList);
 		if (nested.length > 0) {
-			const disclosure = document.createElement('button');
-			disclosure.type = 'button';
-			disclosure.className = 'ex-tree-disclosure ex-icon-button';
-			disclosure.setAttribute('aria-expanded', String(!foldedPrefix));
 			node.toggleAttribute('data-collapsed', Boolean(foldedPrefix));
-			disclosure.setAttribute(
-				'aria-label',
-				`Toggle ${labelContent.textContent?.trim() ?? 'branch'}`,
-			);
-			disclosure.append(createPhosphorIcon('caret-down'));
-			label.prepend(disclosure);
+			label.prepend(treeDisclosure(labelContent.textContent?.trim() ?? 'branch', !foldedPrefix));
 
 			node.append(...nested);
 		}
 		branches.append(node);
 	}
 	return branches;
+}
+
+function treeDisclosure(label: string, expanded: boolean): HTMLButtonElement {
+	const button = document.createElement('button');
+	button.type = 'button';
+	button.className = 'ex-tree-disclosure ex-icon-button';
+	button.setAttribute('aria-expanded', String(expanded));
+	button.setAttribute('aria-label', `Toggle ${label}`);
+	button.append(createPhosphorIcon('caret-right'));
+	return button;
 }

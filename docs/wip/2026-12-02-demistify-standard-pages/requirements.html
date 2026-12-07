@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Requirements · Demistify standard pages</title>
+		<link rel="stylesheet" href="https://demistify.getagentstudio.dev/v1/theme.css" />
+		<script type="module" src="https://demistify.getagentstudio.dev/v1/runtime.js"></script>
+	</head>
+	<body>
+		<ex-nav for="content" src="navigation.json"></ex-nav>
+		<ex-document id="content">
+			<h1>Requirements for standard pages</h1>
+			<p>
+				When an agent declares an Initiative Overview or Project Overview, Demistify should assemble
+				the complete page. The agent supplies the records and explanation. You should be able to
+				review the result as a real collection, open a diagram node, follow a decision, and trace
+				what changed back to its evidence.
+			</p>
+			<p><a href="index.html">Design and working experiments</a></p>
+
+			<h2 id="owner-requirements">What you asked for</h2>
+			<ol>
+				<li id="R1">
+					<strong>R1 · Give each overview a fixed page type.</strong> A Project Overview and an
+					Initiative Overview each have a standard layout. Supplying their data produces the full
+					page, including its sections and repeated components. Authors do not place the header,
+					status row, directory, diagram, or details panel by hand.
+				</li>
+				<li id="R2">
+					<strong>R2 · Carry forward the Central designs.</strong> Use the reviewed examples to
+					preserve the hierarchy, diagrams, drawers, tables, and status treatment. A Project
+					Overview answers questions about one project. An Initiative Overview answers questions
+					across projects. Reuse the parts that serve both.
+				</li>
+				<li id="R3">
+					<strong>R3 · Derive repeated facts from their records.</strong> A record change reaches
+					every view of that record. Status, progress, membership, dependencies, decisions, and
+					verification results have one source. Counts and statuses rendered next to each other
+					align and have a clear label.
+				</li>
+				<li id="R4">
+					<strong>R4 · Show the authoring boundary on every page.</strong> For each visible region,
+					show what is standardized from data, what the agent can write freely, and what follows a
+					skeleton. State where the input lives and why the region is placed where it is.
+				</li>
+				<li id="R5">
+					<strong>R5 · Review real pages with working navigation.</strong> Show separate Initiative,
+					Project, Decisions, and Work Log pages. Follow through to deliverables, design pages, and
+					exact Work Log evidence. Show the differences in real examples, including empty states.
+				</li>
+				<li id="R6">
+					<strong>R6 · Review the interpretation before standardizing it.</strong> Record these
+					requirements first. Put the design, alternatives, and experiments in a reviewable HTML
+					collection. Upload the preview and have an independent Opus 5.5 session check it against
+					the request.
+				</li>
+				<li id="R7">
+					<strong>R7 · Use the redesigned Work Log.</strong> Keep the four reviewed sections and
+					direct evidence links. Replace the retired Story treatment with current disclosures and
+					record rows.
+				</li>
+			</ol>
+
+			<h2 id="observable-cases">What would show a miss</h2>
+			<ul>
+				<li>
+					Two agents could supply the same Project Overview data and get different section orders by
+					choosing their own components.
+				</li>
+				<li>
+					A milestone drawer in the Initiative Overview groups its entries the same way as a project
+					drawer, obscuring which project owns each deliverable.
+				</li>
+				<li>
+					Accepting a deliverable changes its directory row while its diagram, rollup, or drawer
+					shows the previous status.
+				</li>
+				<li>
+					A valid scope has no pending decisions, and the UI shows a blank panel, a broken table, or
+					stale decision links.
+				</li>
+				<li>
+					A decision or a Work Log claim links to a generic document top when the reader needs a
+					specific decision or evidence entry.
+				</li>
+				<li>
+					The page reads well on its own, but its review guide cannot show where a fact is authored
+					or which fields the agent can write.
+				</li>
+			</ul>
+
+			<h2 id="interpretation-to-review">Interpretation to review</h2>
+			<p>
+				The four requested page families are Initiative Overview, Project Overview, Decisions, and
+				Work Log. The deliverable page, four engineering design pages, and Full Account appear as
+				companion destinations. Proposal examples use a fictional session recovery initiative so the
+				record changes and evidence boundaries can be inspected without using live internal work.
+			</p>
+			<p>
+				The examples exercise a proposed contract. This review does not settle the public API,
+				change production layouts, or approve a migration. The design shows where a decision about
+				those matters is still needed.
+			</p>
+		</ex-document>
+	</body>
+</html>

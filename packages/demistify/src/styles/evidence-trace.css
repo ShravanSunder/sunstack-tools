@@ -1,4 +1,4 @@
-:is(ex-trace, ex-timeline) {
+ex-trace {
 	display: block;
 	min-width: 0;
 	max-width: 100%;

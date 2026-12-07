@@ -55,7 +55,7 @@ test.each([
 					(button): string => button.getAttribute('aria-label') ?? '',
 				),
 			).toEqual([
-				'Browse pages',
+				'Browse pages: Where delivery state lives',
 				'Search documents',
 				'Switch light or dark theme',
 				'Comments (0)',
@@ -219,11 +219,29 @@ test('keyboard search cancellation restores the reading location while pointer s
 });
 
 test('JSON Walkthroughs stay available on the page containing their first stop', async (): Promise<void> => {
-	const { frame } = await openFixture('shared-navigation', '', 'how-work-runs.html');
+	const { document: fixture, frame } = await openFixture(
+		'shared-navigation',
+		'',
+		'how-work-runs.html',
+	);
 	await frame.getByRole('button', { name: 'Browse walkthroughs', exact: true }).click();
 	await expect
 		.element(frame.getByRole('option', { name: /How can central sleep without losing delivery/ }))
 		.toBeVisible();
+	expect(fixture.querySelector('.ex-command-dialog > header .ph-compass')).not.toBeNull();
+	const walkthroughs = frame.getByRole('dialog', {
+		name: 'Search documents',
+		exact: true,
+		includeHidden: true,
+	});
+	await userEvent.keyboard('{Escape}');
+	await expect.element(walkthroughs).not.toBeVisible();
+	await userEvent.keyboard('w');
+	await expect.element(walkthroughs).toBeVisible();
+	await userEvent.keyboard('w');
+	await expect.element(walkthroughs).not.toBeVisible();
+	await userEvent.keyboard('wsleep');
+	await expect.element(walkthroughs.getByRole('combobox')).toHaveValue('sleep');
 });
 
 test('Map group search preserves the current Walkthrough address and live page', async (): Promise<void> => {
@@ -290,7 +308,10 @@ test('Cmd-K keeps the live directory URL for the current page and its Map record
 	fixture.defaultView?.history.replaceState(null, '', liveAddress);
 	await frame.getByRole('button', { name: 'Search documents', exact: true }).click();
 	const dialog = frame.getByRole('dialog', { name: 'Search documents', exact: true });
-	const entry = dialog.getByRole('option', { name: /Directory page/ });
+	const entry = dialog.getByRole('option', {
+		name: 'Initiative › Project › Directory page',
+		exact: true,
+	});
 	await expect.element(entry).toHaveAttribute('href', liveAddress);
 	await expect.element(entry).toHaveAttribute('aria-current', 'page');
 	await entry.click();
@@ -628,10 +649,7 @@ test.each([
 		expect(controls.getBoundingClientRect().bottom).toBeLessThanOrEqual(
 			toolbar.getBoundingClientRect().bottom,
 		);
-		expect(
-			fixture.defaultView?.getComputedStyle(requiredElement(fixture, '.ex-document-breadcrumbs'))
-				.display === 'none',
-		).toBe(width < 900);
+		expect(fixture.querySelector('.ex-document-breadcrumbs')).toBeNull();
 		await frame.getByRole('button', { name: 'Map', exact: true }).click();
 		const map = frame.getByRole('complementary', { name: 'Map', exact: true });
 		await expect
@@ -666,8 +684,32 @@ test.each([
 			)
 			.toBe('1');
 		await page.screenshot({ path: browserScreenshotPath(`shared-map-${width}-${theme}.png`) });
+		const fixtureWindow = fixture.defaultView;
+		if (!fixtureWindow) throw new Error('Fixture has no browser window.');
+		const mapBackground = fixtureWindow.getComputedStyle(
+			requiredElement(fixture, '.ex-drawer[data-presentation="map"]'),
+		).backgroundColor;
+		if (theme === 'light') {
+			expect(mapBackground).toBe('rgb(236, 239, 243)');
+			expect(fixtureWindow.getComputedStyle(field).backgroundColor).toBe('rgb(255, 255, 255)');
+			const close = requiredElement(
+				fixture,
+				'.ex-drawer[data-presentation="map"] .ex-inspect-header button',
+			);
+			expect(fixtureWindow.getComputedStyle(close).backgroundColor).toBe('rgb(226, 231, 238)');
+		}
 		await frame.getByRole('button', { name: 'Search documents', exact: true }).click();
 		const dialog = requiredElement(fixture, '.ex-command-dialog');
+		expect(fixtureWindow.getComputedStyle(dialog).backgroundColor).toBe(mapBackground);
+		const context = requiredElement(dialog, '[role="option"] .ex-command-context');
+		const row = context.closest('[role="option"]');
+		if (!row) throw new Error('Expected a search result with a breadcrumb.');
+		const title = requiredElement(row, 'strong');
+		const icon = requiredElement(row, '.ph').getBoundingClientRect();
+		const firstLineCenter =
+			title.getBoundingClientRect().top +
+			Number.parseFloat(fixtureWindow.getComputedStyle(title).lineHeight) / 2;
+		expect(icon.top + icon.height / 2).toBeCloseTo(firstLineCenter, 0);
 		const inputSearch = requiredElement(dialog, 'input');
 		await userEvent.keyboard('{ArrowUp}');
 		const results = requiredElement(dialog, '.ex-command-results');
@@ -708,16 +750,21 @@ test.each([
 );
 
 test.each([
-	{ fragment: '', current: 'Project' },
-	{ fragment: '#disposable-memory', current: 'Discardable memory' },
+	{ file: 'generated-fragment.html', fragment: '', current: 'Project' },
+	{
+		file: 'generated-fragment.html',
+		fragment: '#disposable-memory',
+		current: 'Discardable memory',
+	},
+	{
+		file: 'generated-directory/index.html',
+		fragment: '#disposable-memory',
+		current: 'See the retained result',
+	},
 ])(
-	'Map matches the current fragment or marks its owning project for $fragment',
-	async ({ fragment, current }): Promise<void> => {
-		const { document: fixture, frame } = await openFixture(
-			'shared-navigation',
-			fragment,
-			'generated-fragment.html',
-		);
+	'Map reveals the current record or marks its owning project for $current',
+	async ({ file, fragment, current }): Promise<void> => {
+		const { document: fixture, frame } = await openFixture('shared-navigation', fragment, file);
 		await frame.getByRole('button', { name: 'Map', exact: true }).click();
 		const map = frame.getByRole('complementary', { name: 'Map', exact: true });
 		await expect.element(map.getByRole('link', { name: current, exact: true })).toBeVisible();
@@ -725,6 +772,188 @@ test.each([
 		expect([...active].map((row) => row.getAttribute('aria-label'))).toEqual([current]);
 	},
 );
+
+test.each([
+	{ width: 1600, theme: 'light' },
+	{ width: 1600, theme: 'dark' },
+	{ width: 390, theme: 'light' },
+	{ width: 390, theme: 'dark' },
+])(
+	'hierarchical Pages shows its direct family and scopes More pages to parent siblings at $width in $theme',
+	async ({ width, theme }): Promise<void> => {
+		await page.viewport(width, 1000);
+		const { document: fixture, frame } = await openFixture(
+			'shared-navigation',
+			'',
+			'generated-fragment.html',
+		);
+		fixture.documentElement.dataset['theme'] = theme;
+		const outline = requiredElement(fixture, '.ex-heading-panel');
+		if (width >= 1440) {
+			await expect.poll(() => outline.getBoundingClientRect().left).toBeCloseTo(0, 0);
+			expect(outline.textContent).toContain('On this page');
+			expect(requiredElement(fixture, 'h1').getBoundingClientRect().left).toBeGreaterThan(
+				outline.getBoundingClientRect().right,
+			);
+			await page.screenshot({ path: browserScreenshotPath(`outline-${width}-${theme}.png`) });
+			await frame.getByRole('button', { name: 'Map', exact: true }).click();
+			const map = frame.getByRole('complementary', { name: 'Map', exact: true });
+			await expect.element(map).toBeVisible();
+			const content = requiredElement(fixture, 'ex-document');
+			await expect
+				.poll(() => {
+					const drawer = requiredElement(fixture, '.ex-drawer[data-presentation="map"]');
+					const bounds = content.getBoundingClientRect();
+					return (
+						bounds.left >= outline.getBoundingClientRect().right &&
+						bounds.right <= drawer.getBoundingClientRect().left
+					);
+				})
+				.toBe(true);
+			await map.getByRole('button', { name: 'Close Map', exact: true }).click();
+		}
+		const trigger = frame.getByRole('button', { name: 'Browse pages: Specification', exact: true });
+		await expect.element(trigger).toBeVisible();
+		expect(fixture.querySelector('.ex-document-breadcrumbs')).toBeNull();
+		const triggerElement = requiredElement(fixture, '.ex-page-menu-trigger');
+		const triggerStyle = fixture.defaultView?.getComputedStyle(triggerElement);
+		expect(triggerStyle?.paddingInlineEnd).toBe('16px');
+		expect(triggerElement.getBoundingClientRect().right).toBeLessThanOrEqual(width);
+
+		await trigger.click();
+		const menu = requiredElement(fixture, 'ex-page-menu:popover-open');
+		const links = [...menu.querySelectorAll('a')];
+		expect(
+			links.map((link) => [
+				link.textContent,
+				link.dataset['pageRelation'],
+				link.dataset['pageDepth'],
+			]),
+		).toEqual([
+			['Project', 'parent', '0'],
+			['Requirements', 'sibling', '1'],
+			['Specification', 'current', '1'],
+			['Examples', 'child', '2'],
+			['Directory page', 'sibling', '1'],
+		]);
+		const selection = requiredElement(menu, 'a[aria-current="page"]');
+		expect(selection.textContent).toBe('Specification');
+		expect(fixture.activeElement).toBe(selection);
+		const more = requiredElement(menu, 'button[data-page-relation="more"]');
+		expect(more.textContent).toBe('More pages · 1');
+		expect(more.previousElementSibling?.textContent).toBe('Project');
+		expect(more.nextElementSibling?.textContent).toBe('Requirements');
+		expect(more.querySelector('.ph-list')).not.toBeNull();
+		expect(more.getBoundingClientRect().x).toBe(selection.getBoundingClientRect().x);
+		expect(more.getBoundingClientRect().width).toBe(selection.getBoundingClientRect().width);
+		const sibling = requiredElement(menu, 'a[data-page-relation="sibling"]');
+		expect(sibling.getBoundingClientRect().x).toBe(selection.getBoundingClientRect().x);
+		expect(sibling.getBoundingClientRect().width).toBe(selection.getBoundingClientRect().width);
+		await expect
+			.poll(() => menu.querySelector('.ex-nav-guide path')?.getAttribute('d') ?? '')
+			.toMatch(/C/);
+		const activeStroke = menu.querySelector<SVGPathElement>('path.ex-nav-guide-current');
+		if (!activeStroke) throw new Error('Missing active guide path.');
+		const svgBounds = requiredElement(menu, '.ex-nav-guide').getBoundingClientRect();
+		const start = -Number.parseFloat(activeStroke.style.strokeDashoffset);
+		const length = Number.parseFloat(activeStroke.style.strokeDasharray);
+		expect(activeStroke.getPointAtLength(start).y + svgBounds.top).toBeCloseTo(
+			selection.getBoundingClientRect().top + 1.5,
+			0,
+		);
+		expect(activeStroke.getPointAtLength(start + length).y + svgBounds.top).toBeCloseTo(
+			selection.getBoundingClientRect().bottom - 1.5,
+			0,
+		);
+		const openingBounds = menu.getBoundingClientRect();
+		expect(openingBounds.right).toBeLessThanOrEqual(width);
+		expect(menu.querySelectorAll('.ex-nav-guide-current')).toHaveLength(1);
+		await page.screenshot({ path: browserScreenshotPath(`pages-${width}-${theme}.png`) });
+		await userEvent.keyboard('{Escape}');
+		expect(menu.matches(':popover-open')).toBe(false);
+
+		await userEvent.keyboard('p');
+		expect(menu.matches(':popover-open')).toBe(true);
+		expect(menu.getBoundingClientRect().x).toBe(openingBounds.x);
+		expect(menu.getBoundingClientRect().y).toBe(openingBounds.y);
+		await userEvent.keyboard('p');
+		expect(menu.matches(':popover-open')).toBe(false);
+		await userEvent.keyboard('p{ArrowUp}');
+		expect(fixture.activeElement).toBe(sibling);
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+		expect(fixture.activeElement?.textContent).toBe('Examples');
+		await userEvent.keyboard('{End}');
+		expect(fixture.activeElement?.textContent).toBe('Directory page');
+		await userEvent.keyboard('{Home}');
+		expect(fixture.activeElement?.textContent).toBe('Project');
+		await userEvent.keyboard('{ArrowDown}');
+		expect(fixture.activeElement).toBe(more);
+		await userEvent.keyboard('{Enter}');
+		const search = frame.getByRole('dialog', {
+			name: 'Search documents',
+			exact: true,
+			includeHidden: true,
+		});
+		await expect.element(search).toBeVisible();
+		expect(menu.matches(':popover-open')).toBe(false);
+		expect(
+			[...fixture.querySelectorAll('.ex-command-results strong')].map((row) => row.textContent),
+		).toEqual(['Other project']);
+		await expect.element(search.getByRole('option', { name: /Other project/ })).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => fixture.activeElement).toBe(more);
+		expect(menu.matches(':popover-open')).toBe(true);
+		expect(selection.getAttribute('aria-current')).toBe('page');
+		await userEvent.keyboard('p{Control>}k{/Control}');
+		await expect.element(search).toBeVisible();
+		expect(fixture.querySelectorAll('.ex-command-results strong').length).toBeGreaterThan(1);
+		await userEvent.keyboard('{Control>}k{/Control}');
+		await expect.element(search).not.toBeVisible();
+	},
+);
+
+test('generated Map folder labels and linked branch chevrons fold in place', async (): Promise<void> => {
+	const { document: fixture, frame } = await openFixture('shared-navigation', '', 'generated.html');
+	await frame.getByRole('button', { name: 'Map', exact: true }).click();
+	const map = frame.getByRole('complementary', { name: 'Map', exact: true });
+	const branch = '[id="ex-shared-map-group:projects"]';
+	const project = map.getByRole('link', { name: 'Project', exact: true });
+	const rootList = requiredElement(fixture, '.ex-navigation-map li').parentElement;
+	await expect.element(map.getByRole('button', { name: 'Collapse Projects' })).toBeVisible();
+	await expect.element(project).toBeVisible();
+	await map.getByRole('button', { name: 'Expand Delivery outline', exact: true }).click();
+	await expect.element(map.getByRole('button', { name: 'Expand Requirements' })).toBeVisible();
+	await map.getByRole('button', { name: 'Expand Requirements' }).click();
+	const requirements = requiredElement(
+		fixture,
+		'[id="ex-shared-map-group:deliverable:project/DEL-01:needs"]',
+	);
+	const requirement = requiredElement(
+		fixture,
+		'[id="ex-shared-map-record:deliverable:project/DEL-01:project/U1"]',
+	);
+	expect(
+		requiredElement(requirement, '.ph').getBoundingClientRect().left -
+			requiredElement(requirements, '.ph').getBoundingClientRect().left,
+	).toBeCloseTo(16, 0);
+	expect(requirement.parentElement?.querySelector(':scope > button')).toBeNull();
+	expect(requirements.querySelector('.ph-target')).not.toBeNull();
+	await expect.element(map.getByRole('button', { name: 'Expand Work' })).not.toBeInTheDocument();
+	await fixtureLocator(frame, requiredElement(fixture, branch)).click();
+	await expect.element(project).not.toBeInTheDocument();
+	await fixtureLocator(frame, requiredElement(fixture, branch)).click();
+	await expect.element(project).toBeVisible();
+	const leaf = requiredElement(fixture, '[id="ex-shared-map-record:project/R1"]').parentElement;
+	expect(leaf?.querySelector(':scope > button')).toBeNull();
+	const projectToggle = fixtureLocator(
+		frame,
+		requiredElement(fixture, '[id="ex-shared-map-project:project-toggle"]'),
+	);
+	await projectToggle.click();
+	await expect.element(projectToggle).toHaveAttribute('aria-label', 'Expand Project');
+	expect(currentFixture()).toBe(fixture);
+	expect(requiredElement(fixture, '.ex-navigation-map li').parentElement).toBe(rootList);
+});
 
 test.each(['{ArrowRight}', '{Enter}'])(
 	'keyboard %s opens a closed generated Map branch and focuses its first child',
@@ -736,10 +965,11 @@ test.each(['{ArrowRight}', '{Enter}'])(
 		);
 		await frame.getByRole('button', { name: 'Map', exact: true }).click();
 		const map = frame.getByRole('complementary', { name: 'Map', exact: true });
-		await expect.element(map.getByRole('button', { name: 'Expand Projects' })).toBeVisible();
+		await map.getByRole('button', { name: 'Collapse Projects' }).click();
 		await expect
 			.element(map.getByRole('link', { name: 'Project', exact: true }))
 			.not.toBeInTheDocument();
+		await map.getByRole('searchbox', { name: 'Search groups and requirements' }).click();
 		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
 		expect(fixture.activeElement?.getAttribute('aria-label')).toBe('Projects');
 		await userEvent.keyboard(key);
@@ -750,7 +980,7 @@ test.each(['{ArrowRight}', '{Enter}'])(
 
 test('a peer page reads Pages, expanded Map and Walkthroughs from the shared JSON', async (): Promise<void> => {
 	const { document: fixture, frame } = await openFixture('shared-navigation', '', 'state.html');
-	await frame.getByRole('button', { name: 'Browse pages', exact: true }).click();
+	await frame.getByRole('button', { name: /^Browse pages:/ }).click();
 	await expect
 		.element(frame.getByRole('link', { name: /Where delivery state lives/ }))
 		.toBeVisible();

@@ -1,5 +1,114 @@
 # @sunstack/demistify
 
+## 1.49.1
+
+### Patch Changes
+
+- ed16a01: Recognize the authoring checker's virtual typed record anchors when validating raw linked documents during Overview compilation. Keep missing fragments invalid and preserve authored record markup without duplicate literal IDs.
+
+  Restore the approved More pages control in the Pages menu. Show the current page's siblings and direct children inline while opening the existing search dialog scoped only to the parent's siblings; restore focus when the search is dismissed.
+
+## 1.49.0
+
+### Minor Changes
+
+- f042818: Compile checked milestone overviews and scoped Projects, Milestones, Decisions, and Work Log directories. Derive canonical page ownership and dated reporting records from initiative data, preserve record and evidence links, and share keyboard-driven, URL-backed filters with category icons across all four directories. Project overview links open the Milestones Directory filtered to that project's contributions.
+
+  Show project and milestone chips on pending decisions, decision cards, work log entries, and directory rows. Work log entries derive scope from their own checked references.
+
+  Use a single semantic Phosphor icon and color registry across badges, navigation, directory filters, table headers and trees: Kanban for project, flag for milestone, package for deliverable, Scales for decision, clock for work log, and person for Lead. The owning-project link in a deliverable drawer uses the same raised navigation button and spacing as overview links. Metadata badges keep neutral text and surfaces, with consistent semantic icon colors in both themes. Decision metadata stays beside the decision ID and wraps on narrow screens.
+
+  Support optional checked Working Lead aliases and explicit per-entry work-log scope. Keep recommendation, authority and reporting attribution distinct. Give requirement trees shorter local IDs, distinct requirement and rule icons, and adjacent jump links. Apply the shared raised light-mode reader surfaces to sidebars and controls.
+
+  Use one 24px tree indentation step, connected elbows, default node icons and circular disclosure controls. Place Projects before Decision in the overview and decision index tables. Make the filter keyboard shortcut a compact keycap. Anchor dropdowns directly to the field with a floating shadow and place the count and Clear all above the field. Inset and animate the tree disclosure chevron.
+
+  Keep standard ruling anchors unique, and allow long inline code and preformatted text to fit the narrow reader without widening the page.
+
+  Add the canonical Projects Directory with milestone filtering and shared project progress rows. Remove redundant glossary markers from decision headers and let selected filter labels use the available width.
+
+## 1.48.0
+
+### Minor Changes
+
+- 010b00f: Add build-time HTML layouts for Initiative and Project overviews and their linked records. Reuse the delivery detail body in generated pages and the existing Project Overview drawer.
+
+  Compile standard Initiative and Project Overviews with optional authored intro and context slots using `demistify overview`. The checked records supply the diagrams, rollups, and drawer data.
+
+## 1.47.3
+
+### Patch Changes
+
+- fd323d2: Batch comment target indexing when several Markdown or diagram islands finish together. Reader pages with many tables remain responsive while their content is prepared.
+- f879a27: Keep choice comment markers available as soon as choice controls finish rendering. Continue to batch target scans for Markdown and diagrams.
+
+## 1.47.2
+
+### Patch Changes
+
+- 56c08a3: Show the current page's siblings directly in the Pages menu. Keep the parent and the current page's direct children in view, with the current page highlighted.
+
+## 1.47.1
+
+### Patch Changes
+
+- 5c046ae: Place the Pages menu beneath its toolbar button and let it scroll vertically without a horizontal scrollbar.
+
+## 1.47.0
+
+### Minor Changes
+
+- dd3eaf2: Retire Story, Fold Toggle, Explorer, and the Timeline alias from the runtime, authoring schema, and CLI. Use section items with native disclosures for evidence, Trace for ordered steps, and Tree or Mermaid for graph content.
+
+  Use the current Pages menu for every document with page navigation. The left-hand On this page outline wraps long labels and keeps the navigation rail inside its column.
+
+## 1.46.5
+
+### Patch Changes
+
+- 9ee6303: Pin the desktop On this page outline to the left and reserve room for right-hand inspection panels.
+
+## 1.46.4
+
+### Patch Changes
+
+- 7062864: Keep the extra breathing room after the current page title in the Pages button when it is mounted in the reader toolbar.
+
+  Keep the full outline guide stroke visible at every depth and give heading labels consistent space beside it. Add a quiet divider below the outline.
+
+## 1.46.3
+
+### Patch Changes
+
+- ad9aea4: Align compact progress rings and counts at the end of Overview details title rows. Keep space between the title and the progress indicator as the sidebar narrows.
+
+  Use the neutral reader surface in Pages and Cmd-K. Use indentation for child pages and align navigation icons with the first line of their titles.
+
+  Use a neutral fill for reader controls and Map search while retaining their interaction states.
+
+  Keep Map leaves aligned one level deeper than their parents and use the design section icons for deliverable groups.
+
+  Show only the current title in the hierarchical Pages launcher. Use an accent marker for the current page and indent its children in the existing dropdown.
+
+  Connect the depth changes in the Pages dropdown with a guide sized to the actual rows. Anchor the comment count to its toolbar button.
+
+  Give the Pages dropdown equal-width current and More pages rows with soft fades, a curved guide, and a marker on the current page. Open sibling search from More pages and return focus to it on dismissal. Toggle Pages, search, and Walkthroughs with their shortcuts, and use a compass in the Walkthroughs picker.
+
+  Move the on-page outline to the right and share the Pages guide. Indent the guide with subsections and glide the active marker along it as the reader scrolls, respecting reduced-motion preferences.
+
+## 1.46.2
+
+### Patch Changes
+
+- 74c3f3a: Keep ordered and unordered list markers inside record-backed decision cards while preserving native list numbering.
+
+## 1.46.1
+
+### Patch Changes
+
+- 655815c: Show cross-project deliverables under each milestone and let readers expand their details in place. Use compact chevrons and quiet links. Search matching paths incrementally, and label delivery branches Requirements, Specification, Program Design, Verification Design, and Decisions. Find implementation tasks in delivery details. Remove the duplicate Work and Links branches from generated Maps.
+
+  Share the reader toolbar height across sidebars and fullscreen views. Use the neutral Overview surface and consistent body inset for sidebars at desktop and narrow widths. Show an Aa icon for the fullscreen Read labels action.
+
 ## 1.46.0
 
 ### Minor Changes

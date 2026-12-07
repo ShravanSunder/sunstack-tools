@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Demistify standard pages · Demistify page design</title>
+		<link rel="stylesheet" href="https://demistify.getagentstudio.dev/v1/theme.css" />
+		<script type="module" src="https://demistify.getagentstudio.dev/v1/runtime.js"></script>
+	</head>
+	<body>
+		<ex-nav for="content" src="navigation.json"></ex-nav>
+		<ex-document id="content">
+			<h1>Demistify standard pages</h1>
+
+			<p>
+				<strong>Demistify assembles standard pages.</strong> An author declares a page type and a
+				scope. The page type selects the required views, fills them from checked records, and puts
+				the author's explanation in defined places. Initiative and Project are distinct page types.
+				Their tables, status rows, diagrams, and drawers share rendering.
+			</p>
+			<p>
+				<a href="requirements.html#owner-requirements">Read your requirements first</a> ·
+				<a href="before/index.html">Open the working initiative</a>
+			</p>
+
+			<h2 id="three-kinds">What the author controls</h2>
+			<ex-mermaid label="Three sources enter one Demistify page"
+				><script type="text/plain">
+					flowchart LR
+					  Records["Checked records<br/>Statuses, links, memberships and results"] --> Fixed["Standard page regions"]
+					  Intro["Free form<br/>Author explains purpose and context"] --> Context["Defined context placement"]
+					  Guided["Skeleton<br/>Author answers named questions"] --> Blocks["Standard headings and fields"]
+					  Fixed --> Page["One complete page"]
+					  Context --> Page
+					  Blocks --> Page
+				</script></ex-mermaid
+			>
+			<ul>
+				<li>
+					<strong>From records.</strong> Project membership, milestones, prerequisites, decisions,
+					progress, and verification results are projected. A table, graph, and drawer that report
+					the same fact read the same record.
+				</li>
+				<li>
+					<strong>Free form.</strong> An author writes what the work is for, the reader context, and
+					supporting explanations. A free-form block lives in a named place and links to governing
+					records for facts that can change.
+				</li>
+				<li>
+					<strong>Skeleton.</strong> Demistify supplies the headings, order, and permitted kinds of
+					content. The author answers prompts such as “What happens when the write fails?” or “What
+					is the tradeoff for this option?”
+				</li>
+			</ul>
+
+			<p><a href="components.html">Open the component guide and authoring examples</a></p>
+			<h2 id="pages">How the pages connect</h2>
+			<ex-mermaid label="Reader path from initiative to exact evidence"
+				><script type="text/plain">
+					flowchart LR
+					  Initiative["Initiative Overview"] --> Project["Project Overview"]
+					  Project --> Delivery["Deliverable"]
+					  Project --> Design["Project design pages"]
+					  Initiative --> Choices["Decisions"]
+					  Project --> Choices
+					  Delivery --> Choices
+					  Project --> Work["Work Log"]
+					  Initiative --> Work
+					  Work --> Account["Full Account"]
+					  Delivery --> Account
+					  Choices --> Account
+				</script></ex-mermaid
+			>
+			<ul>
+				<li>
+					<a href="initiative.html">Initiative Overview</a> · What is the current milestone and
+					which projects contribute?
+				</li>
+				<li>
+					<a href="project.html">Project Overview</a> · What must ship, in what order, and what is
+					blocking this project?
+				</li>
+				<li>
+					<a href="decisions.html">Decisions</a> · What needs my answer or review, and where was a
+					choice settled?
+				</li>
+				<li>
+					<a href="work-log.html">Work Log</a> · What changed, what was actually verified, and where
+					is the underlying evidence?
+				</li>
+				<li>
+					<a href="companions.html">Delivery, design, and evidence</a> · Where can I inspect a
+					single item or read how the work is designed?
+				</li>
+			</ul>
+
+			<h2 id="implementation-choices">Where to assemble the page</h2>
+			<table>
+				<thead>
+					<tr>
+						<th>Approach</th>
+						<th>What the author supplies</th>
+						<th>What changes</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">Required HTML children</th>
+						<td>Overview tag and one child per required region.</td>
+						<td>The checker can enforce structure. Each author still places the regions.</td>
+					</tr>
+					<tr>
+						<th scope="row">Web Component assembles the page</th>
+						<td>One page declaration and a checked data source.</td>
+						<td>
+							Demistify assembles when the browser loads. Fetched records and runtime rendering are
+							on the reader path.
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">Build assembles the page</th>
+						<td>One page declaration and the same checked data.</td>
+						<td>
+							The build emits complete HTML with the Demistify runtime for interaction. Missing data
+							and destinations can fail before publication.
+						</td>
+					</tr>
+				</tbody>
+			</table>
+			<p>
+				<strong>Proposed first implementation.</strong> Assemble the page at build time from an
+				explicit page type and checked data. Use the existing native components for interactive
+				views. Keep the page-type contract independent of that timing so a later browser-rendered
+				entry point would use the same ownership and section rules. Free-form explainers continue to
+				use ordinary Demistify composition.
+			</p>
+
+			<h2 id="enforcement">Where enforcement belongs</h2>
+			<ol>
+				<li>
+					Start from the collection's registered initiative and projects. The build can discover an
+					expected overview even if its page file is absent.
+				</li>
+				<li>
+					Validate the page kind, its required references, and any authored fields. Reject an
+					arbitrary body or section ordering on a standard overview.
+				</li>
+				<li>
+					Read governing facts from checked records and derive the view. Render empty states for
+					valid empty collections. Report missing inputs or references as errors.
+				</li>
+				<li>
+					Check generated pages for required regions, canonical destinations, and matching links.
+					Review the visible result through a graph, a drawer, and an evidence link.
+				</li>
+			</ol>
+			<p>
+				The existing draft already renders data-driven overview bodies. In this experiment,
+				<code>example-pages.json</code> carries declarations and authored prose.
+				<code>example-records.mjs</code> supplies fictional records and
+				<code>build-review.mjs</code> assembles the fixed layout. The earlier draft’s demo caller
+				still combines generic page markup, links, and the body helper. The
+				<a href="examples.html">new experiment</a> moves that composition into a fixed renderer and
+				rejects the first author-level attempt to supply a body. The design and examples are for
+				review. The experiment covers initiative member projects. The experiment keeps its page
+				contract in the review directory and calls existing library components. Production would
+				move reusable contracts into Demistify, bind them to real record discovery and history, and
+				migrate existing pages after review. Standalone layouts and initiative decision filters
+				remain proposed.
+			</p>
+		</ex-document>
+	</body>
+</html>

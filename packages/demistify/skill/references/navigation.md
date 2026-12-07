@@ -1,6 +1,6 @@
 # Pages, headings and command search
 
-The document owns navigation. Pages move between HTML files, the outline jumps to sections, and the command bar searches authored pages/headings or named Walkthroughs. They are usable without starting a guided path. IF a page needs the reader Map panel, load `stories.md` and return its scope binding and linked section and story destinations.
+The document owns navigation. Pages move between HTML files, the outline jumps to sections, and the command bar searches authored pages/headings or named Walkthroughs. They are usable without starting a guided path. IF a page needs the reader Map panel, load `sections-and-map.md` and return its scope binding and linked section and evidence destinations.
 
 ## Share collection navigation through JSON
 
@@ -40,7 +40,7 @@ For a collection, author Pages, Map and complete Walkthroughs once. Each page lo
 }
 ```
 
-`version` is exactly `1`. `pages` is nonempty and ordered; its first page is Home. Each page requires unique `id`, `title`, `href` and a curated subject `icon`. Page IDs and Walkthrough IDs start with an ASCII letter and contain only letters, digits and hyphens. All page paths resolve beside the shared JSON source, including when a referring HTML page is nested elsewhere.
+`version` is exactly `1`. `pages` is nonempty and ordered; its first page is Home. Each page requires unique `id`, `title`, `href` and a curated subject `icon`. Give a nested page an optional `parent` containing its parent page ID. Page IDs and Walkthrough IDs start with an ASCII letter and contain only letters, digits and hyphens. All page paths resolve beside the shared JSON source, including when a referring HTML page is nested elsewhere.
 
 `map` and `walkthroughs` are arrays and may be omitted when absent. Each Map node requires `title`, a short navigational `description`, and a curated `icon`; it can have a `target`, `children`, or both. A target names a page ID and optional raw HTML/scoped island `fragment`, without `#`. References reuse the page registry, so changing one page address updates its Map and Walkthrough links. Unknown page IDs, duplicate page/route IDs, unknown fields/icons and unsafe link protocols are errors.
 
@@ -54,7 +54,7 @@ This mode needs HTTP serving for the shared JSON fetch. A missing or invalid sou
 
 ## Existing page-local navigation
 
-Repeat the same page list on every collection page. Its first link is Home; the matching page URL supplies the current name and breadcrumb.
+Repeat the same page list on every collection page. Its first link is Home; the matching page URL supplies the current page name.
 
 ```html
 <ex-nav for="content">
@@ -70,7 +70,7 @@ Repeat the same page list on every collection page. Its first link is Home; the 
 </ex-document>
 ```
 
-This example's companion `index.html` must exist and repeat the list. The library creates the top Pages dropdown, breadcrumb and heading outline; hand-authored breadcrumb UI is unnecessary. Home uses the built-in house icon. Real h2–h6 headings supply outline sections, with the current page as its label. Captions stay out of that outline.
+This example's companion `index.html` must exist and repeat the list. The library renders the top Pages control using the current page title. The dropdown shows the parent when present, the current page among its siblings, and the current page’s direct children. More pages opens collection search scoped to the parent’s siblings, without listing those pages inline. Home uses the built-in house icon. Real h2–h6 headings supply the left-hand On this page outline, with nested headings indented. Captions stay out of the outline.
 
 Keep explicit `ex-nav` on pages offering a Walkthrough or Gallery Journey, even a single page/path. It creates their visible launcher. The `ex-presentation` declaration is hidden; relative page links alone do not declare a collection or reveal a path launcher. Path construction belongs to `tours.md`.
 
@@ -86,7 +86,7 @@ The resolver reveals containing tabs, disclosures and layers and waits for lazy 
 
 ## Search the collection and keep the index current
 
-The top bar orders the contents menu when needed, Pages, Search, theme, Comments, Walkthrough, Map, then breadcrumbs. Pages and Search share a pill surface. Breadcrumbs are hidden on small screens; Walkthrough (Compass) sits immediately before Map. Cmd/Ctrl-K opens three search sections: Pages and headings, Walkthroughs, and Map. Each result puts its title first and breadcrumb context below. Map results include real groups and requirements: choosing a group reveals its expanded Map context; choosing a leaf opens its content. Walkthroughs use Compass; picture journeys retain Images.
+The top bar orders the contents menu when needed, Pages, Search, theme, Comments, Walkthrough, Map. Pages and Search share a pill surface. Walkthrough (Compass) sits immediately before Map. Cmd/Ctrl-K opens three search sections: Pages and headings, Walkthroughs, and Map. Each result puts its title first and breadcrumb context below. Map results include real groups and requirements: choosing a group reveals its expanded Map context; choosing a leaf opens its content. Walkthroughs use Compass; picture journeys retain Images.
 
 The current page's live headings and authored Pages links work without an index. Other pages' headings and descriptions require an embedded index generated from explicit local inputs:
 
@@ -104,9 +104,9 @@ After changing a heading, source, page path or walkthrough description, regenera
 | --- | --- |
 | Cmd/Ctrl-K | Search Pages and headings, Walkthroughs, and Map |
 | Option/Alt + 1–9 | Open that numbered page in registry order |
-| P | Open the top Pages dropdown |
-| W | Open the command bar's Walkthroughs scope |
-| 1–9 in Pages or an empty Walkthroughs search | Immediately open that entry |
+| P | Toggle the top Pages dropdown |
+| W | Toggle the command bar's Walkthroughs scope |
+| 1–9 in an empty Walkthroughs search | Immediately open that entry |
 | Arrows and ↵ in a chooser | Move and open, including later entries |
 | Escape | Close the chooser and restore prior focus; pointer-opened search returns to its button |
 | Hold Option | Show P/W hints beside their controls |

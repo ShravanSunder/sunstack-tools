@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 
 import { browserScreenshotPath } from './browser-evidence.ts';
 import { fixtureLocator, openFixture, requiredElement } from './fixture-page.ts';
@@ -481,6 +481,94 @@ test('explicit lower outline targets stay current at the natural scroll limit', 
 		.toBe('Connections');
 });
 
+test.each(['no-preference', 'reduce'] as const)(
+	'outline follows the same curved guide through nested headings with motion %s',
+	async (motion): Promise<void> => {
+		await page.viewport(1600, 1000);
+		await commands.setReducedMotion(motion);
+		try {
+			const { document: fixture } = await openFixture('ui');
+			const fixtureWindow = fixture.defaultView;
+			if (!fixtureWindow) throw new Error('Missing fixture window.');
+			await expect
+				.poll(
+					() =>
+						fixture.querySelector('.ex-heading-outline .ex-nav-guide-current')?.getAttribute('d') ??
+						'',
+				)
+				.toContain('C');
+			const outline = fixture.querySelector<HTMLElement>('.ex-heading-panel');
+			if (!outline) throw new Error('Missing page outline.');
+			const parent = requiredElement(outline, 'a[aria-label="Content views"]');
+			const childSelector = 'a[aria-label="Current model"]';
+			const child = requiredElement(outline, childSelector);
+			expect(child.getBoundingClientRect().left - parent.getBoundingClientRect().left).toBe(16);
+			let offsetTransition = false;
+			outline.addEventListener('transitionrun', (event): void => {
+				if (event.propertyName === 'stroke-dashoffset') offsetTransition = true;
+			});
+			const target = child.getAttribute('href');
+			if (!target) throw new Error('Missing nested outline destination.');
+			const heading = requiredElement(fixture, target);
+			const readingLine = 0.25 * fixtureWindow.innerHeight;
+			await expect
+				.poll(() => {
+					const headingTop = heading.getBoundingClientRect().top;
+					if (Math.abs(headingTop - readingLine + 24) >= 1) {
+						fixtureWindow.scrollTo({
+							top: fixtureWindow.scrollY + headingTop - readingLine + 24,
+							behavior: 'instant',
+						});
+						return false;
+					}
+					return outline.querySelector(childSelector)?.getAttribute('aria-current') === 'location';
+				})
+				.toBe(true);
+			if (motion === 'no-preference') await expect.poll(() => offsetTransition).toBe(true);
+			const guide = requiredElement(outline, '.ex-nav-guide');
+			const marker = guide.querySelector<SVGPathElement>('path.ex-nav-guide-current');
+			if (!marker) throw new Error('Missing active guide path.');
+			if (motion === 'reduce')
+				expect(fixtureWindow.getComputedStyle(marker).transitionDuration).toBe('0s');
+			const track = requiredElement(guide, 'path:not(.ex-nav-guide-current)');
+			const strokeWidth = Number.parseFloat(fixtureWindow.getComputedStyle(track).strokeWidth);
+			expect(strokeWidth).toBe(2.5);
+			expect(fixtureWindow.getComputedStyle(parent).paddingBlockStart).toBe('6px');
+			const scroller = requiredElement(outline, '.ex-heading-outline');
+			const divider = fixtureWindow.getComputedStyle(scroller, '::after');
+			expect(divider.marginBlockStart).toBe('32px');
+			expect(divider.borderBlockStartWidth).toBe('1px');
+			const outlineTitle = requiredElement(scroller, '.ex-navigation-label');
+			const titleInset =
+				outlineTitle.getBoundingClientRect().left - guide.getBoundingClientRect().left;
+			expect(titleInset).toBe(1);
+			expect(divider.marginInlineStart).toBe(`${titleInset}px`);
+			expect(
+				guide.getBoundingClientRect().left - scroller.getBoundingClientRect().left,
+			).toBeGreaterThanOrEqual(strokeWidth / 2);
+			const parentLabel = requiredElement(parent, 'span');
+			expect(parentLabel.getBoundingClientRect().left - parent.getBoundingClientRect().left).toBe(
+				20,
+			);
+
+			const position = marker.getPointAtLength(-Number.parseFloat(marker.style.strokeDashoffset));
+			expect(position.x + guide.getBoundingClientRect().left).toBeCloseTo(
+				requiredElement(outline, childSelector).getBoundingClientRect().left,
+				0,
+			);
+			await page.screenshot({ path: browserScreenshotPath(`outline-nested-${motion}.png`) });
+			const dynamicContent = fixture.createElement('div');
+			dynamicContent.style.blockSize = '600px';
+			fixture.documentElement.style.overflowAnchor = 'none';
+			heading.before(dynamicContent);
+			await expect.poll(() => parent.getAttribute('aria-current')).toBe('location');
+			expect(outline.querySelector('.ex-nav-guide')).toBe(guide);
+		} finally {
+			await commands.setReducedMotion('no-preference');
+		}
+	},
+);
+
 test('mixed tree rows align their labels and keep disclosure, meaning and navigation separate', async (): Promise<void> => {
 	const { document: fixture, frame } = await openFixture('ui');
 	const tree = requiredElement(fixture, '#mixed-tree');
@@ -495,12 +583,35 @@ test('mixed tree rows align their labels and keep disclosure, meaning and naviga
 	await expect
 		.poll((): number => fixture.querySelectorAll('#plain-tree .ex-tree-label').length)
 		.toBe(2);
-	expect(fixture.querySelector('#plain-tree .ex-tone-icon')).toBeNull();
+	expect(fixture.querySelectorAll('#plain-tree .ex-tone-icon')).toHaveLength(2);
 	expect(tree.querySelector('.ex-tree-node .ph-folder')).not.toBeNull();
 	expect(tree.querySelector('li[tone=done] > .ex-tree-node .ph-check-circle')).not.toBeNull();
 	expect(tree.querySelector('li:not([tone]) > .ex-tree-node .ph-file')).not.toBeNull();
 	for (const row of tree.querySelectorAll('.ex-tree-node'))
 		expect(row.querySelector('.ex-tone-icon')).not.toBeNull();
+	const branch = requiredElement(tree, 'li:has(> ul)');
+	const branchRow = requiredElement(branch, ':scope > .ex-tree-node');
+	const child = requiredElement(branch, ':scope > ul > li');
+	const childRow = requiredElement(child, ':scope > .ex-tree-node');
+	const control = requiredElement(branchRow, '.ex-tree-disclosure');
+	const view = fixture.defaultView;
+	if (!view) throw new Error('Missing fixture window.');
+	expect(
+		childRow.getBoundingClientRect().left - branchRow.getBoundingClientRect().left,
+	).toBeCloseTo(24);
+	expect(control.getBoundingClientRect().width).toBe(16);
+	expect(view.getComputedStyle(control).borderRadius).toBe('50%');
+	const glyph = requiredElement(control, '.ph').getBoundingClientRect();
+	const circle = control.getBoundingClientRect();
+	expect(glyph.left - circle.left).toBeGreaterThanOrEqual(2);
+	expect(circle.right - glyph.right).toBeGreaterThanOrEqual(2);
+	expect(glyph.top - circle.top).toBeGreaterThanOrEqual(2);
+	expect(circle.bottom - glyph.bottom).toBeGreaterThanOrEqual(2);
+	expect(view.getComputedStyle(requiredElement(control, '.ph')).transitionProperty).toBe(
+		'transform',
+	);
+	expect(view.getComputedStyle(child, '::before').borderInlineStartWidth).toBe('1px');
+	expect(view.getComputedStyle(child, '::after').borderBlockStartWidth).toBe('1px');
 	const toggle = frame.getByRole('button', { name: 'Toggle Session ownership', exact: true });
 	await toggle.click();
 	await expect.element(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -601,6 +712,14 @@ test.each([
 			if (!icon) throw new Error(`Missing destination icon: ${name}`);
 			expect(fixture.defaultView?.getComputedStyle(icon, '::before').content).not.toBe('none');
 			expect(link.getAttribute('href')).toContain('#');
+			const row = link.closest('.ex-tree-node');
+			if (!row) throw new Error(`Missing tree row: ${name}`);
+			const label = requiredElement(row, '.ex-tree-label');
+			const text = fixture.createRange();
+			text.selectNodeContents(label);
+			const gap = link.getBoundingClientRect().left - text.getBoundingClientRect().right;
+			expect(gap).toBeGreaterThanOrEqual(0);
+			expect(gap).toBeLessThanOrEqual(12);
 		}
 		tree.scrollIntoView({ block: 'center' });
 		await page.screenshot({
@@ -708,7 +827,7 @@ test('tabs carry meaningful icons, layer switches expose checked state and Home 
 	await expect
 		.element(frame.getByText('Recovery needs identity evidence.', { exact: true }))
 		.toBeVisible();
-	await frame.getByRole('button', { name: 'Browse pages', exact: true }).click();
+	await frame.getByRole('button', { name: /^Browse pages:/ }).click();
 	expect(fixture.querySelector('.ex-pages-panel a .ph-house')).not.toBeNull();
 	const home = requiredElement(fixture, '.ex-pages-panel a');
 	expect(home.getAttribute('aria-current')).toBe('page');
@@ -718,7 +837,7 @@ test('tabs carry meaningful icons, layer switches expose checked state and Home 
 });
 
 test.each([1400, 390])(
-	'the timeline alias uses Trace disclosure, roles and layout at %i CSS px',
+	'Trace keeps disclosure, roles and layout at %i CSS px',
 	async (width): Promise<void> => {
 		await page.viewport(width, 1000);
 		const { document: fixture, frame } = await openFixture('ui');
@@ -727,8 +846,19 @@ test.each([1400, 390])(
 		const trace = requiredElement(fixture, '#plain-trace');
 		const aliasView = fixtureLocator(frame, alias);
 		const constructors = fixture.defaultView?.customElements;
-		expect(constructors?.get('ex-timeline')).toBeDefined();
-		for (const retired of ['ex-zoom', 'ex-decision', 'ex-diagram-diff', 'ex-layer'])
+		expect(constructors?.get('ex-trace')).toBeDefined();
+		expect(constructors?.get('ex-page-menu')).toBeDefined();
+		for (const retired of [
+			'ex-story',
+			'ex-fold-toggle',
+			'ex-timeline',
+			'ex-explorer',
+			'ex-zoom',
+			'ex-decision',
+			'ex-diagram-diff',
+			'ex-layer',
+			'ex-requirements',
+		])
 			expect(constructors?.get(retired)).toBeUndefined();
 		expect(alias.querySelectorAll('.ex-trace-summary')).toHaveLength(2);
 		await expect.element(aliasView.getByRole('list')).toBeVisible();
@@ -1076,60 +1206,18 @@ test('phone headings keep their order and toolbar controls clear an open drawer'
 	}
 });
 
-for (const component of ['gallery', 'explorer']) {
-	test(`a failed ${component} explains the missing content without a developer panel`, async (): Promise<void> => {
-		const { document: fixture, frame } = await openFixture('ui', '', 'widths.html');
-		const probe = fixture.createElement(`ex-${component}`);
-		probe.id = `reader-failure-${component}`;
-		let inlineSource: HTMLScriptElement | undefined;
-		if (component === 'gallery') {
-			probe.innerHTML = '<figure><figcaption>Unavailable capture</figcaption></figure>';
-		} else {
-			const source = fixture.createElement('script');
-			source.type = 'application/json';
-			source.textContent = '{';
-			probe.append(source);
-			inlineSource = source;
-		}
-		requiredElement(fixture, 'ex-document').append(probe);
-		await expect
-			.element(fixtureLocator(frame, probe).getByRole('status'))
-			.toHaveTextContent(`${component === 'gallery' ? 'Gallery' : 'Explorer'} could not load.`);
-		expect(probe.hasAttribute('aria-busy')).toBe(false);
-		if (inlineSource) {
-			expect(probe.querySelector('script')).toBe(inlineSource);
-			inlineSource.textContent = JSON.stringify({
-				version: 1,
-				sourceBase: 'https://example.com/',
-				title: 'Recovered Explorer',
-				description: 'The inline source remains available for another load.',
-				note: '',
-				groups: [{ id: 'services', label: 'Services', kind: 'role' }],
-				nodes: [
-					{
-						id: 'registry',
-						label: 'Registry',
-						description: 'Retains the original request.',
-						group: 'services',
-						issue: '',
-						status: 'current',
-						sources: [],
-					},
-				],
-				edges: [],
-				tables: [],
-			});
-			probe.remove();
-			requiredElement(fixture, 'ex-document').append(probe);
-			await expect
-				.element(frame.getByRole('heading', { name: 'Recovered Explorer', exact: true }))
-				.toBeVisible();
-			expect(probe.querySelector('[role="status"]')).toBeNull();
-		}
-		expect(Number(fixture.documentElement.dataset['exIssues'] ?? '0')).toBeGreaterThan(0);
-		expect(fixture.querySelector('.ex-issues')).toBeNull();
-	});
-}
+test('a failed gallery explains the missing content without a developer panel', async (): Promise<void> => {
+	const { document: fixture, frame } = await openFixture('ui', '', 'widths.html');
+	const gallery = fixture.createElement('ex-gallery');
+	gallery.innerHTML = '<figure><figcaption>Unavailable capture</figcaption></figure>';
+	requiredElement(fixture, 'ex-document').append(gallery);
+	await expect
+		.element(fixtureLocator(frame, gallery).getByRole('status'))
+		.toHaveTextContent('Gallery could not load.');
+	expect(gallery.hasAttribute('aria-busy')).toBe(false);
+	expect(Number(fixture.documentElement.dataset['exIssues'] ?? '0')).toBeGreaterThan(0);
+	expect(fixture.querySelector('.ex-issues')).toBeNull();
+});
 
 test.each([1400, 390])(
 	'project overview renders one checked source and follows its links at %ipx',
@@ -1140,6 +1228,21 @@ test.each([1400, 390])(
 		const overview = fixtureLocator(frame, owner);
 		await expect.element(overview.getByText('1/2', { exact: true })).toBeVisible();
 		expect(owner.querySelectorAll('ex-card')).toHaveLength(2);
+		const deliveryTrigger = overview.getByRole('button', {
+			name: 'Open details for DEL-01 · Save the completed result',
+		});
+		await deliveryTrigger.click();
+		const delivery = frame.getByRole(width === 390 ? 'dialog' : 'complementary', {
+			name: 'DEL-01 · Save the completed result',
+			exact: true,
+		});
+		await expect
+			.element(delivery.getByRole('heading', { name: 'Implementation tasks' }))
+			.toBeVisible();
+		await expect.element(delivery.getByText(/Persist the completed result/)).toBeVisible();
+		await expect.element(delivery.getByText('Done', { exact: true }).last()).toBeVisible();
+		await delivery.getByRole('button', { name: 'Close', exact: true }).click();
+		await expect.element(deliveryTrigger).toHaveFocus();
 		const tables = owner.querySelectorAll('table');
 		expect(
 			[...tables].map((table) =>
@@ -1207,5 +1310,56 @@ test.each([1400, 390])(
 				path: browserScreenshotPath(`project-overview-${width}-${theme}.png`),
 			});
 		}
+	},
+);
+
+test.each([1600, 390])(
+	'a long work-log outline wraps complete labels and only scrolls vertically at %i px',
+	async (width): Promise<void> => {
+		await page.viewport(width, 760);
+		const { document: fixture, frame } = await openFixture('ui', '', 'outline-scroll.html');
+		await frame.getByRole('button', { name: 'Browse pages: Long work-log outline' }).click();
+		const menu = requiredElement(fixture, 'ex-page-menu:popover-open');
+		const buttonBounds = requiredElement(fixture, '.ex-pages-trigger').getBoundingClientRect();
+		const menuBounds = menu.getBoundingClientRect();
+		expect(menuBounds.left).toBeCloseTo(buttonBounds.left, 0);
+		expect(menuBounds.top - buttonBounds.bottom).toBeGreaterThanOrEqual(0);
+		expect(menuBounds.top - buttonBounds.bottom).toBeLessThanOrEqual(12);
+		expect(menuBounds.right).toBeLessThanOrEqual(fixture.documentElement.clientWidth);
+		expect(menu.scrollWidth).toBeLessThanOrEqual(menu.clientWidth);
+		const currentPage = requiredElement(menu, 'a[aria-current="page"]');
+		expect(currentPage.textContent).toBe('Long work-log outline');
+		expect(fixture.defaultView?.getComputedStyle(currentPage).textDecorationLine).toBe('none');
+		const sibling = frame.getByRole('link', { name: 'Rich content spacing', exact: true });
+		await expect.element(sibling).toBeVisible();
+		await userEvent.keyboard('{Escape}p');
+		await expect.poll(() => menu.matches(':popover-open')).toBe(true);
+		expect(menu.getBoundingClientRect().left).toBeCloseTo(buttonBounds.left, 0);
+		expect(menu.scrollWidth).toBeLessThanOrEqual(menu.clientWidth);
+		await userEvent.keyboard('{Escape}');
+		expect(fixture.querySelector('.ex-document-breadcrumbs')).toBeNull();
+		if (width < 1440)
+			await frame.getByRole('button', { name: 'Browse page headings', exact: true }).click();
+		const panel = requiredElement(fixture, '.ex-heading-panel');
+		const outline = requiredElement(panel, '.ex-heading-outline');
+		const longLabel = requiredElement(outline, 'a[href="#long-identifier"]');
+		const text = requiredElement(longLabel, 'span');
+		const range = fixture.createRange();
+		range.selectNodeContents(text);
+		expect(outline.querySelectorAll('a')).toHaveLength(60);
+		for (const scrollport of [panel, outline]) {
+			expect(scrollport.scrollWidth).toBeLessThanOrEqual(scrollport.clientWidth);
+		}
+		expect(
+			Math.max(
+				panel.scrollHeight - panel.clientHeight,
+				outline.scrollHeight - outline.clientHeight,
+			),
+		).toBeGreaterThan(0);
+		const rowBounds = longLabel.getBoundingClientRect();
+		expect(range.getClientRects().length).toBeGreaterThan(1);
+		expect([...range.getClientRects()].every((line) => line.right <= rowBounds.right)).toBe(true);
+		await fixtureLocator(frame, requiredElement(outline, 'a[href="#last-handoff"]')).click();
+		await expect.poll(() => fixture.location.hash).toBe('#last-handoff');
 	},
 );

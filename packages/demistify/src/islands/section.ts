@@ -1,9 +1,7 @@
-import { createDisclosureControl, type ScopeControl } from '../core/disclosure-scope.ts';
 import { createHead, readIcon } from '../core/head.ts';
 import { reportIssue } from '../core/issues.ts';
-import { readSectionMembership, smallerStoriesSelector } from '../core/section-membership.ts';
+import { readSectionMembership } from '../core/section-membership.ts';
 import { sectionHolds, type SectionHold } from '../core/section-routing.ts';
-import { prepareStoryDisclosure } from '../core/story-content.ts';
 import { readTone } from '../core/tones.ts';
 
 const recordSectionIcons = {
@@ -16,7 +14,6 @@ const recordSectionIcons = {
 export class SectionIsland extends HTMLElement {
 	private headerObserver: ResizeObserver | undefined;
 	private membershipObserver: MutationObserver | undefined;
-	private control: ScopeControl | undefined;
 
 	connectedCallback(): void {
 		if (this.closest('[data-inspector-content], [data-inspector-copy]')) return;
@@ -54,16 +51,8 @@ export class SectionIsland extends HTMLElement {
 		if (!header) return;
 		const count = header.querySelector('.ex-section-count');
 		const refreshMembership = (): void => {
-			const { primary, smaller } = readSectionMembership(this);
-			const label = `· ${primary}${smaller ? ` + ${smaller} smaller` : ''}`;
+			const label = `· ${readSectionMembership(this)}`;
 			if (count && count.textContent !== label) count.textContent = label;
-			for (const group of this.querySelectorAll(smallerStoriesSelector))
-				if (group instanceof HTMLDetailsElement)
-					prepareStoryDisclosure(group, undefined, undefined);
-			if (!this.control && this.querySelector('ex-story')) {
-				this.control = createDisclosureControl(this, this.dataset['title'] ?? 'section');
-				header.append(this.control.button);
-			}
 		};
 		this.membershipObserver?.disconnect();
 		this.membershipObserver = new MutationObserver(refreshMembership);
@@ -82,36 +71,7 @@ export class SectionIsland extends HTMLElement {
 	}
 
 	disconnectedCallback(): void {
-		this.control?.disconnect();
-		this.control?.button.remove();
-		this.control = undefined;
 		this.membershipObserver?.disconnect();
 		this.headerObserver?.disconnect();
-	}
-}
-
-export class FoldToggleIsland extends HTMLElement {
-	private control: ScopeControl | undefined;
-
-	connectedCallback(): void {
-		if (this.control || this.closest('[data-inspector-content], [data-inspector-copy]')) return;
-		const root = document.getElementById(this.getAttribute('for') ?? '');
-		if (!root || root === this) {
-			reportIssue(this, 'A fold toggle needs an existing scope id.');
-			return;
-		}
-		this.control = createDisclosureControl(
-			root,
-			root.localName === 'ex-document'
-				? 'all stories'
-				: (root.dataset['title'] ?? root.getAttribute('title') ?? 'stories'),
-		);
-		this.append(this.control.button);
-	}
-
-	disconnectedCallback(): void {
-		this.control?.disconnect();
-		this.control = undefined;
-		this.replaceChildren();
 	}
 }

@@ -242,6 +242,8 @@ flowchart LR
 				<summary>Details as a list</summary>
 				<ex-overview-details id="release" label="Staging release">
 					<ex-progress compact label="Deliverables accepted" value="1" max="3"></ex-progress>
+					<div><p><strong>Implementation tasks</strong><ex-progress compact label="Tasks completed" value="0" max="3"></ex-progress></p></div>
+					<p><strong>Verification checks for all the deployment environments in this release</strong><ex-progress compact label="Checks passed" value="1" max="2"></ex-progress></p>
 					<ex-mermaid label="Milestone deliverables"><script type="text/plain">
 flowchart LR
   subgraph staging["Project · Staging"]
@@ -304,19 +306,33 @@ flowchart LR
 		if (!fixtureWindow) throw new Error('Fixture has no browser window.');
 		const colorProbe = fixture.createElement('span');
 		panel.append(colorProbe);
-		colorProbe.style.backgroundColor = 'var(--surface-document-card)';
+		colorProbe.style.backgroundColor = 'var(--surface-reader-sidebar)';
 		expect(fixtureWindow.getComputedStyle(panel).backgroundColor).toBe(
 			fixtureWindow.getComputedStyle(colorProbe).backgroundColor,
 		);
-		colorProbe.style.backgroundColor = 'var(--section-heading-fill)';
-		const headingFill = fixtureWindow.getComputedStyle(header).backgroundColor;
-		expect(headingFill).toBe(fixtureWindow.getComputedStyle(colorProbe).backgroundColor);
-		expect(headingFill).not.toBe('rgba(0, 0, 0, 0)');
-		expect(headingFill).not.toBe(fixtureWindow.getComputedStyle(panel).backgroundColor);
+		if (theme === 'light')
+			expect(fixtureWindow.getComputedStyle(panel).backgroundColor).toBe('rgb(236, 239, 243)');
+		expect(fixtureWindow.getComputedStyle(header).backgroundColor).toBe(
+			fixtureWindow.getComputedStyle(toolbar).backgroundColor,
+		);
 		colorProbe.remove();
 		expect(panel.querySelectorAll('ex-card, .ex-card-head')).toHaveLength(0);
 		expect(header.querySelectorAll('button[aria-label^="Zoom"]')).toHaveLength(0);
 		expect(rings).toHaveLength(2);
+		for (const label of ['Tasks completed', 'Checks passed']) {
+			const progress = requiredElement(content, `ex-progress[label="${label}"]`);
+			const row = progress.parentElement;
+			if (!row) throw new Error('Missing overview progress row.');
+			const title = requiredElement(row, 'strong').getBoundingClientRect();
+			const progressBounds = progress.getBoundingClientRect();
+			const rowBounds = row.getBoundingClientRect();
+			expect(progressBounds.left - title.right).toBeGreaterThanOrEqual(12);
+			expect(progressBounds.right).toBeCloseTo(rowBounds.right, 0);
+			expect(progressBounds.top + progressBounds.height / 2).toBeCloseTo(
+				title.top + title.height / 2,
+				0,
+			);
+		}
 		const left = total.getBoundingClientRect().left;
 		expect(diagram.getBoundingClientRect().left).toBe(left);
 		expect([...rings].every((ring) => ring.getBoundingClientRect().left === left)).toBe(true);

@@ -7,7 +7,7 @@ import { badgeIconNames } from './core/icons.ts';
  */
 import { subjectIconAliases, subjectIcons } from './core/subject-icons.ts';
 import { toneAliases, type ToneName, toneNames } from './core/tone-names.ts';
-import { storyElementVocabulary } from './story-vocabulary.ts';
+import { sectionElementVocabulary } from './section-vocabulary.ts';
 
 export { type ToneName, toneNames };
 
@@ -91,7 +91,7 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 			label: { type: { kind: 'text' }, description: 'Reader label.' },
 		},
 	},
-	...storyElementVocabulary({ icon, tone, series: categorySeries }),
+	...sectionElementVocabulary({ icon, tone, series: categorySeries }),
 	'ex-drawer': {
 		description: 'An animated non-modal bottom workspace that can stay open beside Comments.',
 		attributes: {
@@ -153,16 +153,6 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 			selected: text('Initial authored capture id.'),
 		},
 	},
-	'ex-explorer': {
-		description:
-			'Searchable graph document with shared selection, history, tracing, evidence and related tables.',
-		attributes: {
-			src: text('Relative graph document JSON; alternatively embed an application/json script.'),
-			selected: text('Initial graph node id.'),
-			view: oneOf('Initial relationship view.', ['current', 'proposed']),
-			label,
-		},
-	},
 	'ex-initiative-overview': {
 		description:
 			'Projects in dependency order, owner questions, deliverables and records from a checked initiative.',
@@ -176,6 +166,41 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 		description:
 			'One project’s deliverable progress, design documents, decisions and dated work logs.',
 		attributes: { src: text('Relative project-overview.generated.json output.', true) },
+	},
+	'ex-milestone-overview': {
+		description:
+			'Compile a milestone delivery overview from checked initiative data with demistify overview.',
+		attributes: {
+			src: text('Relative initiative.generated.json output.', true),
+			milestone: text('Stable milestone ID.', true),
+		},
+	},
+	'ex-projects-directory': {
+		description: 'Compile the filterable projects directory from checked initiative data.',
+		attributes: { src: text('Relative initiative.generated.json output.', true) },
+	},
+	'ex-milestones-directory': {
+		description: 'Compile the milestone directory from checked initiative data.',
+		attributes: { src: text('Relative initiative.generated.json output.', true) },
+	},
+	'ex-decisions-directory': {
+		description: 'Compile the filterable decisions directory from checked initiative data.',
+		attributes: { src: text('Relative initiative.generated.json output.', true) },
+	},
+	'ex-work-log-directory': {
+		description: 'Compile the filterable work log directory from checked initiative data.',
+		attributes: { src: text('Relative initiative.generated.json output.', true) },
+	},
+	'ex-work-log-page': {
+		description: 'Compile a dated work log from checked metadata and authored entry slots.',
+		attributes: {
+			src: text('Relative initiative.generated.json output.', true),
+			log: text('Stable work log ID.', true),
+		},
+	},
+	'ex-directory-filters': {
+		description: 'Filter a directory table using checked facets and URL query parameters.',
+		attributes: {},
 	},
 	'ex-deliverables': {
 		description: 'Delivery progress, dependencies and evidence from a checked design set.',
@@ -329,10 +354,6 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 		},
 	},
 	'ex-trace': trace,
-	'ex-timeline': {
-		...trace,
-		description: 'Alias for ex-trace. Uses the same disclosures and evidence attachments.',
-	},
 	'ex-grid': {
 		description: 'Children side by side; wraps when narrow, one column on phones.',
 		attributes: { cols: columns, swipe: flag('A sideways swipe row on phones.') },

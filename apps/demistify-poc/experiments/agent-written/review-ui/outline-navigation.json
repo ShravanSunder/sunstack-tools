@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "pages": [
+    {
+      "id": "home",
+      "title": "Reader component examples",
+      "href": "index.html",
+      "icon": "stack",
+      "kind": "home"
+    },
+    {
+      "id": "outline",
+      "title": "Long work-log outline",
+      "href": "outline-scroll.html",
+      "icon": "file",
+      "kind": "work-log",
+      "parent": "home"
+    },
+    {
+      "id": "spacing",
+      "title": "Rich content spacing",
+      "href": "content-spacing.html",
+      "icon": "stack",
+      "kind": "page",
+      "parent": "home"
+    }
+  ]
+}

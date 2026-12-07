@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { checkHtml } from './check.ts';
+import { checkHtml, documentFragmentIds } from './check.ts';
 
 const page =
 	'<!doctype html><html><head><link rel="stylesheet" href="theme.css"><script type="module" src="runtime.js"></script></head><body><ex-nav src="./navigation/catalog.json" for="content"></ex-nav><ex-document id="content"><h1>Work</h1></ex-document></body></html>';
@@ -78,4 +78,35 @@ test('the checker rejects two authored navigation owners even when the shared li
 				finding.rule === 'shared-navigation' && finding.message.includes('also own authored'),
 		),
 	).toBe(true);
+});
+
+test('linked raw typed records declare the same virtual anchors the authoring checker projects', async (): Promise<void> => {
+	const raw = `<!doctype html><html><head><script type="module" src="runtime.js"></script></head><body><ex-document id="content">
+<p data-design-record="N1"></p>
+<ex-section id="settled" title="Settled" holds="settled"></ex-section>
+<ex-section-item record="initiative/D1"><p>Recorded reason.</p></ex-section-item>
+<ex-section-item record="initiative/D2"><ex-choice><ex-option data-option="keep"></ex-option><ex-option data-option="replace"><template slot="details"><p id="option-context">Explanation.</p></template></ex-option></ex-choice></ex-section-item>
+<span data-design-status="D99"></span>
+</ex-document></body></html>`;
+	const anchors = await documentFragmentIds(raw);
+	expect([...anchors]).toEqual(
+		expect.arrayContaining([
+			'N1',
+			'initiative/D1',
+			'initiative/D1--details',
+			'initiative/D2',
+			'initiative/D2--keep',
+			'initiative/D2--option--replace--details',
+		]),
+	);
+	expect(anchors.has('D99')).toBe(false);
+	expect((await documentFragmentIds(raw.replace('runtime.js', 'unrelated.js'))).has('N1')).toBe(
+		false,
+	);
+	const malformed = raw.replace(
+		'<p data-design-record="N1"></p>',
+		'<ex-card data-design-record="N1"></ex-card>',
+	);
+	expect((await documentFragmentIds(malformed)).has('N1')).toBe(false);
+	expect(anchors.has('no-such-record')).toBe(false);
 });

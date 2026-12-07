@@ -17,6 +17,7 @@ export class MapIsland extends HTMLElement {
 	private treeObserver: MutationObserver | undefined;
 	private membershipObserver: MutationObserver | undefined;
 	private events: AbortController | undefined;
+	private prepareNavigationContent: (() => void) | undefined;
 	private resolveNavigationReference: ((reference: string) => HTMLElement | undefined) | undefined;
 
 	/** Shared JSON supplies a fully rendered semantic list instead of an authored Tree. */
@@ -24,11 +25,13 @@ export class MapIsland extends HTMLElement {
 		root: HTMLElement,
 		content: HTMLElement,
 		resolveReference: (reference: string) => HTMLElement | undefined,
+		prepareContent: () => void,
 	): void {
 		if (this.hasAttribute('prepared')) throw new Error('Map content is already mounted.');
 		this.root = root;
 		this.tree = content;
 		this.resolveNavigationReference = resolveReference;
+		this.prepareNavigationContent = prepareContent;
 	}
 	/** Collection search can reveal a relationship even when the Map is closed or filtered. */
 	revealReference(reference: string): HTMLElement | undefined {
@@ -162,6 +165,7 @@ export class MapIsland extends HTMLElement {
 			return;
 		}
 		if (!this.root || !this.tree) return;
+		this.prepareNavigationContent?.();
 		this.closePanel = openDrawer('Map', () => ({
 			presentation: { kind: 'map' },
 			header: this.header,
@@ -197,7 +201,7 @@ export class MapIsland extends HTMLElement {
 				count.className = 'ex-map-count';
 				label.append(count);
 			}
-			const text = ` · ${section instanceof HTMLElement ? readSectionMembership(section).total : 0}`;
+			const text = ` · ${section instanceof HTMLElement ? readSectionMembership(section) : 0}`;
 			if (count.textContent !== text) count.textContent = text;
 		}
 	}

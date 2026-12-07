@@ -182,7 +182,8 @@ it('writes records under the shared projects ignore scope and clears obsolete pa
 		expect(await readFile(join(project, '.gitignore'), 'utf8')).toBe(patterns);
 		expect(await readFile(page, 'utf8')).toBe(original);
 		expect(await readFile(output, 'utf8')).toContain('Return the current result.');
-		expect(await readFile(output, 'utf8')).toContain('[phase/R1 · Rule](<#R1>)');
+		expect(await readFile(output, 'utf8')).toContain('[`R1` Rule](<#R1>)');
+		expect(await readFile(output, 'utf8')).not.toContain('[`phase/R1` Rule]');
 
 		expect((await run(process.execPath, check)).stdout).not.toContain(advisory);
 		const freshRecords = await readFile(output, 'utf8');
@@ -635,7 +636,7 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 		});
 		await writeFile(
 			join(root, 'milestones.ts'),
-			"export default [{ id: 'M1', title: 'Milestone one', prerequisites: [], core: ['sessions/DEL-01'] }, { id: 'M0', title: 'Another milestone', prerequisites: ['M1'], core: ['messages/DEL-01'] }] as const;",
+			"export default [{ id: 'M1', title: 'Milestone one', prerequisites: [], core: ['sessions/DEL-01', 'messages/DEL-01'] }, { id: 'M0', title: 'Another milestone', prerequisites: ['M1'], core: ['messages/DEL-01'] }] as const;",
 		);
 		const sessionHome = join(sessions, 'index.html');
 		await writeFile(
@@ -651,10 +652,27 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 		);
 		const milestones = withMilestones.map[0]?.children.find(({ id }) => id === 'group:milestones');
 		expect(milestones?.children.map(({ id }) => id)).toEqual(['milestone:M1', 'milestone:M0']);
-		expect(milestones?.children[0]?.children[0]?.children[0]).toMatchObject({
-			ref: 'deliverable:sessions/DEL-01',
-			children: [],
-		});
+		expect(milestones?.children[0]?.children).toMatchObject([
+			{ ref: 'deliverable:sessions/DEL-01', children: [] },
+			{ ref: 'deliverable:messages/DEL-01', children: [] },
+		]);
+		const projectsWithMilestones = withMilestones.map[0]?.children.find(
+			({ id }) => id === 'group:projects',
+		);
+		const sessionDeliverable = projectsWithMilestones?.children
+			.flatMap(({ children }) => children)
+			.find(({ id }) => id === 'deliverable:sessions/DEL-01');
+		expect(sessionDeliverable?.children.map(({ id, title, icon }) => [id, title, icon])).toEqual([
+			['group:deliverable:sessions/DEL-01:needs', 'Requirements', 'target'],
+			['group:deliverable:sessions/DEL-01:rules', 'Specification', 'article'],
+			['group:deliverable:sessions/DEL-01:checks', 'Verification Design', 'shield-check'],
+		]);
+		const sessionDeliveryView = deliverablesViewSchema.parse(
+			JSON.parse(await readFile(join(sessions, 'deliverables.generated.json'), 'utf8')),
+		);
+		expect(coreView(sessionDeliveryView, 'sessions/DEL-01').implementation.issues).toEqual([
+			{ id: 'task', title: 'Task', state: 'open' },
+		]);
 		const sharedPage = join(shared, 'index.html');
 		const sharedMarkup = await readFile(sharedPage, 'utf8');
 		await writeFile(
@@ -950,7 +968,12 @@ export default { projects: { notes: { design: notesDesign, number: 1 } }, decisi
 }
 
 function initiativeRecordPage(title: string): string {
-	return `<!doctype html><title>${title}</title><meta name="demistify-records" content="records.generated.js"><p data-design-record="initiative/D1"></p>`;
+	return `<!doctype html><html><head><title>${title}</title>
+<link rel="stylesheet" href="https://demistify.getagentstudio.dev/v1/theme.css">
+<script type="module" src="https://demistify.getagentstudio.dev/v1/runtime.js"></script></head><body>
+<ex-nav for="content" src="./navigation.generated.json"></ex-nav><ex-document id="content">
+<h1>${title}</h1><ex-section id="settled" title="You decided" holds="settled"></ex-section><ex-section-item record="initiative/D1"></ex-section-item>
+</ex-document></body></html>`;
 }
 
 it('places initiative records on initiative pages and warns about pages nothing registers', async (): Promise<void> => {
@@ -989,6 +1012,27 @@ sources: [{ href: 'evidence.txt', excerpt: 'Use the current result.' }] }];`,
 		expect(view.records.find(({ id }) => id === 'initiative/D1')?.destination?.page).toBe(
 			'decisions.html',
 		);
+
+		const source = join(root, 'overview.source.html');
+		const output = join(root, 'overview-preview.html');
+		await writeFile(
+			source,
+			`<!doctype html><html><head><title>Initiative overview</title>
+<link rel="stylesheet" href="https://demistify.getagentstudio.dev/v1/theme.css">
+<script type="module" src="https://demistify.getagentstudio.dev/v1/runtime.js"></script></head><body>
+<ex-nav for="content" src="./navigation.generated.json"></ex-nav><ex-document id="content">
+<ex-initiative-overview src="./initiative.generated.json"></ex-initiative-overview>
+</ex-document></body></html>`,
+		);
+		await run(process.execPath, [cli, 'overview', source, output]);
+		expect(await readFile(output, 'utf8')).toContain('Projects by initiative level');
+		expect(await readFile(join(root, 'decisions.html'), 'utf8')).toBe(
+			initiativeRecordPage('Shared decisions'),
+		);
+		expect(await readFile(join(project, 'index.html'), 'utf8')).toBe(fixturePage);
+		// The source and output are disposable compiler fixtures, not registered initiative pages.
+		await rm(source);
+		await rm(output);
 
 		await writeFile(join(root, 'initiative.ts'), initiativeWithPages('[]'));
 		const unregistered = await check();

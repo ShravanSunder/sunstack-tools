@@ -81,10 +81,17 @@ export async function builtFixtures(): Promise<Plugin> {
 			['cedar', 'cedar-documents'],
 			['palette', 'diagram-colors'],
 			['shared-navigation', 'shared-navigation'],
+			['reader-demo', 'reader-demo'],
 		].map(async ([name, source]): Promise<void> => {
 			if (!name || !source) throw new Error('Missing fixture name.');
 			await cp(
-				resolve(repositoryRoot, 'apps/demistify-poc/experiments/agent-written', source),
+				resolve(
+					repositoryRoot,
+					name === 'reader-demo'
+						? 'apps/demistify-poc/dist/experiments/agent-written'
+						: 'apps/demistify-poc/experiments/agent-written',
+					source,
+				),
 				join(snapshot, name),
 				{ recursive: true },
 			);
@@ -129,6 +136,43 @@ export async function builtFixtures(): Promise<Plugin> {
 			],
 		}),
 	);
+	await writeFile(
+		join(snapshot, 'ui/deliverables.generated.json'),
+		JSON.stringify({
+			version: 2,
+			deliverables: {
+				'handoff/DEL-01': {
+					kind: 'core',
+					id: 'handoff/DEL-01',
+					title: 'Save the completed result',
+					state: 'accepted',
+					reasons: [],
+					blockedBy: [],
+					progress: {
+						state: 'accepted',
+						reason: 'The saved result was verified.',
+						acceptance: {
+							deliverableId: 'handoff/DEL-01',
+							build: 'handoff-build',
+							evidence: 'project-overview.html#work-log',
+						},
+					},
+					implementation: {
+						issues: [{ id: 'persist', title: 'Persist the completed result', state: 'closed' }],
+						evidence: [],
+					},
+					verification: { checks: [] },
+					links: {
+						plan: { page: 'project-overview.html', fragment: 'handoff-plan' },
+						rules: [],
+						designItems: [],
+						governingItems: [],
+						verificationChecks: [],
+					},
+				},
+			},
+		}),
+	);
 	const generatedPage = sharedState.replace('./navigation.json', './generated.json');
 	await writeFile(join(snapshot, 'shared-navigation/generated.html'), generatedPage);
 	await writeFile(join(snapshot, 'shared-navigation/generated-fragment.html'), generatedPage);
@@ -136,6 +180,11 @@ export async function builtFixtures(): Promise<Plugin> {
 	await writeFile(
 		join(snapshot, 'shared-navigation/generated-directory/index.html'),
 		generatedPage.replace('./generated.json', '../generated.json'),
+	);
+	await Promise.all(
+		['other-project', 'requirements', 'examples', 'appendix', 'directory-notes'].map((name) =>
+			writeFile(join(snapshot, `shared-navigation/${name}.html`), generatedPage),
+		),
 	);
 	await writeFile(
 		join(snapshot, 'shared-navigation/generated.json'),
@@ -151,6 +200,20 @@ export async function builtFixtures(): Promise<Plugin> {
 					icon: 'folder',
 				},
 				{
+					id: 'other-project',
+					parent: 'initiative',
+					title: 'Other project',
+					href: 'other-project.html',
+					icon: 'folder',
+				},
+				{
+					id: 'project/requirements',
+					parent: 'project/overview',
+					title: 'Requirements',
+					href: 'requirements.html',
+					icon: 'file',
+				},
+				{
 					id: 'project/specification',
 					parent: 'project/overview',
 					title: 'Specification',
@@ -162,6 +225,27 @@ export async function builtFixtures(): Promise<Plugin> {
 					parent: 'project/overview',
 					title: 'Directory page',
 					href: 'generated-directory/index.html',
+					icon: 'file',
+				},
+				{
+					id: 'project/examples',
+					parent: 'project/specification',
+					title: 'Examples',
+					href: 'examples.html',
+					icon: 'file',
+				},
+				{
+					id: 'project/appendix',
+					parent: 'project/examples',
+					title: 'Appendix',
+					href: 'appendix.html',
+					icon: 'file',
+				},
+				{
+					id: 'project/directory-notes',
+					parent: 'project/directory-page',
+					title: 'Directory notes',
+					href: 'directory-notes.html',
 					icon: 'file',
 				},
 			],
@@ -199,6 +283,39 @@ export async function builtFixtures(): Promise<Plugin> {
 											title: 'Discardable memory',
 											icon: 'file',
 											target: { page: 'project/specification', fragment: 'disposable-memory' },
+										},
+										{
+											id: 'deliverable:project/DEL-01',
+											kind: 'deliverable',
+											title: 'Delivery outline',
+											icon: 'package',
+											children: [
+												{
+													id: 'group:deliverable:project/DEL-01:needs',
+													kind: 'group',
+													title: 'Needs',
+													icon: 'folder',
+													children: [
+														{
+															id: 'record:deliverable:project/DEL-01:project/U1',
+															kind: 'need',
+															title: 'See the retained result',
+															icon: 'user',
+															target: {
+																page: 'project/directory-page',
+																fragment: 'disposable-memory',
+															},
+														},
+													],
+												},
+												{
+													id: 'group:deliverable:project/DEL-01:work',
+													kind: 'group',
+													title: 'Work',
+													icon: 'folder',
+													children: [{ title: 'Legacy implementation task', icon: 'file' }],
+												},
+											],
 										},
 										{
 											id: 'record:project/R3',
