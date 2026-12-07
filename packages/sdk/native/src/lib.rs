@@ -352,7 +352,7 @@ pub fn evaluate_rules<'env>(
                 } else {
                     match sunstack_rules::decode_rule_invocation(input_json.as_bytes()) {
                         Ok(input) => {
-                            sunstack::host_services::general_rules::evaluate_with_registry(
+                            sdk_host::general_rules::evaluate(
                                 input,
                                 admit_transcript_registry(adapter_mappings_json, &token).await,
                                 token,

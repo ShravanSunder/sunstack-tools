@@ -192,7 +192,13 @@ pub async fn inspect(
     request: InspectRequest,
     cancellation: CancellationToken,
 ) -> InspectionOutcome {
-    inspect_with_credential(configuration, request, cancellation, CredentialSource::Host).await
+    inspect_with_credential(
+        configuration,
+        request,
+        cancellation,
+        CredentialSource::Environment,
+    )
+    .await
 }
 
 /// Inspect with an explicit credential source; static kinds never resolve credentials.
@@ -242,14 +248,7 @@ pub async fn inspect_with_credential(
         .kinds
         .values()
         .any(|kind| kind.select.is_some());
-    let credential = if model_selection {
-        match credential {
-            CredentialSource::Host => crate::host_services::provider_credentials::resolve().await,
-            CredentialSource::Supplied(credential) => credential,
-        }
-    } else {
-        None
-    };
+    let credential = model_selection.then(|| credential.resolve()).flatten();
     let configuration_origin = bundle.root.origin.clone();
     let sources = bundle.sources.clone();
     let scope = match request.scope {

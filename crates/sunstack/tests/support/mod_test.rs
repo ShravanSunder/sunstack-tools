@@ -4,10 +4,13 @@ use std::ffi::OsStr;
 use std::path::Path;
 
 #[test]
-fn process_test_commands_disable_the_real_credential_store() {
+fn process_test_commands_exclude_the_store_and_inherited_namespaced_key() {
     let command = support::isolated_command(&support::workspace_root());
     assert!(command.as_std().get_envs().any(|(name, value)| {
         name == OsStr::new("SUNSTACK_CREDENTIAL_STORE") && value == Some(OsStr::new("off"))
+    }));
+    assert!(command.as_std().get_envs().any(|(name, value)| {
+        name == OsStr::new("SUNSTACK_OPENROUTER_API_KEY") && value.is_none()
     }));
 }
 

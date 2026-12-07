@@ -7,11 +7,16 @@ import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 
 import type { Configuration, SdkReport } from '../src/index.ts';
-import { run } from '../src/index.ts';
+import { inspect, run } from '../src/index.ts';
 import type { CapturedRequest } from './support/controlled-backend.ts';
-import { withAnsweringBackend } from './support/controlled-backend.ts';
-import { writeFiles } from './support/sdk-fixtures.ts';
+import {
+	answerEveryRequest,
+	startControlledBackend,
+	withAnsweringBackend,
+} from './support/controlled-backend.ts';
+import { ownedDirectory, writeFiles } from './support/sdk-fixtures.ts';
 
+delete process.env['SUNSTACK_OPENROUTER_API_KEY'];
 delete process.env['OPENROUTER_API_KEY'];
 process.env['SUNSTACK_CREDENTIAL_STORE'] = 'off';
 
@@ -108,6 +113,80 @@ function requestDigest(state: unknown, questions: unknown): string {
 }
 
 const byText = (left: string, right: string): number => left.localeCompare(right);
+
+await test('model inspection reads the first nonblank environment credential', async (context) => {
+	const repository = ownedDirectory('inspection-credentials');
+	const backend = await startControlledBackend();
+	const responder = answerEveryRequest(backend, 4);
+	const namespaced = 'synthetic-namespaced-key';
+	const legacy = 'synthetic-legacy-key';
+	try {
+		writeFiles(repository.path, { 'docs/small.md': pages['docs/small.md'] });
+		const configuration = selectionConfiguration(repository.path, backend.endpoint);
+		const options = { root: repository.path, scope: { kind: 'all' } } as const;
+
+		const keyless = await inspect(configuration, { ...options, evidence_kind: 'section' });
+		assert.equal(keyless.kind, 'invalid');
+		assert.equal(keyless.diagnostics[0]?.code, 'credential_missing');
+		assert.equal(backend.received.length, 0);
+		await context.test('missing-key feedback names both variables and the SDK boundary', () => {
+			const guidance = keyless.diagnostics[0]?.message ?? '';
+			assert.match(guidance, /SUNSTACK_OPENROUTER_API_KEY or OPENROUTER_API_KEY/u);
+			assert.match(guidance, /SDK calls do not read Keychain/u);
+		});
+
+		const staticKind = await inspect(
+			{
+				...configuration,
+				evidence: {
+					kind: 'inline',
+					utilities: {},
+					matchers: {},
+					kinds: { outline: { markdown_units: { mode: 'unit', units: ['section'] }, fields: {} } },
+				},
+				rulebooks: [],
+			},
+			options,
+		);
+		assert.equal(staticKind.kind, 'inspected');
+		assert.ok(staticKind.report.pieces.length > 0);
+		assert.equal(backend.received.length, 0);
+
+		const scenarios = [
+			{ name: 'namespaced only', primary: namespaced, fallback: undefined, expected: namespaced },
+			{ name: 'legacy only', primary: undefined, fallback: legacy, expected: legacy },
+			{ name: 'namespaced wins', primary: namespaced, fallback: legacy, expected: namespaced },
+			{ name: 'blank namespaced falls back', primary: ' \t', fallback: legacy, expected: legacy },
+		];
+		await scenarios.reduce(async (previousTest, scenario) => {
+			await previousTest;
+			await context.test(scenario.name, async () => {
+				if (scenario.primary === undefined) delete process.env['SUNSTACK_OPENROUTER_API_KEY'];
+				else process.env['SUNSTACK_OPENROUTER_API_KEY'] = scenario.primary;
+				if (scenario.fallback === undefined) delete process.env['OPENROUTER_API_KEY'];
+				else process.env['OPENROUTER_API_KEY'] = scenario.fallback;
+
+				const start = backend.received.length;
+				const outcome = await inspect(configuration, { ...options, evidence_kind: 'section' });
+				assert.equal(outcome.kind, 'inspected');
+				assert.ok(
+					outcome.report.selections.some((selection) => selection.outcome.kind === 'selected'),
+				);
+				assert.equal(backend.received.length - start, 1);
+				assert.ok(
+					backend.received[start]?.authorizedWith(scenario.expected),
+					'expected bearer credential',
+				);
+			});
+		}, Promise.resolve());
+	} finally {
+		delete process.env['SUNSTACK_OPENROUTER_API_KEY'];
+		delete process.env['OPENROUTER_API_KEY'];
+		await responder.stop();
+		await backend.close();
+		repository.remove();
+	}
+});
 
 interface SelectionRun {
 	readonly report: SdkReport;

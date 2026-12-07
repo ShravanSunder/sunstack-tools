@@ -52,7 +52,9 @@ async fn credential_save_is_discoverable_and_requires_a_nonempty_environment_key
             .args(["credentials", "save"])
             .env_remove("OPENROUTER_API_KEY");
         if let Some(value) = key {
-            command.env("OPENROUTER_API_KEY", value);
+            command
+                .env("SUNSTACK_OPENROUTER_API_KEY", value)
+                .env("OPENROUTER_API_KEY", value);
         }
         let output = tokio::time::timeout(Duration::from_secs(5), command.output())
             .await
@@ -61,7 +63,7 @@ async fn credential_save_is_discoverable_and_requires_a_nonempty_environment_key
         assert_eq!(output.status.code(), Some(2));
         assert!(
             String::from_utf8_lossy(&output.stderr)
-                .contains("OPENROUTER_API_KEY is missing or empty")
+                .contains("Set SUNSTACK_OPENROUTER_API_KEY or OPENROUTER_API_KEY")
         );
     }
 }
@@ -71,7 +73,7 @@ async fn disabled_store_refuses_explicit_saving_without_exposing_the_key() {
     let mut command = support::isolated_command(&support::workspace_root());
     command
         .args(["credentials", "save"])
-        .env("OPENROUTER_API_KEY", "SYNTHETIC_EXPLICIT_SAVE");
+        .env("SUNSTACK_OPENROUTER_API_KEY", "SYNTHETIC_EXPLICIT_SAVE");
     let output = tokio::time::timeout(Duration::from_secs(5), command.output())
         .await
         .unwrap()

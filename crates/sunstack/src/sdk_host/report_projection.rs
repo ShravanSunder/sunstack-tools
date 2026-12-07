@@ -1,18 +1,25 @@
 //! The one Rust projection from engine reports to SDK run outcomes.
 //!
-//! Engine facts are reused unchanged; only definition references become origin-aware.
-use super::sdk_contracts::{AfterDispatchReason, Diagnostic, SdkFailure};
+//! Engine facts are reused unchanged, with SDK-specific diagnostic guidance.
+use super::{
+    definition_capture::refusal,
+    sdk_contracts::{AfterDispatchReason, Diagnostic, DiagnosticCode, SdkFailure},
+};
+use crate::host_services::provider_credentials::SDK_MISSING_CREDENTIAL;
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, path::PathBuf};
 use sunstack_decisions::SharedEvidenceState;
 use sunstack_evidence::{DefinitionOrigin, DefinitionSnapshot, FieldName, MarkerId, SourceSpan};
 use sunstack_lint::{
-    EffectiveLimits, ExclusionCounts, Finding, IdentifiedResult, IncompletePart, JudgmentSummary,
-    LintDiagnostic, LintReport, LintStatus, RelatedPlace, RulePieceResult, RunStage,
-    RunStageStopped, SavedPieceEvidence, SavedRequest, ScopeReport, SelectionEntry, SettingOrigin,
-    SeverityCounts, UnavailableCounts, UncertainResult, UsageSummary,
+    EffectiveLimits, ExclusionCounts, Finding, IdentifiedResult, IncompletePart, IncompleteReason,
+    JudgmentSummary, LintDiagnostic, LintInvalidCode, LintReport, LintStatus, RelatedPlace,
+    RulePieceResult, RunStage, RunStageStopped, SavedPieceEvidence, SavedRequest, ScopeReport,
+    SelectionEntry, SettingOrigin, SeverityCounts, UnavailableCounts, UncertainResult,
+    UsageSummary,
 };
-use sunstack_rules::{Anchor, Basis, RuleId, RulebookSkippedRule, Severity};
+use sunstack_rules::{
+    Anchor, Basis, RuleId, RulebookSkippedRule, SelectionOutcome, Severity, WorkUnavailableReason,
+};
 
 /// Report statuses a completed run can have; completed does not mean clean.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -243,7 +250,11 @@ pub fn project_diagnostic(diagnostic: &LintDiagnostic) -> Diagnostic {
         line: diagnostic.line,
         column: diagnostic.column,
         json_path: diagnostic.json_path.clone(),
-        message: diagnostic.message.clone(),
+        message: if matches!(diagnostic.code, LintInvalidCode::CredentialMissing) {
+            SDK_MISSING_CREDENTIAL.into()
+        } else {
+            diagnostic.message.clone()
+        },
     }
 }
 
@@ -296,6 +307,29 @@ fn project_report<TStatus>(
     sources: &[DefinitionSnapshot],
 ) -> SdkReport<TStatus> {
     let unavailable_counts = report.unavailable_counts();
+    let mut diagnostics: Vec<_> = report.diagnostics.iter().map(project_diagnostic).collect();
+    if report.incomplete.iter().any(|part| {
+        matches!(
+            part.reason,
+            IncompleteReason::Unavailable {
+                reason: WorkUnavailableReason::CredentialUnavailable {}
+            }
+        )
+    }) || report.selections.iter().any(|selection| {
+        matches!(
+            selection.outcome,
+            SelectionOutcome::Unavailable {
+                reason: WorkUnavailableReason::CredentialUnavailable {}
+            }
+        )
+    }) {
+        diagnostics.push(refusal(
+            DiagnosticCode::CredentialMissing,
+            Some(configuration),
+            vec![],
+            SDK_MISSING_CREDENTIAL,
+        ));
+    }
     SdkReport {
         version: report.version,
         configuration: configuration.clone(),
@@ -320,7 +354,7 @@ fn project_report<TStatus>(
         usage: report.usage,
         evidence_seen: report.evidence_seen,
         limits: report.limits,
-        diagnostics: report.diagnostics.iter().map(project_diagnostic).collect(),
+        diagnostics,
         requests: report.requests,
         filter_answers: report.filter_answers,
         filter_skips: report.filter_skips,

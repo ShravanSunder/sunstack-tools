@@ -1161,9 +1161,10 @@ Preparing rules sends no model request. A waiting gate leaves target comparison
 pending; evaluation resolves it only when the native gate permits the work.
 The CLI forwards these native outcomes and uses the same exit meanings above.
 
-The binary uses a non-empty `OPENROUTER_API_KEY` first, otherwise the OS credential
-store (`sunstack` / `openrouter-api-key`): macOS login Keychain or Linux Secret
-Service. When the environment key is present, a run never reads or writes the store.
+The binary uses the first nonblank value of `SUNSTACK_OPENROUTER_API_KEY`, then
+`OPENROUTER_API_KEY`, with the OS credential store (`sunstack` / `openrouter-api-key`)
+as a fallback. The store is macOS login Keychain or Linux Secret Service.
+When the environment key is present, a run never reads or writes the store.
 Runs never save credentials automatically. Use `sunstack credentials save` to save
 the current environment key explicitly; it is listed in `sunstack --help`.
 The command reports its destination without printing the key and refuses a missing

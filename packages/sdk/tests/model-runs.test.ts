@@ -25,7 +25,7 @@ import {
 } from './support/sdk-fixtures.ts';
 
 // A synthetic key for the loopback backend; the credential store stays off.
-process.env['OPENROUTER_API_KEY'] = 'synthetic-controlled-key';
+process.env['SUNSTACK_OPENROUTER_API_KEY'] = 'synthetic-controlled-key';
 process.env['SUNSTACK_CREDENTIAL_STORE'] = 'off';
 
 function plain(value: unknown): unknown {

@@ -26,6 +26,7 @@ pub fn isolated_command_with_binary(root: &Path, binary: &Path) -> Command {
     command
         .arg(binary)
         .env("SUNSTACK_CREDENTIAL_STORE", "off")
+        .env_remove("SUNSTACK_OPENROUTER_API_KEY")
         .current_dir(root)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -108,8 +109,7 @@ pub async fn run_hosted_timed(root: &Path, operation: &str, input: Value) -> (Ou
         std::env::var_os("OPENROUTER_API_KEY").is_some(),
         "hosted credential not supplied"
     );
-    // Inherit the one-command credential. The controlled helper deliberately
-    // replaces it and must never be used for a genuine hosted observation.
+    // Inherit the explicit hosted credential through the legacy variable.
     let bytes =
         serde_json::to_vec(&json!({"protocol_version":1,"operation":operation,"input":input}))
             .unwrap();

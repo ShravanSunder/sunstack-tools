@@ -144,21 +144,36 @@ pub async fn check(configuration: Configuration, cancellation: CancellationToken
 
 /// Run a configuration against an explicit absolute checked root.
 ///
-/// The credential is resolved through the shared host resolver.
+/// Provider credentials come from the environment.
 pub async fn run(
     configuration: Configuration,
     request: RunRequest,
     cancellation: CancellationToken,
 ) -> RunOutcome {
-    run_with_credential(configuration, request, cancellation, CredentialSource::Host).await
+    run_with_credential(
+        configuration,
+        request,
+        cancellation,
+        CredentialSource::Environment,
+    )
+    .await
 }
 
 /// Where a run's provider credential comes from.
 pub enum CredentialSource {
-    /// The existing host resolver: environment first, then the OS store.
-    Host,
+    /// Read the SDK's environment variables.
+    Environment,
     /// A credential supplied by an in-process caller, such as a controlled test.
     Supplied(Option<String>),
+}
+
+impl CredentialSource {
+    fn resolve(self) -> Option<String> {
+        match self {
+            Self::Environment => crate::host_services::provider_credentials::resolve_environment(),
+            Self::Supplied(credential) => credential,
+        }
+    }
 }
 
 /// Run with an explicit credential source; the facade's single run path.
@@ -204,10 +219,7 @@ pub async fn run_with_credential(
     if cancellation.is_cancelled() {
         return RunOutcome::Cancelled { report: None };
     }
-    let credential = match credential {
-        CredentialSource::Host => crate::host_services::provider_credentials::resolve().await,
-        CredentialSource::Supplied(credential) => credential,
-    };
+    let credential = credential.resolve();
     let configuration_origin = bundle.root.origin.clone();
     let sources = bundle.sources.clone();
     let scope = match request.scope {

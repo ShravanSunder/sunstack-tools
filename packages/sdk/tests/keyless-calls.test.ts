@@ -19,6 +19,7 @@ import {
 } from './support/sdk-fixtures.ts';
 
 // This process has no credential and no credential store.
+delete process.env['SUNSTACK_OPENROUTER_API_KEY'];
 delete process.env['OPENROUTER_API_KEY'];
 process.env['SUNSTACK_CREDENTIAL_STORE'] = 'off';
 
@@ -249,15 +250,50 @@ await test('run endings keep the exact engine status, diagnostics and checked pa
 	const repository = ownedDirectory('repository');
 	try {
 		writeSkillRepository(repository.path);
-		const configuration = inlineConfiguration(base.path, backend.endpoint);
+		const authored = inlineConfiguration(base.path, backend.endpoint);
+		const configuration: Configuration = {
+			...authored,
+			rulebooks: [
+				...authored.rulebooks,
+				{
+					kind: 'inline',
+					id: 'local-checks',
+					markdown: 'Each paragraph starts with an actor. <!-- K002 -->\n',
+					entries: {
+						K002: {
+							name: 'actor_prefix',
+							evidence: 'paragraph',
+							severity: 'warn',
+							decision: {
+								start: 'actor',
+								steps: {
+									actor: {
+										mechanical_check: { tool: 'regex', field: 'body', pattern: '^The author' },
+										yes: 'pass',
+										no: { finding: 'Add the actor prefix.' },
+									},
+								},
+							},
+						},
+					},
+				},
+			],
+		};
 
 		const missingKey = await run(configuration, { root: repository.path, scope: { kind: 'all' } });
 		assert.equal(missingKey.kind, 'incomplete');
 		if (missingKey.kind === 'incomplete') {
 			assert.equal(missingKey.report.status.kind, 'incomplete');
 			assert.equal(missingKey.report.unavailable_counts.filter_folders, 2n);
-			assert.ok(missingKey.report.results.length > 0);
-			assert.ok(missingKey.report.results.every((result) => result.outcome === 'unavailable'));
+			const judged = missingKey.report.results.filter(
+				(result) => result.name === 'instruction_actor',
+			);
+			assert.ok(judged.length > 0);
+			assert.ok(judged.every((result) => result.outcome === 'unavailable'));
+			assert.deepEqual(
+				missingKey.report.findings.map((finding) => finding.rule),
+				['actor_prefix', 'actor_prefix'],
+			);
 			assert.ok(
 				missingKey.report.filter_answers.every(
 					(answer) =>
@@ -266,6 +302,11 @@ await test('run endings keep the exact engine status, diagnostics and checked pa
 			);
 			assert.deepEqual(missingKey.report.requests, []);
 			assert.equal(backend.received.length, 0);
+			const guidance = missingKey.report.diagnostics.find(
+				(diagnostic) => diagnostic.code === 'credential_missing',
+			)?.message;
+			assert.match(guidance ?? '', /SUNSTACK_OPENROUTER_API_KEY or OPENROUTER_API_KEY/u);
+			assert.match(guidance ?? '', /SDK calls do not read Keychain/u);
 		}
 
 		const relative = await run(configuration, { root: 'relative/root', scope: { kind: 'all' } });
