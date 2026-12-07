@@ -1,6 +1,5 @@
-import { createIconButton } from '../core/icons.ts';
 import { reportIssue } from '../core/issues.ts';
-import { openDrawer } from './drawer.ts';
+import { createDrawerHeader, openDrawer } from './drawer.ts';
 import { copyInspectionContent } from './inspection-copy.ts';
 
 /** The same document-scale details view serves milestone and project diagram links. */
@@ -25,11 +24,7 @@ export class OverviewDetailsIsland extends HTMLElement {
 /** Give authored and generated overview content the same sidebar presentation. */
 export function openOverviewDetails(label: string, content: HTMLElement): void {
 	openDrawer(label, (close) => {
-		const header = document.createElement('header');
-		header.className = 'ex-inspect-header';
-		const title = document.createElement('strong');
-		title.textContent = label;
-		header.append(title, createIconButton('x', 'Close', close));
+		const { header } = createDrawerHeader(label, close);
 		const body = document.createElement('div');
 		body.className = 'ex-inspect-body';
 		body.append(content);

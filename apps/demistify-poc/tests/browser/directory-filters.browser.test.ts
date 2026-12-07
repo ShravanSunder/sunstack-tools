@@ -72,7 +72,12 @@ test.each([
 		await filter.fill('');
 		await userEvent.keyboard('{Backspace}{Backspace}');
 		await expect.element(frame.getByText('2 of 3 records', { exact: true })).toBeVisible();
-		await frame.getByRole('button', { name: 'Clear all' }).click();
+		const clearButton = frame.getByRole('button', { name: 'Clear all', exact: true });
+		await expect.element(clearButton).toHaveAttribute('title', 'Clear all');
+		const clearIcon = requiredElement(fixture, '.ex-directory-clear .ph-funnel-simple-x');
+		expect(clearIcon.parentElement?.textContent).toBe('');
+		expect(fixture.defaultView?.getComputedStyle(clearIcon, '::before').content).not.toBe('none');
+		await clearButton.click();
 		await expect.element(frame.getByText('3 of 3 records', { exact: true })).toBeVisible();
 		expect(new URL(fixture.URL).search).toBe('');
 	},
@@ -208,13 +213,29 @@ test('clear all resets an open date form and invalid dates are visibly removable
 	await expect.element(frame.getByLabelText('From', { exact: true })).toHaveValue('');
 });
 
-test.each([1600, 390])(
-	'filter categories and values use the available room at %i px',
-	async (width): Promise<void> => {
+test.each([
+	{ width: 1600, theme: 'light' },
+	{ width: 1600, theme: 'dark' },
+	{ width: 390, theme: 'light' },
+	{ width: 390, theme: 'dark' },
+])(
+	'filter categories and values use the available room at $width px in $theme',
+	async ({ width, theme }): Promise<void> => {
 		await page.viewport(width, 800);
 		const { document: fixture, frame } = await openFixture('ui', '', 'directory-filters.html');
+		fixture.documentElement.dataset['theme'] = theme;
 		const filter = frame.getByRole('combobox', { name: 'Filter records' });
 		await filter.click();
+		const searchStyle = fixture.defaultView?.getComputedStyle(
+			requiredElement(fixture, '.ex-directory-filter-bar'),
+		);
+		expect(searchStyle?.backgroundColor).toBe(
+			theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(40, 40, 40)',
+		);
+		expect(searchStyle?.outlineWidth).toBe('2px');
+		await page.screenshot({
+			path: browserScreenshotPath(`directory-filter-palette-${width}-${theme}.png`),
+		});
 		const sidebar = fixture.querySelector('.ex-directory-categories');
 		const values = fixture.querySelector('.ex-directory-values');
 		if (width === 1600) {
@@ -228,10 +249,9 @@ test.each([1600, 390])(
 			expect(values.scrollHeight).toBeGreaterThan(values.clientHeight);
 			expect(values.scrollWidth).toBe(values.clientWidth);
 			const panelStyle = fixture.defaultView?.getComputedStyle(panel);
-			const barStyle = fixture.defaultView?.getComputedStyle(
-				requiredElement(fixture, '.ex-directory-filter-bar'),
+			expect(panelStyle?.backgroundColor).toBe(
+				theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(32, 32, 32)',
 			);
-			expect(panelStyle?.backgroundColor).toBe(barStyle?.backgroundColor);
 			await expect.element(frame.getByRole('option', { name: /Session recovery/ })).toBeVisible();
 			await userEvent.keyboard('{ArrowDown}');
 			await expect.element(frame.getByRole('option', { name: /Recovery pilot/ })).toBeVisible();
@@ -257,7 +277,9 @@ test.each([1600, 390])(
 		expect(
 			requiredElement(fixture, '.ex-directory-panel').classList.contains('ex-directory-date-split'),
 		).toBe(width === 1600);
-		await page.screenshot({ path: browserScreenshotPath(`directory-filter-date-${width}.png`) });
+		await page.screenshot({
+			path: browserScreenshotPath(`directory-filter-date-${width}-${theme}.png`),
+		});
 		await userEvent.keyboard('{Escape}');
 		await expect.element(frame.getByRole('listbox', { name: 'Filter options' })).toBeVisible();
 		expect(fixture.activeElement).toBe(requiredElement(fixture, '[role="combobox"]'));
@@ -303,3 +325,59 @@ test('relative presets use a shareable token, and custom dates replace it', asyn
 	expect(new URL(fixture.URL).search).toBe('?from=2026-12-02&to=2026-12-02');
 	await expect.element(frame.getByText('1 of 3 records', { exact: true })).toBeVisible();
 });
+
+test.each([
+	{ width: 1600, theme: 'light' },
+	{ width: 1600, theme: 'dark' },
+	{ width: 390, theme: 'light' },
+	{ width: 390, theme: 'dark' },
+])(
+	'an applied filter separates the chip, selection and keyboard highlight at $width px in $theme',
+	async ({ width, theme }): Promise<void> => {
+		await page.viewport(width, 800);
+		const { document: fixture, frame } = await openFixture(
+			'ui',
+			'?project=recovery',
+			'directory-filters.html',
+		);
+		fixture.documentElement.dataset['theme'] = theme;
+		const view = fixture.defaultView;
+		if (!view) throw new Error('Fixture has no browser window.');
+		const light = theme === 'light';
+		const ink = light ? 'rgb(24, 32, 43)' : 'rgb(241, 239, 237)';
+		const teal = light ? 'rgb(29, 102, 114)' : 'rgb(111, 192, 202)';
+		const chip = requiredElement(fixture, '.ex-directory-token');
+		const chipStyle = view.getComputedStyle(chip);
+		expect(chipStyle.backgroundColor).toBe(light ? 'rgb(255, 255, 255)' : 'rgb(32, 32, 32)');
+		expect(chipStyle.borderTopColor).toBe(light ? 'rgb(125, 134, 147)' : 'rgb(130, 130, 130)');
+		expect(chipStyle.color).toBe(ink);
+
+		const filter = frame.getByRole('combobox', { name: 'Filter records' });
+		await filter.click();
+		await filter.fill('Session recovery');
+		const option = frame.getByRole('option', { name: /Session recovery/u });
+		await expect.element(option).toHaveAttribute('aria-selected', 'true');
+		const selected = requiredElement(fixture, '.ex-directory-option[aria-selected="true"]');
+		const selectedStyle = view.getComputedStyle(selected);
+		expect(selectedStyle.backgroundColor).toBe(light ? 'rgb(236, 239, 243)' : 'rgb(54, 54, 54)');
+		expect(selectedStyle.color).toBe(ink);
+		expect(view.getComputedStyle(requiredElement(selected, ':scope > span')).fontWeight).toBe(
+			'600',
+		);
+		expect(view.getComputedStyle(requiredElement(selected, '.ph-check-circle')).color).toBe(teal);
+		await userEvent.keyboard('{ArrowDown}');
+		expect(
+			requiredElement(fixture, '[role="combobox"]').getAttribute('aria-activedescendant'),
+		).toBe(selected.id);
+		expect(selectedStyle.outlineStyle).toBe('solid');
+		expect(selectedStyle.outlineColor).toBe(teal);
+		expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+		await page.screenshot({
+			path: browserScreenshotPath(`directory-filter-selection-${width}-${theme}.png`),
+		});
+
+		await userEvent.keyboard('{Enter}');
+		expect(new URL(fixture.URL).searchParams.has('project')).toBe(false);
+		await expect.element(frame.getByText('3 of 3 records', { exact: true })).toBeVisible();
+	},
+);

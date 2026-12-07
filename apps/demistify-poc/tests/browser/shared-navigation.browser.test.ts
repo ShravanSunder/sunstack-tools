@@ -689,18 +689,30 @@ test.each([
 		const mapBackground = fixtureWindow.getComputedStyle(
 			requiredElement(fixture, '.ex-drawer[data-presentation="map"]'),
 		).backgroundColor;
-		if (theme === 'light') {
-			expect(mapBackground).toBe('rgb(236, 239, 243)');
-			expect(fixtureWindow.getComputedStyle(field).backgroundColor).toBe('rgb(255, 255, 255)');
-			const close = requiredElement(
-				fixture,
-				'.ex-drawer[data-presentation="map"] .ex-inspect-header button',
-			);
-			expect(fixtureWindow.getComputedStyle(close).backgroundColor).toBe('rgb(226, 231, 238)');
-		}
+		expect(mapBackground).toBe(theme === 'light' ? 'rgb(228, 231, 235)' : 'rgb(20, 20, 20)');
+		const mapHeader = requiredElement(
+			fixture,
+			'.ex-drawer[data-presentation="map"] .ex-inspect-header',
+		);
+		const close = requiredElement(mapHeader, '[data-drawer-close]');
+		expect(fixtureWindow.getComputedStyle(mapHeader).backgroundColor).toBe(mapBackground);
+		expect(fixtureWindow.getComputedStyle(toolbar).backgroundColor).toBe(mapBackground);
+		expect(fixtureWindow.getComputedStyle(field).backgroundColor).toBe(
+			theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(40, 40, 40)',
+		);
+		expect(fixtureWindow.getComputedStyle(field).outlineWidth).toBe('2px');
+		expect(fixtureWindow.getComputedStyle(close).backgroundColor).toBe(mapBackground);
+		expect(close.getBoundingClientRect().right).toBeLessThanOrEqual(width);
+		expect(fixtureWindow.getComputedStyle(close).borderRadius).toBe('999px');
+		expect(close.getBoundingClientRect().width).toBeCloseTo(34);
+		expect(close.getBoundingClientRect().height).toBeCloseTo(34);
 		await frame.getByRole('button', { name: 'Search documents', exact: true }).click();
 		const dialog = requiredElement(fixture, '.ex-command-dialog');
 		expect(fixtureWindow.getComputedStyle(dialog).backgroundColor).toBe(mapBackground);
+		const searchClose = requiredElement(dialog, '.ex-panel-close');
+		expect(fixtureWindow.getComputedStyle(searchClose).borderRadius).toBe('999px');
+		expect(searchClose.getBoundingClientRect().width).toBeCloseTo(34);
+		expect(searchClose.getBoundingClientRect().height).toBeCloseTo(34);
 		const context = requiredElement(dialog, '[role="option"] .ex-command-context');
 		const row = context.closest('[role="option"]');
 		if (!row) throw new Error('Expected a search result with a breadcrumb.');
@@ -906,7 +918,24 @@ test.each([
 		expect(selection.getAttribute('aria-current')).toBe('page');
 		await userEvent.keyboard('p{Control>}k{/Control}');
 		await expect.element(search).toBeVisible();
-		expect(fixture.querySelectorAll('.ex-command-results strong').length).toBeGreaterThan(1);
+		const results = requiredElement(fixture, '.ex-command-results');
+		const rows = Array.from(results.querySelectorAll('[role="option"]'));
+		const parent = rows.find((row) => row.querySelector('strong')?.textContent === 'Specification');
+		const child = rows.find((row) => row.querySelector('strong')?.textContent === 'Examples');
+		if (!parent || !child) throw new Error('Expected the parent and child in Cmd-K browse.');
+		expect(rows.indexOf(child)).toBe(rows.indexOf(parent) + 1);
+		expect(requiredElement(child, '.ex-command-context').textContent).toContain(
+			'Project › Specification',
+		);
+		expect(requiredElement(child, '.ph').getBoundingClientRect().x).toBeCloseTo(
+			requiredElement(parent, '.ph').getBoundingClientRect().x,
+			0,
+		);
+		expect(requiredElement(child, 'strong').getBoundingClientRect().x).toBeCloseTo(
+			requiredElement(parent, 'strong').getBoundingClientRect().x,
+			0,
+		);
+		await page.screenshot({ path: browserScreenshotPath(`cmdk-aligned-${width}-${theme}.png`) });
 		await userEvent.keyboard('{Control>}k{/Control}');
 		await expect.element(search).not.toBeVisible();
 	},
@@ -1013,4 +1042,29 @@ test('a peer page reads Pages, expanded Map and Walkthroughs from the shared JSO
 		.toBeVisible();
 	expect(requiredElement(fixture, 'ex-nav').querySelector('nav[slot="pages"]')).toBeNull();
 	expect(fixture.querySelector('ex-presentation')).toBeNull();
+});
+
+test('a shared collection with no routes exposes the same walkthrough chooser and empty state', async (): Promise<void> => {
+	const { frame } = await openFixture('shared-navigation', '', 'deep.html');
+	await frame.getByRole('button', { name: 'Browse walkthroughs', exact: true }).click();
+	const chooser = frame.getByRole('dialog', { name: 'Search documents', exact: true });
+	await expect
+		.element(chooser.getByText('No walkthroughs have been published for this collection.'))
+		.toBeVisible();
+	await userEvent.keyboard('{Escape}');
+	await expect
+		.element(frame.getByRole('button', { name: 'Browse walkthroughs', exact: true }))
+		.toHaveFocus();
+});
+
+test('Cmd-K finds a shared work log with spaced or joined spelling', async (): Promise<void> => {
+	const { frame } = await openFixture('reader-demo');
+	await frame.getByRole('button', { name: 'Search documents', exact: true }).click();
+	const chooser = frame.getByRole('dialog', { name: 'Search documents', exact: true });
+	const search = chooser.getByRole('combobox');
+	const log = chooser.getByRole('option', { name: /Session recovery work log$/u });
+	await search.fill('work log');
+	await expect.element(log).toBeVisible();
+	await search.fill('worklog');
+	await expect.element(log).toBeVisible();
 });

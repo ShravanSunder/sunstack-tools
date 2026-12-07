@@ -4,13 +4,6 @@
 	gap: var(--space-2);
 	padding: var(--space-2) var(--space-3);
 	margin-bottom: var(--space-3);
-	border: 1px solid var(--rule);
-	border-radius: var(--radius-md);
-	background: var(--surface-document-card);
-}
-.ex-navigation-map-search:focus-within {
-	outline: 2px solid var(--focus-color);
-	outline-offset: 2px;
 }
 .ex-navigation-map-search input {
 	flex: 1;
@@ -95,9 +88,6 @@
 }
 .ex-navigation-map-branch:has(> .ex-navigation-map-toggle:enabled) > div.ex-navigation-map-row {
 	cursor: pointer;
-}
-a.ex-navigation-map-row {
-	color: var(--link-color);
 }
 a.ex-navigation-map-row:is(:hover, :focus-visible) .ex-navigation-map-title {
 	text-decoration: underline;

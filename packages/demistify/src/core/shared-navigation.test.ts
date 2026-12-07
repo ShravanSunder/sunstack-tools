@@ -145,3 +145,25 @@ test('shared identities, icons and link protocols cannot silently become ambiguo
 		}).success,
 	).toBe(false);
 });
+
+test('walkthrough deep links preserve local IDs on distinct route home pages', (): void => {
+	const route = collection.walkthroughs[0];
+	const pages = [
+		...collection.pages,
+		{ id: 'peer', title: 'Peer', href: 'peer.html', icon: 'path' },
+	];
+	const walkthroughs = [
+		{ ...route, home: 'work' },
+		{ ...route, home: 'peer' },
+	];
+	expect(
+		sharedNavigationSchema.parse({ ...collection, pages, walkthroughs }).walkthroughs,
+	).toHaveLength(2);
+	expect(
+		sharedNavigationSchema.safeParse({
+			...collection,
+			pages,
+			walkthroughs: [walkthroughs[0], route],
+		}).success,
+	).toBe(false);
+});

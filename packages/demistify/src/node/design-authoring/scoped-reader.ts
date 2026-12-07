@@ -1,4 +1,5 @@
 import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
 
@@ -131,10 +132,17 @@ export function validateDecisionApplicability(
 		}
 }
 
+function* readerPageElements(
+	node: DefaultTreeAdapterMap['node'],
+): Generator<DefaultTreeAdapterMap['element']> {
+	if ('tagName' in node) yield node;
+	if ('childNodes' in node) for (const child of node.childNodes) yield* readerPageElements(child);
+}
+
 function* readerPageDeclarations(node: DefaultTreeAdapterMap['node']): Generator<string> {
-	if ('tagName' in node) {
-		const attrs = new Map(node.attrs.map((attr) => [attr.name, attr.value]));
-		if (node.tagName === 'meta' && attrs.get('name') === 'demistify-reader-page')
+	for (const element of readerPageElements(node)) {
+		const attrs = new Map(element.attrs.map((attr) => [attr.name, attr.value]));
+		if (element.tagName === 'meta' && attrs.get('name') === 'demistify-reader-page')
 			yield attrs.get('content') ?? '';
 		if (
 			[
@@ -142,21 +150,75 @@ function* readerPageDeclarations(node: DefaultTreeAdapterMap['node']): Generator
 				'ex-milestones-directory',
 				'ex-decisions-directory',
 				'ex-work-log-directory',
-			].includes(node.tagName)
+			].includes(element.tagName)
 		)
-			yield node.tagName;
-		if (node.tagName === 'ex-milestone-overview')
-			yield `${node.tagName}:${attrs.get('milestone') ?? ''}`;
-		if (node.tagName === 'ex-work-log-page') yield `${node.tagName}:${attrs.get('log') ?? ''}`;
+			yield element.tagName;
+		if (element.tagName === 'ex-milestone-overview')
+			yield `${element.tagName}:${attrs.get('milestone') ?? ''}`;
+		if (element.tagName === 'ex-work-log-page')
+			yield `${element.tagName}:${attrs.get('log') ?? ''}`;
 	}
-	if ('childNodes' in node)
-		for (const child of node.childNodes) yield* readerPageDeclarations(child);
 }
 function declaredReaderPage(html: string): string | undefined {
 	const declarations = [...readerPageDeclarations(parse(html))];
 	if (declarations.length > 1)
 		throw new Error('A reader page must declare exactly one standard page identity.');
 	return declarations[0];
+}
+
+function initiativeNavigationBindingProblem(
+	root: string,
+	file: string,
+	html: string,
+	sources: ReadonlySet<string>,
+): string | undefined {
+	const elements = [...readerPageElements(parse(html))];
+	const nav = elements.filter((element) => element.tagName === 'ex-nav');
+	const [owner] = nav;
+	const source = owner?.attrs.find(({ name }) => name === 'src')?.value;
+	const page = relative(root, file);
+	if (!owner || nav.length !== 1 || !source?.trim())
+		return `${page}: bind exactly one ex-nav to an initiative navigation.generated.json.`;
+	let resolved: URL;
+	try {
+		resolved = new URL(source, pathToFileURL(file));
+		if (resolved.search || resolved.hash || !sources.has(fileURLToPath(resolved)))
+			return `${page}: ex-nav src must name a generated navigation file for this initiative.`;
+	} catch {
+		return `${page}: ex-nav src must name a generated navigation file for this initiative.`;
+	}
+	const nested = [...readerPageElements(owner)];
+	if (
+		elements.some(
+			(element) =>
+				element.tagName === 'ex-map' ||
+				element.tagName === 'ex-presentation' ||
+				(element.tagName === 'base' && element.attrs.some(({ name }) => name === 'href')),
+		) ||
+		nested.some((element) =>
+			element.attrs.some(
+				({ name, value }) => name === 'slot' && (value === 'pages' || value === 'presentations'),
+			),
+		)
+	)
+		return `${page}: shared navigation cannot be combined with local Pages, Map, Walkthroughs or a base href.`;
+	return undefined;
+}
+
+export async function validateInitiativeNavigationBindings(
+	root: string,
+	registry: NavigationRegistry,
+	sources: ReadonlySet<string>,
+	read: (file: string) => Promise<string>,
+): Promise<void> {
+	const failures: string[] = [];
+	for (const file of registry.keys()) {
+		// Bound peak memory when checking a collection of large rendered readers.
+		// oxlint-disable-next-line no-await-in-loop
+		const problem = initiativeNavigationBindingProblem(root, file, await read(file), sources);
+		if (problem) failures.push(problem);
+	}
+	if (failures.length) throw new Error(`Initiative navigation bindings:\n${failures.join('\n')}`);
 }
 
 interface ReaderValidation {
