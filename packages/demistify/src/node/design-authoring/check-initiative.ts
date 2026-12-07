@@ -55,6 +55,7 @@ import {
 	scopedNavigationRegistry,
 	validateMilestoneRecords,
 	validateDecisionApplicability,
+	validateInitiativeNavigationBindings,
 	validateReaderRecords,
 } from './scoped-reader.ts';
 import { unregisteredRecordPages } from './unregistered-pages.ts';
@@ -622,13 +623,22 @@ export async function buildInitiative(
 			homeFragments,
 			guides,
 		});
+		const walkthroughs = projectNavigations.flatMap(({ navigation }) => navigation.walkthroughs);
 		const rootNavigation = rebaseProjectNavigation(root, navigationRegistry);
+		const rootNavigationFile = join(root, 'navigation.generated.json');
 		generated.set(
-			join(root, 'navigation.generated.json'),
-			sharedNavigationSchema.parse({ ...rootNavigation, map }),
+			rootNavigationFile,
+			sharedNavigationSchema.parse({ ...rootNavigation, map, walkthroughs }),
 		);
 		for (const { file, navigation } of projectNavigations)
-			generated.set(file, sharedNavigationSchema.parse({ ...navigation, map }));
+			generated.set(file, sharedNavigationSchema.parse({ ...navigation, map, walkthroughs }));
+		if (manifest.reader)
+			await validateInitiativeNavigationBindings(
+				root,
+				navigationRegistry,
+				new Set([rootNavigationFile, ...projectNavigations.map(({ file }) => file)]),
+				async (file) => preparedPages.get(file) ?? check.read(file, root),
+			);
 	}
 	if (options.write)
 		await writeDesignBuild(

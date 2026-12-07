@@ -85,11 +85,18 @@ const diagramStatusStyles = [
 	'classDef planned fill:var(--surface-content),stroke:var(--ink-soft)',
 ];
 
-function graph(id: string, label: string, lines: readonly string[]): string {
-	const source = ['flowchart LR', ...lines, ...diagramStatusStyles].join('\n');
+function graph(
+	id: string,
+	label: string,
+	lines: readonly string[],
+	options?: { readonly direction: 'LR' | 'TD'; readonly milestone: true },
+): string {
+	const source = [`flowchart ${options?.direction ?? 'LR'}`, ...lines, ...diagramStatusStyles].join(
+		'\n',
+	);
 	// Template text decodes once before Mermaid. Keep record titles literal and HTML inert.
 	const template = source.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
-	return `<ex-mermaid id="${id}" label="${escapeHtml(label)}"><template>
+	return `<ex-mermaid id="${id}" label="${escapeHtml(label)}"${options?.milestone ? ' class="ex-milestone-dependency-diagram"' : ''}><template>
 ${template}
 </template></ex-mermaid>`;
 }
@@ -165,10 +172,11 @@ function diagramStatus(node: string, tone: DeliveryStatus['tone']): string {
 	return `class ${node} ${tone === 'note' ? 'current' : tone}`;
 }
 
-function overviewTabs(label: string, diagrams: string, directory: string): string {
+function overviewTabs(label: string, diagrams: string, directory: string, fullGraph = ''): string {
 	return `<ex-tabs label="${label}" data-width="canvas">
 <section label="Diagrams" icon="stack">${diagrams}</section>
 ${directory}
+${fullGraph}
 </ex-tabs>`;
 }
 
@@ -542,12 +550,12 @@ function laterDetails(item: OverviewLaterPrerequisite): string {
 	);
 }
 
-function scopedGraphLabel(value: string): string {
+function scopedGraphLabel(value: string, lineLimit = 42): string {
 	const words = nodeLabel(value).split(' ');
 	const lines: string[] = [];
 	let line = '';
 	for (const word of words) {
-		if (line && line.length + word.length > 42) {
+		if (line && line.length + word.length + 1 > lineLimit) {
 			lines.push(line);
 			line = word;
 		} else line = line ? `${line} ${word}` : word;
@@ -556,8 +564,12 @@ function scopedGraphLabel(value: string): string {
 	return lines.join('<br/>');
 }
 
-function scopedDeliveryNode(delivery: OverviewDelivery, inside: boolean): string[] {
-	const label = scopedGraphLabel(deliveryTitle(delivery));
+function scopedDeliveryNode(
+	delivery: OverviewDelivery,
+	inside: boolean,
+	lineLimit?: number,
+): string[] {
+	const label = scopedGraphLabel(deliveryTitle(delivery), lineLimit);
 	return [
 		inside ? `${delivery.node}["${label}"]` : `${delivery.node}(["${label}"])`,
 		diagramStatus(delivery.node, deliverableStatus[delivery.record.state].tone),
@@ -591,14 +603,27 @@ export function renderMilestoneOverview({
 				if (!prerequisite) throw new Error(`Unknown prerequisite ${id} for ${delivery.record.id}.`);
 				return prerequisite;
 			});
-	const external = [
-		...new Map(
-			members
-				.flatMap(prerequisites)
-				.filter((delivery) => !memberIds.has(delivery.record.id))
-				.map((delivery) => [delivery.record.id, delivery]),
-		).values(),
-	];
+	function externalPrerequisites(
+		selected: readonly OverviewDelivery[],
+		ids: ReadonlySet<string>,
+	): OverviewDelivery[] {
+		return [
+			...new Map(
+				selected
+					.flatMap(prerequisites)
+					.filter((delivery) => !ids.has(delivery.record.id))
+					.map((delivery) => [delivery.record.id, delivery]),
+			).values(),
+		];
+	}
+	function edges(selected: readonly OverviewDelivery[]): string[] {
+		return selected.flatMap((delivery) =>
+			[...prerequisites(delivery), ...(delivery.laterPrerequisites ?? [])].map(
+				(need) => `${need.node} --> ${delivery.node}`,
+			),
+		);
+	}
+	const external = externalPrerequisites(members, memberIds);
 	const later = uniqueLaterPrerequisites(members);
 	const lines = [
 		...later.flatMap(laterNode),
@@ -608,13 +633,31 @@ export function renderMilestoneOverview({
 			'end',
 		]),
 		...external.flatMap((delivery) => scopedDeliveryNode(delivery, false)),
-		...members.flatMap((delivery) =>
-			[...prerequisites(delivery), ...(delivery.laterPrerequisites ?? [])].map(
-				(need) => `${need.node} --> ${delivery.node}`,
-			),
-		),
+		...edges(members),
 	];
-	const diagrams = `<h2 id="delivery-graph">Deliverables by project</h2><p>Select a deliverable to inspect its work and evidence. Rounded nodes are prerequisites outside this milestone.</p>${members.length ? graph('delivery-diagram', `${milestone.title} delivery dependencies`, lines) : '<p>No deliverables registered for this milestone.</p>'}`;
+	const projectGraphs = groups.map(({ project, members: groupMembers }) => {
+		const ids = new Set(groupMembers.map(({ record }) => record.id));
+		const projectLines = [
+			...uniqueLaterPrerequisites(groupMembers).flatMap(laterNode),
+			...groupMembers.flatMap((delivery) => scopedDeliveryNode(delivery, true, 27)),
+			...externalPrerequisites(groupMembers, ids).flatMap((delivery) =>
+				scopedDeliveryNode(delivery, false, 27),
+			),
+			...edges(groupMembers),
+		];
+		return `<details class="ex-milestone-project-diagram">
+<summary>${escapeHtml(project.title)} · ${groupMembers.length} ${groupMembers.length === 1 ? 'deliverable' : 'deliverables'}</summary>
+${graph(`delivery-diagram-${project.id}`, `${project.title} dependencies in ${milestone.id}`, projectLines, { direction: 'TD', milestone: true })}
+</details>`;
+	});
+	const diagrams = `<h2 id="delivery-graph">Deliverables by project</h2>${
+		members.length
+			? `<p>Open a project to inspect its dependencies. Rounded nodes belong outside that project’s milestone work. Select a deliverable to see its details.</p>${projectGraphs.join('\n')}`
+			: '<p>No deliverables registered for this milestone.</p>'
+	}`;
+	const fullGraph = members.length
+		? `<section label="Full graph" icon="path"><h2 id="full-delivery-graph">Milestone dependencies across projects</h2><p>Rounded nodes are prerequisites outside this milestone. Use fullscreen to inspect the complete graph.</p>${graph('delivery-diagram', `${milestone.title} delivery dependencies`, lines, { direction: 'LR', milestone: true })}</section>`
+		: '';
 	const directory = `<section label="Deliverables Directory" icon="${readerEntityVisuals.deliverable.icon}"><h2 id="deliverables">Deliverables directory</h2>${groups.length ? groups.map(({ project, members: groupMembers }) => deliveryGroup({ title: project.title, href: project.href, deliveries: groupMembers })).join('\n') : '<p>No projects contribute to this milestone.</p>'}</section>`;
-	return `${overviewStatus(members, true)}\n${overviewTabs('Milestone overview', diagrams, directory)}\n${context ?? ''}\n${renderOverviewPendingDecisions(decisions, 'pending-decisions', decisionsHref)}\n${renderOverviewWorkLogs(workLogs, workLogsHref)}\n<div hidden>${[...members, ...external].map((delivery) => deliveryDetails({ delivery, prerequisites: prerequisites(delivery) })).join('\n')}${later.map(laterDetails).join('\n')}</div>`;
+	return `${overviewStatus(members, true)}\n${overviewTabs('Milestone overview', diagrams, directory, fullGraph)}\n${context ?? ''}\n${renderOverviewPendingDecisions(decisions, 'pending-decisions', decisionsHref)}\n${renderOverviewWorkLogs(workLogs, workLogsHref)}\n<div hidden>${[...members, ...external].map((delivery) => deliveryDetails({ delivery, prerequisites: prerequisites(delivery) })).join('\n')}${later.map(laterDetails).join('\n')}</div>`;
 }

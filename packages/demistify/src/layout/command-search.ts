@@ -413,7 +413,11 @@ export class DocumentSearch {
 		}
 		if (!this.matches.length) {
 			const empty = document.createElement('p');
-			empty.textContent = 'No matching destinations.';
+			empty.textContent =
+				this.scope === 'walkthroughs' &&
+				!this.destinations.some(({ kind }) => kind === 'walkthrough' || kind === 'journey')
+					? 'No walkthroughs have been published for this collection.'
+					: 'No matching destinations.';
 			this.results.append(empty);
 		}
 		this.status.textContent = `${this.matches.length} ${this.matches.length === 1 ? 'result' : 'results'}`;

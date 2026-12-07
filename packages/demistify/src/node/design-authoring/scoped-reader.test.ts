@@ -10,6 +10,7 @@ import {
 	validateMilestoneRecords,
 	readerPageHref,
 	validateReaderRecords,
+	validateInitiativeNavigationBindings,
 	validateDecisionApplicability,
 } from './scoped-reader.ts';
 
@@ -210,4 +211,25 @@ test('canonical directory and milestone declarations cannot claim a different pa
 	await expect(
 		validateReaderRecords({ reader, milestones, view: emptyView, root, read }),
 	).resolves.toBeUndefined();
+});
+
+test('registered reader pages share their initiative navigation, including legacy accounts', async (): Promise<void> => {
+	const source = resolve(root, 'navigation.generated.json');
+	const account = resolve(root, 'account.html');
+	const sharedNav = '<ex-nav src="./navigation.generated.json"></ex-nav>';
+	const pages = new Map([[account, '<ex-nav><a href="index.html">Home</a></ex-nav>']]);
+	const read = async (file: string): Promise<string> =>
+		pages.get(file) ?? (file.includes('/project/') ? sharedNav.replace('./', '../') : sharedNav);
+	const validate = (): Promise<void> =>
+		validateInitiativeNavigationBindings(root, registry, new Set([source]), read);
+
+	await expect(validate()).rejects.toThrow('account.html: bind exactly one ex-nav');
+	pages.set(account, '<ex-nav src="./other/navigation.generated.json"></ex-nav>');
+	await expect(validate()).rejects.toThrow(
+		'account.html: ex-nav src must name a generated navigation file',
+	);
+	pages.set(account, sharedNav + '<ex-map></ex-map>');
+	await expect(validate()).rejects.toThrow('account.html: shared navigation cannot be combined');
+	pages.set(account, sharedNav);
+	await expect(validate()).resolves.toBeUndefined();
 });

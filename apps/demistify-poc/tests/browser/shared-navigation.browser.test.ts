@@ -1014,3 +1014,16 @@ test('a peer page reads Pages, expanded Map and Walkthroughs from the shared JSO
 	expect(requiredElement(fixture, 'ex-nav').querySelector('nav[slot="pages"]')).toBeNull();
 	expect(fixture.querySelector('ex-presentation')).toBeNull();
 });
+
+test('a shared collection with no routes exposes the same walkthrough chooser and empty state', async (): Promise<void> => {
+	const { frame } = await openFixture('shared-navigation', '', 'deep.html');
+	await frame.getByRole('button', { name: 'Browse walkthroughs', exact: true }).click();
+	const chooser = frame.getByRole('dialog', { name: 'Search documents', exact: true });
+	await expect
+		.element(chooser.getByText('No walkthroughs have been published for this collection.'))
+		.toBeVisible();
+	await userEvent.keyboard('{Escape}');
+	await expect
+		.element(frame.getByRole('button', { name: 'Browse walkthroughs', exact: true }))
+		.toHaveFocus();
+});
