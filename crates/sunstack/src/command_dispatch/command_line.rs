@@ -28,7 +28,7 @@ pub enum RunnerCommand {
 
 #[derive(Subcommand)]
 pub enum CredentialCommand {
-    /// Save OPENROUTER_API_KEY from the environment to the OS credential store.
+    /// Save the OpenRouter credential from the environment to the OS credential store.
     Save,
 }
 

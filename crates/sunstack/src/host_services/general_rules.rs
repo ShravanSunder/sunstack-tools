@@ -1,4 +1,5 @@
 //! Shared host context for native rule operations.
+use super::provider_credentials::CredentialPolicy;
 use std::sync::Arc;
 use sunstack_decisions::{
     BackendSelection, CancellationToken, DecisionBackend, JevOpenRouterBackend,
@@ -12,7 +13,7 @@ use sunstack_rules::{
 
 #[derive(Clone, Copy)]
 enum BackendUse {
-    Evaluation,
+    Evaluation(CredentialPolicy),
     Preparation,
 }
 
@@ -30,17 +31,13 @@ impl RuleBackendFactory for JevRuleBackendFactory {
             let selection = self.selection.clone();
             let backend = match self.operation {
                 BackendUse::Preparation => JevOpenRouterBackend::for_preparation(selection),
-                BackendUse::Evaluation => {
-                    let credential =
-                        super::provider_credentials::resolve()
-                            .await
-                            .ok_or_else(|| {
-                                let mut diagnostic =
-                                    RuleDiagnostic::new(RuleDiagnosticCode::InvalidConfiguration);
-                                diagnostic.guidance =
-                                    super::provider_credentials::MISSING_CREDENTIAL.into();
-                                DiagnosticList::from(diagnostic)
-                            })?;
+                BackendUse::Evaluation(credentials) => {
+                    let credential = credentials.resolve().await.ok_or_else(|| {
+                        let mut diagnostic =
+                            RuleDiagnostic::new(RuleDiagnosticCode::InvalidConfiguration);
+                        diagnostic.guidance = credentials.missing_guidance().into();
+                        DiagnosticList::from(diagnostic)
+                    })?;
                     JevOpenRouterBackend::new(selection, &credential)
                 }
             }
@@ -74,15 +71,27 @@ pub async fn evaluate(
     input: RuleInvocationInput,
     cancellation: CancellationToken,
 ) -> RuleInvocationOutcome {
-    evaluate_with_registry(input, AdapterRegistry::builtins(), cancellation).await
+    evaluate_with_registry(
+        input,
+        AdapterRegistry::builtins(),
+        cancellation,
+        CredentialPolicy::CliEnvironmentThenStore,
+    )
+    .await
 }
 
-pub async fn evaluate_with_registry(
+pub(crate) async fn evaluate_with_registry(
     input: RuleInvocationInput,
     adapters: EvidenceResult<AdapterRegistry>,
     cancellation: CancellationToken,
+    credentials: CredentialPolicy,
 ) -> RuleInvocationOutcome {
-    match rule_context(&input, adapters, cancellation, BackendUse::Evaluation) {
+    match rule_context(
+        &input,
+        adapters,
+        cancellation,
+        BackendUse::Evaluation(credentials),
+    ) {
         Ok(context) => sunstack_rules::evaluate_rules(input, context).await,
         Err(diagnostics) => RuleInvocationOutcome::Invalid { diagnostics },
     }
@@ -143,13 +152,19 @@ pub async fn preview_with_registry(
     }
 }
 
-pub async fn evaluate_captured(
+pub(crate) async fn evaluate_captured(
     input: RuleInvocationInput,
     capture: CapturedRuleSet,
     adapters: EvidenceResult<AdapterRegistry>,
     cancellation: CancellationToken,
+    credentials: CredentialPolicy,
 ) -> RuleInvocationOutcome {
-    match rule_context(&input, adapters, cancellation, BackendUse::Evaluation) {
+    match rule_context(
+        &input,
+        adapters,
+        cancellation,
+        BackendUse::Evaluation(credentials),
+    ) {
         Ok(context) => sunstack_rules::evaluate_captured_rules(input, context, capture).await,
         Err(diagnostics) => RuleInvocationOutcome::Invalid { diagnostics },
     }

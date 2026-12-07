@@ -4,8 +4,8 @@ import { inspect as formatValue } from 'node:util';
 //
 //   node examples/inline-configuration.ts <absolute-checked-root> [endpoint]
 //
-// `check` needs no credential. `run` uses the ordinary credential route
-// (OPENROUTER_API_KEY or the OS store) and the configured decision endpoint.
+// `check` needs no credential. Model-backed `run` reads SUNSTACK_OPENROUTER_API_KEY,
+// then OPENROUTER_API_KEY. SDK calls do not read Keychain.
 import { check, run } from '@sunstack/sdk';
 import type { Configuration, RunOutcome } from '@sunstack/sdk';
 
@@ -96,8 +96,12 @@ function summarize(outcome: RunOutcome): string {
 		case 'invalid':
 		case 'unavailable':
 			return `${outcome.kind}: ${outcome.diagnostics.map((diagnostic) => diagnostic.code).join(', ')}`;
-		case 'incomplete':
-			return `incomplete: ${outcome.report.incomplete.length} gap(s)`;
+		case 'incomplete': {
+			const guidance = outcome.report.diagnostics
+				.filter((diagnostic) => diagnostic.code === 'credential_missing')
+				.map((diagnostic) => diagnostic.message);
+			return [`incomplete: ${outcome.report.incomplete.length} gap(s)`, ...guidance].join('\n');
+		}
 		case 'cancelled':
 			return 'cancelled';
 		case 'failed':

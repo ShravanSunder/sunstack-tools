@@ -62,6 +62,7 @@ void test(
 		const responder = answerEveryRequest(backend, 1);
 		try {
 			process.env['SUNSTACK_CREDENTIAL_STORE'] = 'off';
+			delete process.env['SUNSTACK_OPENROUTER_API_KEY'];
 			delete process.env['OPENROUTER_API_KEY'];
 			writeFiles(root.path, {
 				'trace.jsonl': trace,
@@ -230,7 +231,7 @@ void test(
 			const preview = await prepareRules(invocation, options);
 			assert.equal(preview.kind, 'ready_single');
 			assert.equal(backend.received.length, 0);
-			process.env['OPENROUTER_API_KEY'] = 'synthetic-transcript-adapters-test';
+			process.env['SUNSTACK_OPENROUTER_API_KEY'] = 'synthetic-transcript-adapters-test';
 			const evaluated = await evaluateRules(invocation, options);
 			assert.equal(evaluated.kind, 'complete_report');
 			assert.equal(evaluated.report.measurements.model_requests, 1n);
@@ -241,7 +242,7 @@ void test(
 			assert.match(body, /example-pending/u);
 			assert.match(body, /list_sources/u);
 		} finally {
-			delete process.env['OPENROUTER_API_KEY'];
+			delete process.env['SUNSTACK_OPENROUTER_API_KEY'];
 			await responder.stop();
 			await backend.close();
 			root.remove();

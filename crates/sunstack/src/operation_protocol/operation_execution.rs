@@ -16,7 +16,7 @@ pub async fn execute_operation(
             general_rules::inspect_evidence(*input, cancellation.clone()).await,
         ),
         OperationInput::RunJudgments(input) => {
-            let credential = sunstack::host_services::provider_credentials::resolve().await;
+            let credential = sunstack::host_services::provider_credentials::resolve_cli().await;
             let outcome = match JevOpenRouterBackend::prepare(
                 input.backend.clone(),
                 credential.as_deref().unwrap_or_default(),
@@ -28,7 +28,7 @@ pub async fn execute_operation(
                     if credential.is_none() {
                         for diagnostic in &mut diagnostics.items {
                             diagnostic.guidance =
-                                sunstack::host_services::provider_credentials::MISSING_CREDENTIAL
+                                sunstack::host_services::provider_credentials::CLI_MISSING_CREDENTIAL
                                     .into();
                         }
                     }

@@ -10,6 +10,8 @@ export interface CapturedRequest {
 	readonly body: Readonly<Record<string, unknown>>;
 	/** Complete incoming HTTP body bytes, captured before JSON decoding. */
 	readonly rawBody: Buffer;
+	/** Check authentication without exposing the received header in test output. */
+	authorizedWith(expectedKey: string): boolean;
 	/** Send the answer for this request. */
 	respond(status: number, body: unknown): void;
 	/** Whether the client closed the connection before an answer was sent. */
@@ -62,6 +64,7 @@ export async function startControlledBackend(): Promise<ControlledBackend> {
 			const captured: CapturedRequest = {
 				body,
 				rawBody,
+				authorizedWith: (expectedKey) => request.headers.authorization === `Bearer ${expectedKey}`,
 				respond(status, answer) {
 					answered = true;
 					response.writeHead(status, { 'content-type': 'application/json' });
@@ -192,7 +195,7 @@ export async function withAnsweringBackend<TValue>(
 	const repository = ownedDirectory(prefix);
 	const backend = await startControlledBackend();
 	const responder = answerEveryRequest(backend, responseLimit);
-	process.env['OPENROUTER_API_KEY'] = 'synthetic-controlled-key';
+	process.env['SUNSTACK_OPENROUTER_API_KEY'] = 'synthetic-controlled-key';
 	const ran = await body(backend, repository.path).then(
 		(value) => ({ status: 'fulfilled', value }) as const,
 		(error: unknown) => ({ status: 'rejected', error }) as const,
@@ -201,7 +204,7 @@ export async function withAnsweringBackend<TValue>(
 		(answered) => ({ status: 'fulfilled', answered }) as const,
 		(error: unknown) => ({ status: 'rejected', error }) as const,
 	);
-	delete process.env['OPENROUTER_API_KEY'];
+	delete process.env['SUNSTACK_OPENROUTER_API_KEY'];
 	try {
 		await backend.close();
 	} finally {

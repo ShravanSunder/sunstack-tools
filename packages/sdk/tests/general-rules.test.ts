@@ -149,6 +149,7 @@ for (const sourceKind of ['document', 'conversation'] as const) {
 				};
 
 				delete process.env['OPENROUTER_API_KEY'];
+				delete process.env['SUNSTACK_OPENROUTER_API_KEY'];
 				const inspected = await inspectEvidence({
 					repositories: input.repositories,
 					sources: { subject },
@@ -212,7 +213,22 @@ for (const sourceKind of ['document', 'conversation'] as const) {
 				assert.equal(retained.request.body, originalPreview.request.body);
 				assert.equal(backend.received.length, 0);
 
-				process.env['OPENROUTER_API_KEY'] = 'synthetic-general-rules-test';
+				if (sourceKind === 'document') {
+					writeFiles(directory.path, { 'set.json': originalSet, 'rules.jsonl': originalRules });
+					const direct = await evaluateRules(input);
+					const admitted = await evaluateRules(loaded.ruleSet, invocation);
+					assert.equal(backend.received.length, 0, 'missing credentials send no model request');
+					for (const outcome of [direct, admitted]) {
+						assert.equal(outcome.kind, 'invalid');
+						const guidance = outcome.diagnostics.items[0]?.guidance ?? '';
+						assert.match(guidance, /SUNSTACK_OPENROUTER_API_KEY or OPENROUTER_API_KEY/u);
+						assert.match(guidance, /SDK calls do not read Keychain/u);
+					}
+					writeFiles(directory.path, { 'set.json': 'not JSON', 'rules.jsonl': 'not JSON' });
+				}
+
+				const syntheticKey = 'synthetic-general-rules-test';
+				process.env['SUNSTACK_OPENROUTER_API_KEY'] = syntheticKey;
 				const cancelledEarly = await evaluateRules(loaded.ruleSet, invocation, {
 					signal: AbortSignal.abort(),
 				});
@@ -233,6 +249,7 @@ for (const sourceKind of ['document', 'conversation'] as const) {
 				assert.equal(backend.received.length, 1);
 				const request = backend.received[0];
 				assert.ok(request);
+				assert.ok(request.authorizedWith(syntheticKey), 'expected bearer credential');
 				assert.equal(request.rawBody.toString('utf8'), retained.request.body);
 				assert.match(request.rawBody.toString('utf8'), new RegExp(fixture.sentinel, 'u'));
 

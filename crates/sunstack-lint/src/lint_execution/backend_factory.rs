@@ -50,7 +50,7 @@ pub(super) fn prepare_run_backend(
     if listing && model_work && !preparing && key.is_none() {
         return Err(bundle.root.invalid(
             LintInvalidCode::CredentialMissing,
-            "OpenRouter credential is missing. Set OPENROUTER_API_KEY or run sunstack credentials save first.",
+            "OpenRouter credential is missing. Set SUNSTACK_OPENROUTER_API_KEY or OPENROUTER_API_KEY, or run sunstack credentials save first.",
         ));
     }
     use sunstack_rules::ModelDispatchPolicy;

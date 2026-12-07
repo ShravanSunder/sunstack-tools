@@ -32,8 +32,8 @@ beginning with `Use when`. The heading recipe expects headed Markdown/HTML files
 under `docs/`; the load/edit recipe expects clean evaluated input for its loaded
 rulebook. Their processes exit nonzero for failed admission, no evaluated input,
 findings, uncertainty, incomplete acquisition, cancellation or adapter failures.
-The inline asking/filter recipe additionally needs the ordinary model credential
-and suitable `skills/**/SKILL.md` input; it is not a keyless smoke check.
+The inline asking/filter recipe needs a model credential in the environment
+and suitable `skills/**/SKILL.md` input.
 
 Type checking is a separate step from running: `node file.ts` strips types and does
 not check them. Run `tsc --noEmit` (TypeScript 7) to check a consumer.
@@ -124,7 +124,7 @@ Ordinary `run` continues independent local checks when the model credential is
 absent. Reached model work and blocked dependents remain `unavailable`, each with
 a required reason, and the run returns `incomplete` with its report. No request is
 created for unavailable work. A graph that settles before an ask keeps its actual
-ending. Model-backed `inspect` retains its existing credential requirement.
+ending. See `outcome.report.diagnostics` for missing-credential guidance.
 
 ```ts
 if (outcome.kind === 'incomplete') {
@@ -170,7 +170,7 @@ See `examples/load-and-edit.ts`.
 `inspect` returns selected pieces with original text, `piece.where.span` (source
 identity plus exact byte/line positions), file counts, limits, exclusions and any
 incomplete reasons. It evaluates no rule questions. Static matchers are keyless;
-model-backed evidence selection keeps its ordinary credential and selection policy.
+model-backed evidence selection requires an environment credential.
 An inspection may use `rulebooks: []`; ordinary `load`, `check`, `run` and CLI
 configuration admission still require rulebooks. Supplied definitions must remain
 valid. Inspection performs its own admission before acquisition.
@@ -440,9 +440,10 @@ outcomes (`selected`, `unmatched`, `ambiguous`, `stale`, `selection_pending`,
 model-backed evidence selection may still be needed before final pieces exist.
 Bindings contain no expected labels, and inspection keeps its existing options.
 
-`run` uses the existing credential route (`OPENROUTER_API_KEY`, then the OS
-credential store). The SDK never changes the process working directory or
-environment.
+For model inference, `run`, model-backed `inspect`, and both forms of
+`evaluateRules` read the first nonblank value of `SUNSTACK_OPENROUTER_API_KEY`,
+then `OPENROUTER_API_KEY`. SDK calls do not read Keychain or other OS credential
+stores. The SDK never changes the process working directory or environment.
 
 ## Validation without Zod
 

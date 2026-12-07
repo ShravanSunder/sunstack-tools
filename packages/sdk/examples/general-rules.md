@@ -181,7 +181,7 @@ Save the companion reader below as `read-codex-calls.mts`. With TypeScript and N
 npx tsc --ignoreConfig --noEmit --strict --target es2024 --module nodenext --types node general-rules.mts read-codex-calls.mts
 ```
 
-Run `node general-rules.mts ./fixtures document inspect` or `bun general-rules.mts ./fixtures conversation inspect` with no backend settings. For `preview`, set `SUNSTACK_JEV_ENDPOINT` to the target you want to inspect. Preview needs neither a live server nor a credential. Use `evaluate` with `OPENROUTER_API_KEY` when you want to send the request. A local responder can use a synthetic credential.
+Run `node general-rules.mts ./fixtures document inspect` or `bun general-rules.mts ./fixtures conversation inspect` with no backend settings. For `preview`, set `SUNSTACK_JEV_ENDPOINT` to the target you want to inspect. Preview needs neither a live server nor a credential. To send a request with `evaluate`, set `SUNSTACK_OPENROUTER_API_KEY` or `OPENROUTER_API_KEY`. The namespaced variable takes precedence. SDK calls do not read Keychain. A local responder can use a synthetic credential.
 
 For evaluation, read the outcome tag first. A `complete_report` has completed evaluation and can contain a favorable or unfavorable judgment. An `incomplete_report`, `cancelled`, or `invalid` has its own reason or coverage. Inspect `report.occurrences` to see which targets were judged. Keep the serialized SDK document and pass its original text to `deserialize` to restore exact integer fields as `bigint`.
 
@@ -267,7 +267,7 @@ node transcript-adapter.mts . inspect
 SUNSTACK_JEV_ENDPOINT=http://127.0.0.1:4199/v1/systemone node transcript-adapter.mts . preview
 ```
 
-Preview prepares one request locally and prints its body without contacting the endpoint. Use `evaluate` with an endpoint and credentials already configured when you want to submit the request.
+Preview prepares one request locally and prints its body without contacting the endpoint. To submit the request, use `evaluate` with an endpoint and `SUNSTACK_OPENROUTER_API_KEY` or `OPENROUTER_API_KEY` in the environment.
 
 ```ts
 import { resolve } from 'node:path';

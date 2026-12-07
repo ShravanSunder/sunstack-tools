@@ -14,6 +14,7 @@ import {
 	writeFiles,
 } from './support/sdk-fixtures.ts';
 
+delete process.env['SUNSTACK_OPENROUTER_API_KEY'];
 delete process.env['OPENROUTER_API_KEY'];
 process.env['SUNSTACK_CREDENTIAL_STORE'] = 'off';
 

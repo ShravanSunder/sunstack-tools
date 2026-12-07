@@ -11,33 +11,73 @@ fn mock_entry() -> Arc<Entry> {
 }
 
 #[test]
-fn environment_wins_without_opening_the_store() {
-    for enabled in [true, false] {
+fn environment_names_are_read_in_precedence_order() {
+    for (primary, legacy, expected) in [
+        (Some("primary"), Some("legacy"), Some("primary")),
+        (Some("primary"), None, Some("primary")),
+        (None, Some("legacy"), Some("legacy")),
+        (Some(" \t"), Some("legacy"), Some("legacy")),
+        (Some(""), Some(" \t"), None),
+        (None, None, None),
+    ] {
+        let credential = resolve_environment_with(|name| match name {
+            "SUNSTACK_OPENROUTER_API_KEY" => primary.map(str::to_owned),
+            "OPENROUTER_API_KEY" => legacy.map(str::to_owned),
+            _ => panic!("unexpected environment lookup"),
+        });
+        assert_eq!(credential.as_deref(), expected);
+    }
+}
+
+#[tokio::test]
+async fn environment_wins_without_opening_the_store() {
+    for policy in [
+        CredentialPolicy::SdkEnvironmentOnly,
+        CredentialPolicy::CliEnvironmentThenStore,
+    ] {
         assert_eq!(
-            resolve_with(Some("environment-key".into()), enabled, || panic!(
-                "environment must not touch store"
-            )),
+            policy
+                .resolve_with(Some("environment-key".into()), async || {
+                    panic!("environment must not touch store")
+                })
+                .await,
             Some("environment-key".into())
         );
     }
 }
 
-#[test]
-fn absent_or_blank_environment_uses_the_store_without_writing() {
+#[tokio::test]
+async fn sdk_with_absent_or_blank_environment_never_opens_the_store() {
+    for environment in [None, Some(String::new()), Some(" \t".into())] {
+        let credential = CredentialPolicy::SdkEnvironmentOnly
+            .resolve_with(environment, async || {
+                panic!("SDK entered the store fallback")
+            })
+            .await;
+        assert!(credential.is_none());
+    }
+}
+
+#[tokio::test]
+async fn cli_with_absent_or_blank_environment_uses_the_store_without_writing() {
     let entry = mock_entry();
     entry.set_password("stored-key").unwrap();
     for environment in [None, Some(String::new()), Some(" \t".into())] {
-        assert_eq!(
-            resolve_with(environment, true, || Ok(entry.clone())),
-            Some("stored-key".into())
-        );
+        let credential = CredentialPolicy::CliEnvironmentThenStore
+            .resolve_with(environment, async || read_store_with(|| Ok(entry.clone())))
+            .await;
+        assert_eq!(credential.as_deref(), Some("stored-key"));
         assert_eq!(entry.get_password().unwrap(), "stored-key");
     }
 }
 
-#[test]
-fn disabled_store_never_opens_an_entry() {
-    assert!(resolve_with(None, false, || panic!("disabled read")).is_none());
+#[tokio::test]
+async fn disabled_store_never_opens_an_entry() {
+    assert!(
+        resolve_cli_store_with(false, || panic!("disabled read"))
+            .await
+            .is_none()
+    );
     assert_eq!(
         save_with(Some("one-off-key".into()), false, || panic!(
             "disabled save"
@@ -53,13 +93,13 @@ fn missing_empty_or_unavailable_store_has_guidance_for_both_sources() {
         Err(keyring_core::Error::NoDefaultStore),
         Ok(mock_entry()),
     ] {
-        assert!(resolve_with(None, true, || entry).is_none());
+        assert!(read_store_with(|| entry).is_none());
     }
     let entry = mock_entry();
     entry.set_password(" \t").unwrap();
-    assert!(resolve_with(None, true, || Ok(entry)).is_none());
-    assert!(MISSING_CREDENTIAL.contains("OPENROUTER_API_KEY"));
-    assert!(MISSING_CREDENTIAL.contains("sunstack credentials save"));
+    assert!(read_store_with(|| Ok(entry)).is_none());
+    assert!(CLI_MISSING_CREDENTIAL.contains("SUNSTACK_OPENROUTER_API_KEY or OPENROUTER_API_KEY"));
+    assert!(CLI_MISSING_CREDENTIAL.contains("sunstack credentials save"));
 }
 
 #[test]

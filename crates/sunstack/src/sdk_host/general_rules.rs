@@ -1,5 +1,6 @@
 //! Tagged transport outcomes for the general-rule SDK.
 use super::sdk_contracts::SdkFailure;
+use crate::host_services::{general_rules, provider_credentials::CredentialPolicy};
 use serde::{Deserialize, Serialize};
 
 #[cfg_attr(feature = "typescript", derive(specta::Type))]
@@ -76,6 +77,20 @@ pub struct AdmittedRuleSet {
     path: PathBuf,
     profile: RuleRunProfile,
     capture: CapturedRuleSet,
+}
+
+pub async fn evaluate(
+    input: RuleInvocationInput,
+    adapters: EvidenceResult<AdapterRegistry>,
+    cancellation: CancellationToken,
+) -> RuleInvocationOutcome {
+    general_rules::evaluate_with_registry(
+        input,
+        adapters,
+        cancellation,
+        CredentialPolicy::SdkEnvironmentOnly,
+    )
+    .await
 }
 
 impl AdmittedRuleSet {
@@ -155,11 +170,12 @@ impl AdmittedRuleSet {
         adapters: EvidenceResult<AdapterRegistry>,
         cancellation: CancellationToken,
     ) -> RuleInvocationOutcome {
-        crate::host_services::general_rules::evaluate_captured(
+        general_rules::evaluate_captured(
             self.bind(binding),
             self.capture.clone(),
             adapters,
             cancellation,
+            CredentialPolicy::SdkEnvironmentOnly,
         )
         .await
     }
@@ -170,7 +186,7 @@ impl AdmittedRuleSet {
         adapters: EvidenceResult<AdapterRegistry>,
         cancellation: CancellationToken,
     ) -> RulePreviewOutcome {
-        crate::host_services::general_rules::preview_captured(
+        general_rules::preview_captured(
             self.bind(binding),
             self.capture.clone(),
             adapters,

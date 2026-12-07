@@ -15,6 +15,7 @@ import { isCheckOutcome } from '../src/reply-decoding.ts';
 import { answerNoul, startControlledBackend } from './support/controlled-backend.ts';
 import { ownedDirectory, writeFiles } from './support/sdk-fixtures.ts';
 
+delete process.env['SUNSTACK_OPENROUTER_API_KEY'];
 delete process.env['OPENROUTER_API_KEY'];
 process.env['SUNSTACK_CREDENTIAL_STORE'] = 'off';
 
@@ -198,7 +199,7 @@ const unrecoverable = '[cut: html_projection_unrecoverable_markup]';
 await test('malformed HTML asking text keeps plain words and names an unrecoverable cut in the request', async () => {
 	const repository = ownedDirectory('html-asking');
 	const backend = await startControlledBackend();
-	process.env['OPENROUTER_API_KEY'] = 'synthetic-controlled-key';
+	process.env['SUNSTACK_OPENROUTER_API_KEY'] = 'synthetic-controlled-key';
 	try {
 		writeFiles(repository.path, askingPages);
 		const configuration: Configuration = {
@@ -287,7 +288,7 @@ await test('malformed HTML asking text keeps plain words and names an unrecovera
 			);
 		}
 	} finally {
-		delete process.env['OPENROUTER_API_KEY'];
+		delete process.env['SUNSTACK_OPENROUTER_API_KEY'];
 		await backend.close();
 		repository.remove();
 	}
