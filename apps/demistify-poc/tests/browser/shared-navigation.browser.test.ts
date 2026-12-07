@@ -689,7 +689,7 @@ test.each([
 		const mapBackground = fixtureWindow.getComputedStyle(
 			requiredElement(fixture, '.ex-drawer[data-presentation="map"]'),
 		).backgroundColor;
-		expect(mapBackground).toBe(theme === 'light' ? 'rgb(236, 239, 243)' : 'rgb(36, 36, 36)');
+		expect(mapBackground).toBe(theme === 'light' ? 'rgb(228, 231, 235)' : 'rgb(20, 20, 20)');
 		const mapHeader = requiredElement(
 			fixture,
 			'.ex-drawer[data-presentation="map"] .ex-inspect-header',
@@ -698,12 +698,10 @@ test.each([
 		expect(fixtureWindow.getComputedStyle(mapHeader).backgroundColor).toBe(mapBackground);
 		expect(fixtureWindow.getComputedStyle(toolbar).backgroundColor).toBe(mapBackground);
 		expect(fixtureWindow.getComputedStyle(field).backgroundColor).toBe(
-			theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(43, 43, 43)',
+			theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(40, 40, 40)',
 		);
 		expect(fixtureWindow.getComputedStyle(field).outlineWidth).toBe('2px');
-		expect(fixtureWindow.getComputedStyle(close).backgroundColor).toBe(
-			theme === 'light' ? 'rgb(226, 231, 238)' : 'rgb(48, 48, 48)',
-		);
+		expect(fixtureWindow.getComputedStyle(close).backgroundColor).toBe(mapBackground);
 		expect(close.getBoundingClientRect().right).toBeLessThanOrEqual(width);
 		await frame.getByRole('button', { name: 'Search documents', exact: true }).click();
 		const dialog = requiredElement(fixture, '.ex-command-dialog');

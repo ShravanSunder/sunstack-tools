@@ -225,7 +225,7 @@ test.each([
 			requiredElement(fixture, '.ex-directory-filter-bar'),
 		);
 		expect(searchStyle?.backgroundColor).toBe(
-			theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(43, 43, 43)',
+			theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(40, 40, 40)',
 		);
 		expect(searchStyle?.outlineWidth).toBe('2px');
 		await page.screenshot({
@@ -244,10 +244,9 @@ test.each([
 			expect(values.scrollHeight).toBeGreaterThan(values.clientHeight);
 			expect(values.scrollWidth).toBe(values.clientWidth);
 			const panelStyle = fixture.defaultView?.getComputedStyle(panel);
-			const barStyle = fixture.defaultView?.getComputedStyle(
-				requiredElement(fixture, '.ex-directory-filter-bar'),
+			expect(panelStyle?.backgroundColor).toBe(
+				theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(32, 32, 32)',
 			);
-			expect(panelStyle?.backgroundColor).toBe(barStyle?.backgroundColor);
 			await expect.element(frame.getByRole('option', { name: /Session recovery/ })).toBeVisible();
 			await userEvent.keyboard('{ArrowDown}');
 			await expect.element(frame.getByRole('option', { name: /Recovery pilot/ })).toBeVisible();
@@ -344,8 +343,8 @@ test.each([
 		const teal = light ? 'rgb(29, 102, 114)' : 'rgb(111, 192, 202)';
 		const chip = requiredElement(fixture, '.ex-directory-token');
 		const chipStyle = view.getComputedStyle(chip);
-		expect(chipStyle.backgroundColor).toBe(light ? 'rgb(226, 231, 238)' : 'rgb(60, 60, 60)');
-		expect(chipStyle.borderTopColor).toBe(light ? 'rgb(125, 134, 147)' : 'rgb(123, 123, 123)');
+		expect(chipStyle.backgroundColor).toBe(light ? 'rgb(255, 255, 255)' : 'rgb(40, 40, 40)');
+		expect(chipStyle.borderTopColor).toBe(light ? 'rgb(125, 134, 147)' : 'rgb(130, 130, 130)');
 		expect(chipStyle.color).toBe(ink);
 
 		const filter = frame.getByRole('combobox', { name: 'Filter records' });
@@ -355,8 +354,11 @@ test.each([
 		await expect.element(option).toHaveAttribute('aria-selected', 'true');
 		const selected = requiredElement(fixture, '.ex-directory-option[aria-selected="true"]');
 		const selectedStyle = view.getComputedStyle(selected);
-		expect(selectedStyle.backgroundColor).toBe(light ? 'rgb(236, 239, 243)' : 'rgb(60, 60, 60)');
+		expect(selectedStyle.backgroundColor).toBe(light ? 'rgb(236, 239, 243)' : 'rgb(54, 54, 54)');
 		expect(selectedStyle.color).toBe(ink);
+		expect(view.getComputedStyle(requiredElement(selected, ':scope > span')).fontWeight).toBe(
+			'600',
+		);
 		expect(view.getComputedStyle(requiredElement(selected, '.ph-check-circle')).color).toBe(teal);
 		await userEvent.keyboard('{ArrowDown}');
 		expect(

@@ -423,6 +423,7 @@ ex-directory-filters {
 	font-size: var(--text-sm);
 }
 .ex-directory-clear {
+	background: var(--surface-reader-control);
 	font-size: var(--text-sm);
 	padding: var(--space-1) var(--space-2);
 }
@@ -431,7 +432,7 @@ ex-directory-filters {
 }
 .ex-directory-panel {
 	box-sizing: border-box;
-	background: var(--surface-reader-search);
+	background: var(--surface-directory-menu);
 	inset-block-start: calc(100% + 6px);
 	width: min(100%, 32rem);
 	display: flex;
@@ -494,7 +495,7 @@ ex-directory-filters {
 .ex-directory-option-heading {
 	position: sticky;
 	top: 0;
-	background: var(--surface-reader-search);
+	background: var(--surface-directory-menu);
 	color: var(--ink-soft);
 	padding: var(--space-1) var(--space-3);
 	font: 600 var(--text-xs)/1.4 var(--font-body);
@@ -530,15 +531,18 @@ ex-directory-filters {
 	font-variant-numeric: tabular-nums;
 }
 .ex-directory-option:is(:hover, .ex-directory-active, .ex-directory-current-facet) {
-	background: color-mix(in srgb, var(--ink) 5%, var(--surface-reader-search));
+	background: color-mix(in srgb, var(--ink) 5%, var(--surface-directory-menu));
 }
 .ex-directory-option[aria-selected='true'] {
 	background: var(--surface-directory-selected);
 	border-color: transparent;
 	color: var(--ink);
 }
+.ex-directory-option[aria-selected='true'] > span {
+	font-weight: 600;
+}
 .ex-directory-option[aria-selected='true'] > .ph-check-circle {
-	color: var(--accent);
+	color: var(--selection-color);
 }
 .ex-directory-option.ex-directory-active {
 	outline: 1px solid var(--focus-color);

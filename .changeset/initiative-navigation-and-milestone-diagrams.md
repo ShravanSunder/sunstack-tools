@@ -13,3 +13,5 @@ Use one drawer header for Map, Comments, details and visual inspection. Use the 
 Use neutral directory filter selections, stronger applied-chip boundaries, and a teal checkmark and keyboard outline in both themes.
 
 Align Cmd-K browse rows while retaining page order and breadcrumb context.
+
+Use the recessed reader palette for the toolbar, sidebar and navigation controls. Dark directory menus use a slightly deeper surface than their filter fields.
