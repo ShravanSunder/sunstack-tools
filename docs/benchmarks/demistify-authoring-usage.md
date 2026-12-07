@@ -22,7 +22,7 @@ The [tracking data](demistify-authoring-usage.json) stores aggregate measurement
 ## Add a comparable run
 
 1. Freeze the brief, project data, completion rubric, and Demistify build and guide. Keep their version or digest with the run. Use the same fixture and evidence requirements for each model. When measuring a library change, vary the library and its matching guide while keeping the task and project records fixed.
-2. Start a fresh Terra and Luna session for each matched setting. Record the exact model, effort, harness, and any change to the handoff. A model or fixture with a single observation gets its own row. Leave missing measurements blank.
+2. Start a fresh Terra and Luna session for each matched setting. Record the exact model, effort, harness, and any change to the handoff. Record each run independently. Omit an unrun comparison or a checkpoint missing either plotted token count. Record the gap in the handback so it remains visible.
 3. Capture the first handback before feedback. Record its source bytes and tokens, cumulative model input/cache/output counters, and static and browser results. Record the next checkpoint separately after any correction.
 4. Compare graph relationships, sidebar contents, plan links, the directory reveal, and viewport containment against the same source. Append the aggregate row to the tracker and regenerate the figure. Preserve raw usage receipts in their existing private location.
 
