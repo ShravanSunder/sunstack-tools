@@ -234,7 +234,7 @@ ex-mermaid > .ex-inspect-controls {
 	min-block-size: var(--ex-document-toolbar-height, 44px);
 	padding: var(--space-1) var(--space-5);
 	border-bottom: 1px solid var(--rule);
-	background: var(--surface-page);
+	background: var(--surface-reader-sidebar);
 	font: 600 var(--text-sm) var(--font-display);
 }
 .ex-inspect-header strong {

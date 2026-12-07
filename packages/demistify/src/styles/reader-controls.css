@@ -34,9 +34,7 @@
 }
 .ex-document-toolbar
 	> .ex-icon-button:not([aria-pressed='true'], [aria-selected='true'], :disabled),
-:is(.ex-drawer:not(ex-drawer), .ex-inspect-dialog)
-	> .ex-inspect-header
-	> .ex-icon-button:not([aria-pressed='true'], [aria-selected='true'], :disabled),
+.ex-inspect-header > .ex-icon-button:not([aria-pressed='true'], [aria-selected='true'], :disabled),
 .ex-command-dialog
 	> header
 	> .ex-icon-button:not([aria-pressed='true'], [aria-selected='true'], :disabled) {
@@ -77,4 +75,15 @@
 	.ex-reader-controls > .ex-icon-button:not(.ex-pages-trigger) {
 		width: 30px;
 	}
+}
+
+/* Both reader searches use the same surface, border, and keyboard focus treatment. */
+:is(.ex-directory-filter-bar, .ex-navigation-map-search) {
+	border: 1px solid var(--rule);
+	border-radius: var(--radius-md);
+	background: var(--surface-reader-search);
+}
+:is(.ex-directory-filter-bar, .ex-navigation-map-search):focus-within {
+	outline: 2px solid var(--focus-color);
+	outline-offset: 2px;
 }

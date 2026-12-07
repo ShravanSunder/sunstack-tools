@@ -3,13 +3,14 @@ import { createIconButton } from '../core/icons.ts';
 import { reportIssue } from '../core/issues.ts';
 import { readSectionMembership } from '../core/section-membership.ts';
 import { registerReaderControl } from '../layout/reader-controls.ts';
-import { openDrawer } from './drawer.ts';
+import { createDrawerHeader, openDrawer } from './drawer.ts';
 
 /** The authored tree stays live while the shared sidebar owns presentation and mutual exclusion. */
 export class MapIsland extends HTMLElement {
 	private root: HTMLElement | undefined;
 	private tree: HTMLElement | undefined;
-	private readonly header = document.createElement('header');
+	private readonly header = createDrawerHeader('Map', (): void => this.closePanel?.(), 'Close Map')
+		.header;
 	private readonly body = document.createElement('div');
 	private readonly trigger = createIconButton('map-trifold', 'Map', (): void => this.toggle());
 	private closePanel: (() => void) | undefined;
@@ -110,13 +111,6 @@ export class MapIsland extends HTMLElement {
 			}
 			this.root = root;
 			this.tree = tree;
-			this.header.className = 'ex-inspect-header';
-			const title = document.createElement('strong');
-			title.textContent = 'Map';
-			this.header.append(
-				title,
-				createIconButton('x', 'Close Map', (): void => this.closePanel?.()),
-			);
 			this.body.className = 'ex-inspect-body ex-map-body';
 			this.body.id = `ex-map-body-${crypto.randomUUID()}`;
 			this.body.append(tree);

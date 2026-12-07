@@ -208,13 +208,29 @@ test('clear all resets an open date form and invalid dates are visibly removable
 	await expect.element(frame.getByLabelText('From', { exact: true })).toHaveValue('');
 });
 
-test.each([1600, 390])(
-	'filter categories and values use the available room at %i px',
-	async (width): Promise<void> => {
+test.each([
+	{ width: 1600, theme: 'light' },
+	{ width: 1600, theme: 'dark' },
+	{ width: 390, theme: 'light' },
+	{ width: 390, theme: 'dark' },
+])(
+	'filter categories and values use the available room at $width px in $theme',
+	async ({ width, theme }): Promise<void> => {
 		await page.viewport(width, 800);
 		const { document: fixture, frame } = await openFixture('ui', '', 'directory-filters.html');
+		fixture.documentElement.dataset['theme'] = theme;
 		const filter = frame.getByRole('combobox', { name: 'Filter records' });
 		await filter.click();
+		const searchStyle = fixture.defaultView?.getComputedStyle(
+			requiredElement(fixture, '.ex-directory-filter-bar'),
+		);
+		expect(searchStyle?.backgroundColor).toBe(
+			theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(43, 43, 43)',
+		);
+		expect(searchStyle?.outlineWidth).toBe('2px');
+		await page.screenshot({
+			path: browserScreenshotPath(`directory-filter-palette-${width}-${theme}.png`),
+		});
 		const sidebar = fixture.querySelector('.ex-directory-categories');
 		const values = fixture.querySelector('.ex-directory-values');
 		if (width === 1600) {
@@ -257,7 +273,9 @@ test.each([1600, 390])(
 		expect(
 			requiredElement(fixture, '.ex-directory-panel').classList.contains('ex-directory-date-split'),
 		).toBe(width === 1600);
-		await page.screenshot({ path: browserScreenshotPath(`directory-filter-date-${width}.png`) });
+		await page.screenshot({
+			path: browserScreenshotPath(`directory-filter-date-${width}-${theme}.png`),
+		});
 		await userEvent.keyboard('{Escape}');
 		await expect.element(frame.getByRole('listbox', { name: 'Filter options' })).toBeVisible();
 		expect(fixture.activeElement).toBe(requiredElement(fixture, '[role="combobox"]'));

@@ -7,3 +7,5 @@ Share project-authored walkthroughs through the initiative navigation registry a
 Show milestone dependencies per project by default, with the complete graph in a separate tab. Let milestone graphs fit at their native label size before requiring horizontal scrolling, and keep full deliverable details available from each diagram.
 
 Cmd-K now finds labels such as Work Log Directory when the reader types a joined spelling like `worklog`.
+
+Use one drawer header for Map, Comments, details and visual inspection. Use the reader sidebar palette for the toolbar and drawer chrome, and give Map search and directory filters the same neutral field and focus treatment.

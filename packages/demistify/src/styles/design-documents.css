@@ -336,14 +336,6 @@ ex-directory-filters {
 	min-width: 0;
 	min-height: 44px;
 	padding: var(--space-2) var(--space-3);
-	border: 1px solid var(--rule);
-	border-radius: var(--radius-md);
-	background: var(--surface-content);
-}
-.ex-directory-filter-bar:focus-within {
-	border-color: var(--focus-color);
-	outline: 1px solid var(--focus-color);
-	outline-offset: 0;
 }
 .ex-directory-search > .ph,
 .ex-directory-shortcut {
@@ -439,6 +431,7 @@ ex-directory-filters {
 }
 .ex-directory-panel {
 	box-sizing: border-box;
+	background: var(--surface-reader-search);
 	inset-block-start: calc(100% + 6px);
 	width: min(100%, 32rem);
 	display: flex;
@@ -501,7 +494,7 @@ ex-directory-filters {
 .ex-directory-option-heading {
 	position: sticky;
 	top: 0;
-	background: var(--surface-content);
+	background: var(--surface-reader-search);
 	color: var(--ink-soft);
 	padding: var(--space-1) var(--space-3);
 	font: 600 var(--text-xs)/1.4 var(--font-body);

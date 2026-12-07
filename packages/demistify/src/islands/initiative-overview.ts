@@ -5,7 +5,6 @@ import {
 	levelGlossary,
 	projectStateGlossary,
 } from '../core/glossary.ts';
-import { createIconButton } from '../core/icons.ts';
 import {
 	decisionOutcome,
 	parseInitiativeView,
@@ -17,7 +16,7 @@ import {
 import { reportIssue } from '../core/issues.ts';
 import { registerReviewSource, type ReviewSourceResult } from '../core/review-document.ts';
 import { deliveryDetails, deliveryState, implementationTasks, linkTo } from './deliverables.ts';
-import { openDrawer } from './drawer.ts';
+import { createDrawerHeader, openDrawer } from './drawer.ts';
 import { explainRecord, glossaryTerm } from './glossary.ts';
 
 function appendHeading(
@@ -273,11 +272,8 @@ function openProjectSummary(
 	const ownerQuestions = projectOwnerQuestions(namespace, questions, deliverables);
 	trigger.focus({ preventScroll: true });
 	return openDrawer(title, (close) => {
-		const header = document.createElement('header');
-		header.className = 'ex-inspect-header ex-initiative-project-header';
-		const heading = document.createElement('strong');
-		heading.textContent = title;
-		header.append(heading, createIconButton('x', 'Close project summary', close));
+		const { header } = createDrawerHeader(title, close, 'Close project summary');
+		header.classList.add('ex-initiative-project-header');
 		const body = document.createElement('div');
 		body.className = 'ex-inspect-body ex-initiative-project-summary';
 		renderProjectSummary(body, project, deliverables, ownerQuestions, view, source);
