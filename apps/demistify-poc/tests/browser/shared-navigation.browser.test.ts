@@ -1027,3 +1027,15 @@ test('a shared collection with no routes exposes the same walkthrough chooser an
 		.element(frame.getByRole('button', { name: 'Browse walkthroughs', exact: true }))
 		.toHaveFocus();
 });
+
+test('Cmd-K finds a shared work log with spaced or joined spelling', async (): Promise<void> => {
+	const { frame } = await openFixture('reader-demo');
+	await frame.getByRole('button', { name: 'Search documents', exact: true }).click();
+	const chooser = frame.getByRole('dialog', { name: 'Search documents', exact: true });
+	const search = chooser.getByRole('combobox');
+	const log = chooser.getByRole('option', { name: /Session recovery work log$/u });
+	await search.fill('work log');
+	await expect.element(log).toBeVisible();
+	await search.fill('worklog');
+	await expect.element(log).toBeVisible();
+});

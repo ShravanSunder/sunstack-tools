@@ -64,6 +64,27 @@ it('uses parent context to distinguish equal heading titles and ranks title matc
 	expect(searchDocumentDestinations(entries, 'unrelated needle', 'all')).toEqual([]);
 });
 
+it('matches joined spellings across word boundaries without joining unrelated fields', (): void => {
+	const destinations = [
+		{ title: 'Work Log Directory', pageTitle: 'Initiative', href: 'logs.html' },
+		{ title: 'Worklog archive', pageTitle: 'Initiative', href: 'archive.html' },
+		{ title: 'Framework logger', pageTitle: 'Initiative', href: 'framework.html' },
+		{ title: 'Work', pageTitle: 'Log', href: 'unrelated.html' },
+	].map((entry): SearchDestination =>
+		Object.assign(entry, { kind: 'page' as const, ancestors: [] }),
+	);
+
+	expect(
+		searchDocumentDestinations(destinations, 'worklog', 'all').map(({ href }) => href),
+	).toEqual(['archive.html', 'logs.html']);
+	expect(
+		searchDocumentDestinations(destinations, 'worklog directory', 'all').map(({ href }) => href),
+	).toEqual(['logs.html']);
+	expect(
+		searchDocumentDestinations(destinations, 'work log', 'all').map(({ href }) => href),
+	).toContain('logs.html');
+});
+
 it('keeps page and walkthrough browsing separate, with stable source order', (): void => {
 	expect(
 		searchDocumentDestinations(entries, '', 'pages').map((entry): string => entry.href),

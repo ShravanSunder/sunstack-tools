@@ -450,7 +450,7 @@ export function renderProjectOverview({
 	].filter(({ record }) => !memberIds.has(record.id));
 	const later = uniqueLaterPrerequisites(members);
 	const lines = [
-		...later.flatMap(laterNode),
+		...later.flatMap((item) => laterNode(item)),
 		...milestoneNodes(
 			projectMilestones.map((milestone) => ({
 				...milestone,
@@ -539,8 +539,11 @@ function uniqueLaterPrerequisites(
 		).values(),
 	];
 }
-function laterNode(item: OverviewLaterPrerequisite): string[] {
-	return [`${item.node}(["${scopedGraphLabel(item.title)}"])`, diagramStatus(item.node, 'planned')];
+function laterNode(item: OverviewLaterPrerequisite, lineLimit?: number): string[] {
+	return [
+		`${item.node}(["${scopedGraphLabel(item.title, lineLimit)}"])`,
+		diagramStatus(item.node, 'planned'),
+	];
 }
 function laterDetails(item: OverviewLaterPrerequisite): string {
 	return overviewDetails(
@@ -626,7 +629,7 @@ export function renderMilestoneOverview({
 	const external = externalPrerequisites(members, memberIds);
 	const later = uniqueLaterPrerequisites(members);
 	const lines = [
-		...later.flatMap(laterNode),
+		...later.flatMap((item) => laterNode(item)),
 		...groups.flatMap(({ project, members: groupMembers }) => [
 			`subgraph ${project.id}["${nodeLabel(project.title)}"]`,
 			...groupMembers.flatMap((delivery) => scopedDeliveryNode(delivery, true)),
@@ -635,13 +638,16 @@ export function renderMilestoneOverview({
 		...external.flatMap((delivery) => scopedDeliveryNode(delivery, false)),
 		...edges(members),
 	];
+	const projectLabelWidth = 27;
 	const projectGraphs = groups.map(({ project, members: groupMembers }) => {
 		const ids = new Set(groupMembers.map(({ record }) => record.id));
 		const projectLines = [
-			...uniqueLaterPrerequisites(groupMembers).flatMap(laterNode),
-			...groupMembers.flatMap((delivery) => scopedDeliveryNode(delivery, true, 27)),
+			...uniqueLaterPrerequisites(groupMembers).flatMap((item) =>
+				laterNode(item, projectLabelWidth),
+			),
+			...groupMembers.flatMap((delivery) => scopedDeliveryNode(delivery, true, projectLabelWidth)),
 			...externalPrerequisites(groupMembers, ids).flatMap((delivery) =>
-				scopedDeliveryNode(delivery, false, 27),
+				scopedDeliveryNode(delivery, false, projectLabelWidth),
 			),
 			...edges(groupMembers),
 		];
