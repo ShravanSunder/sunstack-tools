@@ -158,8 +158,8 @@ await test('model inspection reads the first nonblank environment credential', a
 			{ name: 'namespaced wins', primary: namespaced, fallback: legacy, expected: namespaced },
 			{ name: 'blank namespaced falls back', primary: ' \t', fallback: legacy, expected: legacy },
 		];
-		for (const scenario of scenarios) {
-			// oxlint-disable-next-line no-await-in-loop -- Each call reads the process environment.
+		await scenarios.reduce(async (previousTest, scenario) => {
+			await previousTest;
 			await context.test(scenario.name, async () => {
 				if (scenario.primary === undefined) delete process.env['SUNSTACK_OPENROUTER_API_KEY'];
 				else process.env['SUNSTACK_OPENROUTER_API_KEY'] = scenario.primary;
@@ -178,7 +178,7 @@ await test('model inspection reads the first nonblank environment credential', a
 					'expected bearer credential',
 				);
 			});
-		}
+		}, Promise.resolve());
 	} finally {
 		delete process.env['SUNSTACK_OPENROUTER_API_KEY'];
 		delete process.env['OPENROUTER_API_KEY'];
