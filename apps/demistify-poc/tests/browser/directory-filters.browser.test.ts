@@ -321,3 +321,56 @@ test('relative presets use a shareable token, and custom dates replace it', asyn
 	expect(new URL(fixture.URL).search).toBe('?from=2026-12-02&to=2026-12-02');
 	await expect.element(frame.getByText('1 of 3 records', { exact: true })).toBeVisible();
 });
+
+test.each([
+	{ width: 1600, theme: 'light' },
+	{ width: 1600, theme: 'dark' },
+	{ width: 390, theme: 'light' },
+	{ width: 390, theme: 'dark' },
+])(
+	'an applied filter separates the chip, selection and keyboard highlight at $width px in $theme',
+	async ({ width, theme }): Promise<void> => {
+		await page.viewport(width, 800);
+		const { document: fixture, frame } = await openFixture(
+			'ui',
+			'?project=recovery',
+			'directory-filters.html',
+		);
+		fixture.documentElement.dataset['theme'] = theme;
+		const view = fixture.defaultView;
+		if (!view) throw new Error('Fixture has no browser window.');
+		const light = theme === 'light';
+		const ink = light ? 'rgb(24, 32, 43)' : 'rgb(241, 239, 237)';
+		const teal = light ? 'rgb(29, 102, 114)' : 'rgb(111, 192, 202)';
+		const chip = requiredElement(fixture, '.ex-directory-token');
+		const chipStyle = view.getComputedStyle(chip);
+		expect(chipStyle.backgroundColor).toBe(light ? 'rgb(226, 231, 238)' : 'rgb(60, 60, 60)');
+		expect(chipStyle.borderTopColor).toBe(light ? 'rgb(125, 134, 147)' : 'rgb(123, 123, 123)');
+		expect(chipStyle.color).toBe(ink);
+
+		const filter = frame.getByRole('combobox', { name: 'Filter records' });
+		await filter.click();
+		await filter.fill('Session recovery');
+		const option = frame.getByRole('option', { name: /Session recovery/u });
+		await expect.element(option).toHaveAttribute('aria-selected', 'true');
+		const selected = requiredElement(fixture, '.ex-directory-option[aria-selected="true"]');
+		const selectedStyle = view.getComputedStyle(selected);
+		expect(selectedStyle.backgroundColor).toBe(light ? 'rgb(236, 239, 243)' : 'rgb(60, 60, 60)');
+		expect(selectedStyle.color).toBe(ink);
+		expect(view.getComputedStyle(requiredElement(selected, '.ph-check-circle')).color).toBe(teal);
+		await userEvent.keyboard('{ArrowDown}');
+		expect(
+			requiredElement(fixture, '[role="combobox"]').getAttribute('aria-activedescendant'),
+		).toBe(selected.id);
+		expect(selectedStyle.outlineStyle).toBe('solid');
+		expect(selectedStyle.outlineColor).toBe(teal);
+		expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+		await page.screenshot({
+			path: browserScreenshotPath(`directory-filter-selection-${width}-${theme}.png`),
+		});
+
+		await userEvent.keyboard('{Enter}');
+		expect(new URL(fixture.URL).searchParams.has('project')).toBe(false);
+		await expect.element(frame.getByText('3 of 3 records', { exact: true })).toBeVisible();
+	},
+);

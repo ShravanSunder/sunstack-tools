@@ -5,6 +5,9 @@
 	--surface-reader-sidebar: #eceff3;
 	--surface-reader-control: #e2e7ee;
 	--surface-reader-search: var(--surface-content);
+	--surface-directory-chip: var(--surface-reader-control);
+	--surface-directory-selected: var(--surface-reader-sidebar);
+	--rule-directory-chip: #7d8693;
 	--surface-reader-link: var(--surface-reader-control);
 	--surface-code: #eceff3;
 	--ink: #18202b;
@@ -106,6 +109,9 @@
 		--surface-reader-sidebar: #242424;
 		--surface-reader-control: #303030;
 		--surface-reader-search: #2b2b2b;
+		--surface-directory-chip: #3c3c3c;
+		--surface-directory-selected: var(--surface-directory-chip);
+		--rule-directory-chip: #7b7b7b;
 		--surface-reader-link: var(--surface-reader-control);
 		--surface-page: #191919;
 		--surface-content: #171d26;
@@ -156,6 +162,9 @@
 	--surface-reader-sidebar: #242424;
 	--surface-reader-control: #303030;
 	--surface-reader-search: #2b2b2b;
+	--surface-directory-chip: #3c3c3c;
+	--surface-directory-selected: var(--surface-directory-chip);
+	--rule-directory-chip: #7b7b7b;
 	--surface-reader-link: var(--surface-reader-control);
 	--surface-page: #191919;
 	--surface-content: #171d26;

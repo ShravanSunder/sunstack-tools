@@ -386,8 +386,8 @@ ex-directory-filters {
 	gap: var(--space-2);
 	min-width: 0;
 	max-width: 100%;
-	background: var(--keep-bg);
-	border: 1px solid var(--rule);
+	background: var(--surface-directory-chip);
+	border: 1px solid var(--rule-directory-chip);
 	border-radius: var(--radius-sm);
 	padding: var(--space-1) var(--space-2);
 	color: var(--ink);
@@ -529,13 +529,16 @@ ex-directory-filters {
 	color: var(--ink-soft);
 	font-variant-numeric: tabular-nums;
 }
-.ex-directory-option:is(
-	:hover,
-	.ex-directory-active,
-	.ex-directory-current-facet,
-	[aria-selected='true']
-) {
-	background: var(--keep-bg);
+.ex-directory-option:is(:hover, .ex-directory-active, .ex-directory-current-facet) {
+	background: color-mix(in srgb, var(--ink) 5%, var(--surface-reader-search));
+}
+.ex-directory-option[aria-selected='true'] {
+	background: var(--surface-directory-selected);
+	border-color: transparent;
+	color: var(--ink);
+}
+.ex-directory-option[aria-selected='true'] > .ph-check-circle {
+	color: var(--accent);
 }
 .ex-directory-option.ex-directory-active {
 	outline: 1px solid var(--focus-color);
@@ -572,7 +575,8 @@ ex-directory-filters {
 	min-height: 36px;
 }
 .ex-directory-date-presets .ex-directory-option[aria-pressed='true'] {
-	background: var(--keep-bg);
+	background: var(--surface-directory-selected);
+	color: var(--ink);
 }
 .ex-directory-date-fields {
 	gap: var(--space-3);

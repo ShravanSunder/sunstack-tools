@@ -9,3 +9,5 @@ Show milestone dependencies per project by default, with the complete graph in a
 Cmd-K now finds labels such as Work Log Directory when the reader types a joined spelling like `worklog`.
 
 Use one drawer header for Map, Comments, details and visual inspection. Use the reader sidebar palette for the toolbar and drawer chrome, and give Map search and directory filters the same neutral field and focus treatment.
+
+Use neutral directory filter selections, stronger applied-chip boundaries, and a teal checkmark and keyboard outline in both themes.
