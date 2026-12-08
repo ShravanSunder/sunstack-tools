@@ -1,5 +1,11 @@
 # @sunstack/demistify
 
+## 1.50.1
+
+### Patch Changes
+
+- 247d8f6: Use one rounded icon-button style across the reader, diagram inspector, and walkthrough toolbars.
+
 ## 1.50.0
 
 ### Minor Changes
