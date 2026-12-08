@@ -40,6 +40,8 @@
 	> .ex-icon-button:not([aria-pressed='true'], [aria-selected='true'], :disabled) {
 	background: var(--surface-reader-control);
 }
+:is(.ex-document-toolbar, .ex-reader-controls, .ex-inspect-header, .ex-route-controls)
+	> .ex-icon-button,
 :is(.ex-panel-close, [data-drawer-close], .ex-directory-clear) {
 	border-radius: var(--radius-pill);
 }

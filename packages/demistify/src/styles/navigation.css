@@ -32,7 +32,6 @@ ex-nav {
 	width: auto;
 	min-width: 34px;
 	padding-inline: var(--space-2);
-	border-radius: var(--radius-md);
 }
 .ex-document-toolbar > [hidden] {
 	display: none;
@@ -337,7 +336,6 @@ ex-page-menu [data-page-depth] > span {
 	.ex-presentations-trigger,
 	.ex-map-trigger
 ) {
-	border-radius: var(--radius-pill);
 	border-color: var(--rule);
 	background: var(--surface-content);
 	color: var(--ink-soft);
