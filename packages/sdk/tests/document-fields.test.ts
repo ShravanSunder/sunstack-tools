@@ -195,9 +195,10 @@ await test('document candidate configuration round trips preserve order and reje
 await test('decoded fields and exact record membership cross the typed SDK and saved codec', async () => {
 	const repository = ownedDirectory('decoded-document-membership');
 	try {
-		const excerpt = 'Read <Widget> &lt; exactly.';
+		const excerpt = 'Read <Widget> &lt; 𘚠 exactly.';
 		writeFiles(repository.path, {
-			'page.html': '<p data-source="one&amp;two">Read &lt;Widget&gt; &amp;lt; exactly.</p>',
+			'page.html':
+				'<p data-source="one&amp;two">Read &lt;Widget&gt; &amp;lt; &#100000; exactly.</p>',
 			'source.jsonl': `${JSON.stringify({ text: `prefix ${excerpt} suffix` })}\n`,
 		});
 		const config = {

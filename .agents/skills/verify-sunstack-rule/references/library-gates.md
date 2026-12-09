@@ -4,17 +4,19 @@ This route checks the Rust workspace and existing native consumers. Inputs are t
 
 ## Run the gates
 
-Use the macOS SDK prefix from `SKILL.md` for each command, from the monorepo root:
+Use the macOS SDK prefix from `SKILL.md` for each command, from the monorepo root. The examples use `cargo gc`; omit `gc` when that wrapper is not installed:
 
 ```sh
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo nextest run --locked --workspace
+cargo gc clippy --locked --workspace --all-targets -- -D warnings
+cargo gc nextest run --locked --workspace
 ```
 
 Record output and the command's own exit status, preserving it when piping to a log. The default local suite excludes ignored hosted tests. A zero-test run is not a behavioral pass. Do not add `--no-tests pass`, skip failures or weaken leak handling. Cargo Clippy checks compilation/types as well as the workspace lint rules.
 
-At the pinned target the default workspace suite has seven deliberate skips: three native hosted cases, two CLI hosted journeys, the fixed measurement workload and the offline preserved-request diagnosis. A skip leaves its claim unknown unless separately observed or validly reused. `executable-operations.md` owns the current CLI case count. A same-target workspace run whose pass list contains every test the selected routes name can confirm those routes; reuse that run instead of repeating package/subset commands.
+Read the actual run's executed and skipped inventory; counts vary by target, platform and enabled features. Each skip leaves its claim unknown unless separately observed or validly reused. A same-target workspace run whose pass list contains every selected test can confirm those native routes; reuse it instead of repeating package/subset commands.
+
+For the current admission and decoded-field contracts, use [engine properties and boundary proof](engine-properties.md). Its Hegel properties cover pure laws; the retained CLI/SDK tests cover dispatch, original spans, saved readback and installation. Neither substitutes for the other.
 
 ### Interpret nextest LEAK markers
 
@@ -27,8 +29,8 @@ The separate Lead-dispositioned **CLI-suite process-concurrency** signature had 
 For an authorized focused observation, the existing package routes are:
 
 ```sh
-cargo nextest run -p sunstack-decisions
-cargo nextest run -p sunstack-evidence
+cargo gc nextest run -p sunstack-decisions
+cargo gc nextest run -p sunstack-evidence
 ```
 
 Inspect manifests and, when the assignment permits, run `cargo tree -p <crate> -e normal`. Evidence must have no provider/HTTP dependency; decisions must have no repository/AST/transcript or sibling Sunstack dependency; rules composes evidence and decisions; the CLI calls all three. This is graph evidence, not execution of an independent consumer (V1/V15).
@@ -39,16 +41,16 @@ Take expectations from Specification C1–C6, C8–C13 and V1/V3/V4/V6–V10/V12
 
 | Harness under `crates/` | Required observation and a wrong behavior it must reject |
 | --- | --- |
-| `sunstack-decisions/tests/native_contracts.rs` | Rich recursive JSON/null, mixed primitives, exact names/kinds/labels/rubric indices; refuse malformed response without salvaging partial answers. Valid additive receipt metadata remains allowed. |
-| `sunstack-decisions/tests/http_adapter.rs` | Real reqwest with controlled HTTP, complete structured body, bounded response/attempts and usage. Fixture responses cannot establish hosted Jev. V9 cross-RuleSet isolation is covered by the rules row below. |
-| `sunstack-decisions/tests/request_budget.rs` | Assessed encoded bytes equal bytes delivered over HTTP; exact/estimated/unavailable policies, escaping/overhead, backend binding and zero dispatch on refusal. Synthetic exact accounting does not prove a real tokenizer. |
-| `sunstack-decisions/tests/{diagnostic_privacy,cancellation_contract}.rs` and crate unit tests | Useful bounded safe diagnostics, cancellation before dispatch/admission and after completion, no new attempt and owned settlement. Raw provider content and sentinel credentials must stay absent. Remote billing remains unknown. |
-| `sunstack-evidence/tests/document_selection.rs` | Real Markdown paragraphs/ranges, list/wrapped IDs, code/fence/quote exclusions, missing/duplicate/deleted IDs, actual text/AST matches without symbol-identity claims. |
-| `sunstack-evidence/tests/{conversation_capture,adapter_extension}.rs` | Qualified public fixture literals, whole messages, tool outcomes/fidelity/categories, explicit gaps/tails, extension and rejection through actual capture. Cursor controls return a first/changed supplement once, suppress unchanged replay, and return a later committed record once while clearing its pending digest. Fixtures do not qualify installed host formats. |
-| `sunstack-evidence/tests/payload_inputs.rs` | Real generated AgentJobPacket schema, offline reference catalog, payload pointers, safe mismatch diagnostics. Source provenance is in `crates/sunstack-evidence/tests/fixtures/README.md`. |
-| `sunstack-evidence/tests/evidence_preparation.rs` | Public native preparation, requested selected content, required versus optional refusal, limits, lazy reads, projections and cursor continuation/discontinuity controls. |
-| `sunstack-evidence/tests/evidence_session.rs` | Original bytes survive later alias selection after mutation/deletion/replacement, one capture/cumulative limits, lazy open, invalid selector before reads and first-capture containment. Session proof does not show rules uses one session. |
-| `sunstack-evidence/tests/acquisition_limits.rs` | Failed UTF-8/adapter admission still consumes acquired file/byte allowances; metadata rejection before reading consumes no content budget. |
+| `sunstack-decisions/src/judgment_processing/judgment_validation_test.rs` and `crates/sunstack-decisions/src/decision_protocol/` tests | Rich recursive JSON/null, mixed primitives, exact names/kinds/labels/rubric indices; refuse malformed response without salvaging partial answers. Valid additive receipt metadata remains allowed. |
+| `sunstack-decisions/tests/integration/http_adapter.rs` | Real reqwest with controlled HTTP, complete structured body, bounded response/attempts and usage. Fixture responses cannot establish hosted Jev. V9 cross-RuleSet isolation is covered by the rules row below. |
+| `sunstack-decisions/tests/integration/request_budget.rs` | Assessed encoded bytes equal bytes delivered over HTTP; exact/estimated/unavailable policies, escaping/overhead, backend binding and zero dispatch on refusal. Synthetic exact accounting does not prove a real tokenizer. |
+| `sunstack-decisions/tests/integration/{diagnostic_privacy,cancellation_contract}.rs` and crate unit tests | Useful bounded safe diagnostics, cancellation before dispatch/admission and after completion, no new attempt and owned settlement. Raw provider content and sentinel credentials must stay absent. Remote billing remains unknown. |
+| `sunstack-evidence/tests/integration/document_selection.rs` | Real Markdown paragraphs/ranges, list/wrapped IDs, code/fence/quote exclusions, missing/duplicate/deleted IDs, actual text/AST matches without symbol-identity claims. |
+| `sunstack-evidence/tests/integration/{conversation_capture,adapter_extension}.rs` | Qualified public fixture literals, whole messages, tool outcomes/fidelity/categories, explicit gaps/tails, extension and rejection through actual capture. Cursor controls return a first/changed supplement once, suppress unchanged replay, and return a later committed record once while clearing its pending digest. Fixtures do not qualify installed host formats. |
+| `sunstack-evidence/tests/integration/payload_inputs.rs` | Real generated AgentJobPacket schema, offline reference catalog, payload pointers, safe mismatch diagnostics. Source provenance is in `crates/sunstack-evidence/tests/fixtures/README.md`. |
+| `sunstack-evidence/tests/integration/evidence_preparation.rs` | Public native preparation, requested selected content, required versus optional refusal, limits, lazy reads, projections and cursor continuation/discontinuity controls. |
+| `sunstack-evidence/tests/integration/evidence_session.rs` | Original bytes survive later alias selection after mutation/deletion/replacement, one capture/cumulative limits, lazy open, invalid selector before reads and first-capture containment. Session proof does not show rules uses one session. |
+| `sunstack-evidence/tests/integration/acquisition_limits.rs` | Failed UTF-8/adapter admission still consumes acquired file/byte allowances; metadata rejection before reading consumes no content budget. |
 | `sunstack-rules/tests/` | C6/C9/C10/C12/C13; V3/V7/V9/V12/V20–V23/V31–V35: public rules composition, cross-RuleSet evidence/instruction isolation, admission/bindings, ordered conditions, router slots, staged/speculative execution, evidence refusal, deterministic splits, equivalence, verdict bands/composites and definition/schema agreement. The workspace gate executes the local tests. Full check/source maps are in `crates/sunstack-rules/tests/PROOF.md`, `crates/sunstack-rules/tests/FOLLOWUP-PROOF.md` and `crates/sunstack-rules/tests/MILESTONE2-LIBRARY-PROOF.md`; controlled HTTP is not genuine V22/V34 proof. |
 
 The native path is exported `prepare_evidence` → `EvidenceSession::open/select/close` → evidence capture/selection → typed plan; it has no backend. Existing tests are external consumers, with crate unit cases adding controlled adapter observation points. Read `crates/sunstack-evidence/tests/PROOF.md`, `crates/sunstack-evidence/tests/SESSION-PROOF.md`, `crates/sunstack-evidence/tests/SUPPLEMENT-CURSOR-PROOF.md` (which supersedes the evidence `PROOF.md` late-supplement row), `crates/sunstack-evidence/tests/ACQUISITION-LIMITS-PROOF.md`, `crates/sunstack-evidence/tests/CONNECTED-EVIDENCE-PROOF.md`, `crates/sunstack-evidence/tests/CONNECTED-PROOF-CORRECTION.md` and `crates/sunstack-decisions/PROOF.md` for coverage/sensitivity limits; their historical run summaries are not fresh proof.

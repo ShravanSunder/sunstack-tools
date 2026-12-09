@@ -36,20 +36,31 @@ fn append_decoded_children(
         "ERROR" if !node.text().contains('<') => value.push_str(&decode_entities(&node.text())),
         "document" | "element" | "script_element" | "style_element" => {
             let mut cursor = node.range().start;
+            // The HTML grammar may split a numeric reference between entity and text nodes.
+            let mut pending_text = String::new();
             for child in node.children() {
                 let gap = &raw[cursor..child.range().start];
                 if !gap.chars().all(char::is_whitespace) {
                     return Err(crate::FieldUnavailable::Unreadable);
                 }
-                value.push_str(gap);
-                append_decoded_children(&child, raw, value)?;
+                pending_text.push_str(gap);
+                if matches!(child.kind().as_ref(), "text" | "entity")
+                    || (child.is_error() && !child.text().contains('<'))
+                {
+                    pending_text.push_str(&child.text());
+                } else {
+                    value.push_str(&decode_entities(&pending_text));
+                    pending_text.clear();
+                    append_decoded_children(&child, raw, value)?;
+                }
                 cursor = child.range().end;
             }
             let gap = &raw[cursor..node.range().end];
             if !gap.chars().all(char::is_whitespace) {
                 return Err(crate::FieldUnavailable::Unreadable);
             }
-            value.push_str(gap);
+            pending_text.push_str(gap);
+            value.push_str(&decode_entities(&pending_text));
         }
         _ => {}
     }

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Engine property tests</title>
+		<link rel="stylesheet" href="https://demistify.getagentstudio.dev/v1/theme.css" />
+		<script type="module" src="https://demistify.getagentstudio.dev/v1/runtime.js"></script>
+	</head>
+	<body>
+		<ex-nav for="content" src="./navigation.generated.json"></ex-nav
+		><ex-document id="content"
+			><h1>Engine property tests</h1>
+			<p>
+				Replace duplicated helper examples with contract-level Hegel properties while retaining the
+				real CLI and SDK boundaries. This change follows merged PR #170 at <code>36aac00d</code>.
+			</p>
+			<p>
+				<strong>Limits:</strong> this is a scoped review of admission, decoded text and matching,
+				plus their native/SDK guidance. It is not a repository-wide test audit or hosted-provider
+				verification.
+			</p>
+			<figure>
+				<svg
+					viewBox="0 0 720 110"
+					role="img"
+					aria-label="An independent contract oracle and generated inputs meet at the real function, then its exact output is checked"
+				>
+					<g fill="none" stroke="currentColor">
+						<rect x="5" y="20" width="180" height="60" rx="6"></rect>
+						<rect x="265" y="20" width="180" height="60" rx="6"></rect>
+						<rect x="525" y="20" width="180" height="60" rx="6"></rect>
+						<path d="M185 50H265M445 50H525"></path>
+					</g>
+					<g fill="currentColor" text-anchor="middle" font-family="sans-serif" font-size="16">
+						<text x="95" y="46">Contract + draws</text>
+						<text x="95" y="66">Independent expected value</text>
+						<text x="355" y="46">Real Rust function</text>
+						<text x="355" y="66">No transport stand-in</text>
+						<text x="615" y="46">Exact comparison</text>
+						<text x="615" y="66">Shrink + replay failures</text>
+					</g>
+				</svg>
+				<figcaption>
+					Generated data widens the domain; the oracle stays separate from the implementation.
+				</figcaption>
+			</figure>
+			<p>
+				Read <a href="requirements.html">the outcome</a>,
+				<a href="specification.html">the proof rules</a>,
+				<a href="program-design.html">the test ownership</a>, then
+				<a href="verification.html">the sensitivity checks</a>.
+			</p></ex-document
+		>
+	</body>
+</html>
