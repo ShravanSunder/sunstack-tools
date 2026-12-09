@@ -110,22 +110,22 @@ async fn selection_execution_keeps_native_attempt_validation_diagnostics() {
 
     let outcomes = select_candidates(&input, &mut dispatcher).await;
 
-    let DecisionRunOutcome::InvalidRequest { diagnostics } = &dispatcher.records[0].outcome else {
-        panic!("missing native refusal")
-    };
+    let diagnostics = match &dispatcher.records[0].outcome {
+        DecisionRunOutcome::InvalidRequest { diagnostics } => Some(diagnostics),
+        _ => None,
+    }
+    .unwrap();
     assert_eq!(
         diagnostics.items[0].code,
         sunstack_decisions::DecisionDiagnosticCode::InvalidConfiguration
     );
-    let SelectionOutcome::Incomplete {
-        reason:
-            SelectionIncompleteReason::AdmissionRefused {
-                diagnostics: retained,
-            },
-    } = outcomes.values().next().unwrap()
-    else {
-        panic!("native diagnostics lost: {outcomes:?}")
-    };
+    let retained = match outcomes.values().next().unwrap() {
+        SelectionOutcome::Incomplete {
+            reason: SelectionIncompleteReason::AdmissionRefused { diagnostics },
+        } => Some(diagnostics),
+        _ => None,
+    }
+    .unwrap();
     assert_eq!(retained, diagnostics);
 }
 

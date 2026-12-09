@@ -157,7 +157,7 @@ fn html_field_value(
                                     };
                                     let nested_source = definition
                                         .and_then(|(_, definition)| definition.fields.get(name));
-                                    let html = definition.map_or(true, |(kind, definition)| {
+                                    let html = definition.is_none_or(|(kind, definition)| {
                                         evidence_kind_language(project, kind, definition)
                                             == Some(EvidenceLanguage::Html)
                                     });
