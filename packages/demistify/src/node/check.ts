@@ -26,6 +26,7 @@ import { renderThemedDiagram } from '../render/diagram.ts';
 import { hasGraphEdges } from '../render/graph-source.ts';
 import { renderChoiceTitle, renderMarkdownContent } from '../render/markdown-content.ts';
 import { checkAttributes, closest, taughtElements, vocabulary } from '../vocabulary.ts';
+import { checkComparisonMarkup } from './check-comparisons.ts';
 import { readPageMarkup } from './design-authoring/design-page-markup.ts';
 import { sectionMarkupProblem } from './design-authoring/section-layout.ts';
 import { checkDesignMarkup } from './design-markup.ts';
@@ -419,6 +420,8 @@ export async function checkHtml(source: string, options: CheckOptions = {}): Pro
 		}
 	for (const problem of checkMapMarkup(elements, new Set(ids.keys())))
 		report(problem.element, problem.severity ?? 'error', problem.rule, problem.message);
+	for (const problem of checkComparisonMarkup(elements))
+		report(problem.element, problem.severity, 'comparison', problem.message);
 
 	const engine =
 		options.diagrams !== false &&

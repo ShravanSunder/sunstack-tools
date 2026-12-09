@@ -11,6 +11,10 @@ import { sectionElementVocabulary } from './section-vocabulary.ts';
 
 export { type ToneName, toneNames };
 
+/** How ex-compare presents its alternatives; the runtime and checker read these names. */
+export const compareViews = ['columns', 'tabs', 'topics'] as const;
+export type CompareView = (typeof compareViews)[number];
+
 export type AttributeType =
 	| { readonly kind: 'text' }
 	| { readonly kind: 'flag' }
@@ -437,18 +441,26 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 			'Alternatives with arbitrary islands: corresponding topic rows align, or one detailed view appears in tabs. A slider overlays two same-size pictures.',
 		attributes: {
 			slider: flag('Overlay two image sides with a divider.'),
-			view: oneOf('Authored content presentation; readers do not configure layout.', [
-				'columns',
-				'tabs',
-			]),
-			choose: flag('Let readers choose a pair of alternatives.'),
+			view: oneOf(
+				'Authored content presentation; readers do not configure layout. topics lays out shared topic rows from a data-compare-topics script.',
+				compareViews,
+			),
+			choose: flag('Let readers choose a pair of alternatives (columns view only).'),
 			selected: {
 				description: 'Initial child alternative IDs, in display order.',
 				type: { kind: 'ids' },
 			},
 			label,
 		},
-		childAttributes: { label: text('Name of this alternative (default Before / After).'), icon },
+		// Metadata only: the runtime also accepts framed pictures as alternatives.
+		childTag: 'section',
+		childAttributes: {
+			label: text('Name of this alternative (default Before / After).'),
+			icon,
+			tag: text(
+				'Short neutral badge before the alternative title in view="topics" (default A, B, C…).',
+			),
+		},
 	},
 };
 
