@@ -16,7 +16,7 @@ pub(crate) fn decoded_html_text(raw: &str) -> Result<String, crate::FieldUnavail
     if tree
         .root()
         .dfs()
-        .any(|node| node.is_error() || node.is_missing())
+        .any(|node| node.is_missing() || (node.is_error() && node.text().contains('<')))
     {
         return Err(crate::FieldUnavailable::Unreadable);
     }
@@ -33,6 +33,7 @@ fn append_decoded_children(
     match node.kind().as_ref() {
         "text" | "entity" => value.push_str(&decode_entities(&node.text())),
         "raw_text" => value.push_str(&node.text()),
+        "ERROR" if !node.text().contains('<') => value.push_str(&decode_entities(&node.text())),
         "document" | "element" | "script_element" | "style_element" => {
             let mut cursor = node.range().start;
             for child in node.children() {
@@ -60,13 +61,6 @@ pub(crate) fn decoded_html_attribute(
     name: &crate::HtmlAttributeName,
 ) -> Result<Option<DecodedHtmlText>, crate::FieldUnavailable> {
     let tree = SupportLang::Html.ast_grep(raw);
-    if tree
-        .root()
-        .dfs()
-        .any(|node| node.is_error() || node.is_missing())
-    {
-        return Err(crate::FieldUnavailable::Unreadable);
-    }
     let element = tree
         .root()
         .children()
@@ -81,6 +75,9 @@ pub(crate) fn decoded_html_attribute(
         .children()
         .find(|node| matches!(node.kind().as_ref(), "start_tag" | "self_closing_tag"))
         .ok_or(crate::FieldUnavailable::Unreadable)?;
+    if tag.dfs().any(|node| node.is_error() || node.is_missing()) {
+        return Err(crate::FieldUnavailable::Unreadable);
+    }
     let attribute = tag.children().find(|node| {
         node.kind() == "attribute"
             && node.children().any(|part| {

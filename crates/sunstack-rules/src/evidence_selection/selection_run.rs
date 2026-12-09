@@ -338,8 +338,10 @@ fn outcome_for(
             }
         }
         DecisionRunOutcome::Cancelled { .. } => incomplete(SelectionIncompleteReason::Cancelled),
-        DecisionRunOutcome::InvalidRequest { .. } => {
-            incomplete(SelectionIncompleteReason::InvalidRequest)
+        DecisionRunOutcome::InvalidRequest { diagnostics } => {
+            incomplete(SelectionIncompleteReason::AdmissionRefused {
+                diagnostics: diagnostics.clone(),
+            })
         }
         DecisionRunOutcome::InvalidResponse { .. } => {
             incomplete(SelectionIncompleteReason::InvalidResponse)

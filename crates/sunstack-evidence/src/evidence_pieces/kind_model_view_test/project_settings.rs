@@ -27,6 +27,7 @@ fn independent_projects_keep_their_own_attributes_in_one_process() {
             &kind,
             &definition,
             &fields,
+            &BTreeMap::new(),
             1000,
         ))
         .unwrap();

@@ -85,6 +85,50 @@ fn dispatch_settings() -> crate::RulebookRunSettings {
     }
 }
 
+#[tokio::test]
+async fn selection_execution_keeps_native_attempt_validation_diagnostics() {
+    // Arrange a request that passes selection accounting but fails real attempt admission.
+    let item = candidate(text_fields("body", "source".into()), 500, 0);
+    let context = shared(text_fields("outline", "context".into()), 500);
+    let file = item.location.file.clone();
+    let input = SelectionInput {
+        selection: selection(),
+        candidates: vec![item],
+        shared: vec![context],
+        files: BTreeSet::from([file]),
+    };
+    let mut settings = dispatch_settings();
+    settings.attempts.attempt_timeout_ms = 0;
+    let backend = Arc::new(
+        JevOpenRouterBackend::new(settings.backend.clone(), "SYNTHETIC_UNUSED_KEY").unwrap(),
+    );
+    let mut dispatcher = ModelRequestDispatch::new(
+        settings,
+        crate::ModelDispatchPolicy::Execution { backend },
+        CancellationToken::new(),
+    );
+
+    let outcomes = select_candidates(&input, &mut dispatcher).await;
+
+    let DecisionRunOutcome::InvalidRequest { diagnostics } = &dispatcher.records[0].outcome else {
+        panic!("missing native refusal")
+    };
+    assert_eq!(
+        diagnostics.items[0].code,
+        sunstack_decisions::DecisionDiagnosticCode::InvalidConfiguration
+    );
+    let SelectionOutcome::Incomplete {
+        reason:
+            SelectionIncompleteReason::AdmissionRefused {
+                diagnostics: retained,
+            },
+    } = outcomes.values().next().unwrap()
+    else {
+        panic!("native diagnostics lost: {outcomes:?}")
+    };
+    assert_eq!(retained, diagnostics);
+}
+
 #[test]
 fn selection_cut_fields_name_exact_candidate_and_shared_cuts_without_rewriting_text() {
     let mut raw = text_fields("body", "body ".repeat(500));

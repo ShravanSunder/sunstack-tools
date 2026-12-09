@@ -10,7 +10,7 @@ impl EvidenceBuild {
         let limit = definition
             .max_chars
             .map_or(self.limits.evidence_max_chars, |value| value.get() as usize);
-        crate::project_kind_model_view(&self.project, kind, definition, fields, limit)
+        crate::project_kind_model_view(&self.project, kind, definition, fields, &self.kinds, limit)
     }
     pub(super) fn project_selection_fields(
         &self,
@@ -24,7 +24,14 @@ impl EvidenceBuild {
             .filter(|(_, value)| !matches!(value, FieldValue::Unavailable { .. }))
             .map(|(name, value)| (name.clone(), value.clone()))
             .collect();
-        crate::project_kind_model_view(&self.project, kind, definition, &available, max_chars)
+        crate::project_kind_model_view(
+            &self.project,
+            kind,
+            definition,
+            &available,
+            &self.kinds,
+            max_chars,
+        )
     }
     fn unresolved_ranges(
         &self,

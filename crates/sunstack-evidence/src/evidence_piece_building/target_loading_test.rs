@@ -3,6 +3,70 @@ use super::*;
 use serde_json::json;
 
 #[test]
+fn target_asking_fields_preserve_decoded_text_and_attributes_once() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::create_dir(root.path().join("rules")).unwrap();
+    std::fs::write(root.path().join("sgconfig.yml"), "ruleDirs: [rules]\n").unwrap();
+    std::fs::write(root.path().join("rules/rows.yml"), "id: rows\nlanguage: Html\nrule: {kind: element, regex: '^<p'}\n---\nid: links\nlanguage: Html\nrule: {kind: element, regex: '^<a'}\n").unwrap();
+    std::fs::write(
+        root.path().join("target.html"),
+        "<p data-name='&lt;Attr&gt; &amp;lt;'>Read &lt;Widget&gt; &amp;lt;</p>",
+    )
+    .unwrap();
+    std::fs::write(
+        root.path().join("owner.html"),
+        "<a href='target.html'>Read</a>",
+    )
+    .unwrap();
+    let project = crate::load_evidence_project(
+        &root.path().join("sgconfig.yml"),
+        &[],
+        None,
+        &Default::default(),
+    )
+    .unwrap();
+    let kinds = serde_json::from_value(json!({
+        "target":{"rule":"rows","fields":{"body":{"from":"html_text"},"name":{"from":"html_attribute","name":"data-name"},"raw":{"from":"remainder"}}},
+        "owner":{"rule":"links","fields":{"needs":{"from":"target","regex":"href='([^']+)'","resolve":"path","as_kind":"target"}}}
+    })).unwrap();
+    for files in [
+        vec!["owner.html".into()],
+        vec!["owner.html".into(), "target.html".into()],
+    ] {
+        let mut source = crate::FilesystemCheckedSource::new(root.path()).unwrap();
+        let catalog = crate::build_pieces(
+            &project,
+            &kinds,
+            &files,
+            &mut source,
+            PieceBuildLimits {
+                max_files: 10,
+                max_file_bytes: 10000,
+                max_total_bytes: 100000,
+                max_matches: 100,
+                evidence_max_chars: 6000,
+            },
+        );
+        assert!(catalog.failures.is_empty(), "{:?}", catalog.failures);
+        let owner = catalog
+            .pieces
+            .iter()
+            .find(|piece| piece.kind.as_str() == "owner")
+            .unwrap();
+        let view = serde_json::to_value(&owner.model_view).unwrap();
+        assert_eq!(
+            view["fields"]["needs"][0]["fields"]["body"],
+            "Read <Widget> &lt;"
+        );
+        assert_eq!(view["fields"]["needs"][0]["fields"]["name"], "<Attr> &lt;");
+        assert_eq!(
+            view["fields"]["needs"][0]["fields"]["raw"],
+            "Read <Widget> &lt;"
+        );
+    }
+}
+
+#[test]
 fn unanchored_target_keeps_first_piece_when_later_matches_hit_the_limit() {
     let root = tempfile::tempdir().unwrap();
     std::fs::create_dir(root.path().join("rules")).unwrap();

@@ -75,6 +75,7 @@ fn regex_groups_empty_matches_literal_projection_and_unavailable_sources() {
         &EvidenceKindName::new("subject").unwrap(),
         &definition,
         &fields,
+        &BTreeMap::new(),
         1000,
     );
     assert_eq!(

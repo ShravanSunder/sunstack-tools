@@ -18,6 +18,8 @@
   field's projection member. `RulebookIncompleteReason` is now cloned or borrowed
   because typed admission diagnostics carry payloads. Regenerated SDK declarations,
   schemas and exact-integer metadata carry the additions at contract revision 25.
+- Kind-aware asking projection keeps decoded nested target fields literal.
+  Rust `project_kind_model_view` callers now supply the configured kind map.
 ## 0.25.1
 
 - SDK inference checks `SUNSTACK_OPENROUTER_API_KEY` first, then

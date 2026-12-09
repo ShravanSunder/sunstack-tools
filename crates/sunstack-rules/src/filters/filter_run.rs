@@ -144,6 +144,7 @@ fn filter_piece_for(
         &plan.reads.kind,
         definition,
         &piece.fields,
+        kinds,
         max_chars,
     );
     Ok(piece)
