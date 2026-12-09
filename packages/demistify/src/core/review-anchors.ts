@@ -1,4 +1,5 @@
 import { textAnchorMatches, type CommentAnchor, type TextCommentAnchor } from './review-model.ts';
+import { sectionForReviewWrapper } from './section-membership.ts';
 
 export interface ReviewTarget {
 	readonly targetId: string;
@@ -10,18 +11,24 @@ export type ResolvedCommentAnchor =
 	| { readonly kind: 'unavailable'; readonly message: string };
 
 const excludedText =
-	'button,input,textarea,select,script,style,template,.ex-inspect-controls,.ex-choice-inline > summary,[data-comment-control],[data-inspector-copy],[data-inspector-content]';
+	'button,input,textarea,select,script,style,template,.ex-inspect-controls,.ex-diagram-scroll-hint,.ex-choice-inline > summary,[data-comment-control],[data-inspector-copy],[data-inspector-content]';
 const automaticallyLabeledHeadings = new WeakSet<HTMLElement>();
 
-function fragmentText(fragment: DocumentFragment): string {
-	for (const control of fragment.querySelectorAll(excludedText)) control.remove();
+function textExclusions(element: Element): string {
+	// A panel's prose offsets must survive the lazy renderer adding diagram labels.
+	return element.matches('.ex-choice-detail-panel') ? `${excludedText},ex-mermaid` : excludedText;
+}
+
+function fragmentText(fragment: DocumentFragment, exclusions: string): string {
+	for (const control of fragment.querySelectorAll(exclusions)) control.remove();
 	return fragment.textContent ?? '';
 }
 
 export function reviewTextNodes(element: Element): Text[] {
+	const exclusions = textExclusions(element);
 	const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
 		acceptNode(node): number {
-			return node.parentElement?.closest(excludedText)
+			return node.parentElement?.closest(exclusions)
 				? NodeFilter.FILTER_REJECT
 				: NodeFilter.FILTER_ACCEPT;
 		},
@@ -49,11 +56,20 @@ export function ensureReviewTargetId(element: Element, root: HTMLElement): void 
 	while (current && current !== root && !current.id) {
 		const parent: Element | null = current.parentElement;
 		if (!parent) break;
-		const siblings = [...parent.children].filter(
-			(sibling): boolean => sibling.localName === current?.localName,
-		);
+		if (current.matches('.ex-record-surface') && parent.matches('ex-section-item[record]')) {
+			current = parent;
+			continue;
+		}
+		const owner: Element = sectionForReviewWrapper(parent) ?? parent;
+		// Count all logical siblings in DOM order, including across ordinary section items.
+		const siblings: Element[] = [];
+		for (const child of owner.children) {
+			const group = sectionForReviewWrapper(child) ? child.children : [child];
+			for (const sibling of group)
+				if (sibling.localName === current.localName) siblings.push(sibling);
+		}
 		path.unshift(`${current.localName}-${siblings.indexOf(current) + 1}`);
-		current = parent;
+		current = owner;
 	}
 	const base = `${current?.id || root.id}--review-${path.join('-')}`;
 	let candidate = base;
@@ -75,7 +91,7 @@ export function readReviewTargets(root: HTMLElement): Map<string, ReviewTarget> 
 	for (const element of candidates) {
 		if (element.closest(`${excludedText},ex-comments,nav,[role="tablist"]`)) continue;
 		const generatedOwner = element.parentElement?.closest(
-			'ex-choice,ex-tree,ex-file-tree,ex-explorer,ex-gallery,ex-stat',
+			'ex-choice,ex-tree,ex-file-tree,ex-gallery,ex-stat',
 		);
 		if (generatedOwner && !element.hasAttribute('data-comment-label')) continue;
 		if (element.matches('ex-mermaid g.node[data-id]')) {
@@ -115,7 +131,7 @@ function offsetBefore(element: Element, container: Node, offset: number): number
 	const prefix = element.ownerDocument.createRange();
 	prefix.selectNodeContents(element);
 	prefix.setEnd(container, offset);
-	return fragmentText(prefix.cloneContents()).length;
+	return fragmentText(prefix.cloneContents(), textExclusions(element)).length;
 }
 
 /** A cross-block selection falls back to the original document target. */
@@ -164,8 +180,9 @@ export function captureCommentAnchor(
 	const explicitOwner = ancestor?.closest(
 		'[data-comment-label][id],.ex-choice-option[id],ex-choice[id],ex-code[id],ex-pre[id],ex-mermaid g.node[id],ex-mermaid[id]',
 	);
-	const startChoice = startElement?.closest('.ex-choice-option[id],ex-choice[id]');
-	const endChoice = endElement?.closest('.ex-choice-option[id],ex-choice[id]');
+	const choiceBlock = '.ex-choice-detail-panel[id],.ex-choice-option[id],ex-choice[id]';
+	const startChoice = startElement?.closest(choiceBlock);
+	const endChoice = endElement?.closest(choiceBlock);
 	const choiceOwner = startChoice === endChoice ? startChoice : undefined;
 	const componentOwner = ancestor?.closest(
 		'td[id],th[id],tr[id],table[id],ex-code[id],ex-pre[id],ex-mermaid[id]',
@@ -199,6 +216,26 @@ export function captureCommentAnchor(
 	};
 }
 
+/** Rebuild the text order used before record titles and complete statements had separate positions. */
+function previousRecordTextNodes(element: Element, current: readonly Text[]): readonly Text[] {
+	const selector = '[data-record-display-title]';
+	const titles = element.matches(selector) ? [element] : [...element.querySelectorAll(selector)];
+	const replacement = new Map<Text, Text[]>();
+	const relocated = new Set<Text>();
+	for (const title of titles) {
+		const record = title.closest('ex-section-item[record]');
+		const statement = record?.querySelector('[data-record-statement]');
+		if (!statement) continue;
+		const [first, ...rest] = reviewTextNodes(title);
+		if (!first) continue;
+		const statementNodes = reviewTextNodes(statement);
+		replacement.set(first, statementNodes);
+		for (const node of [...rest, ...statementNodes]) relocated.add(node);
+	}
+	if (!replacement.size) return [];
+	return current.flatMap((node) => replacement.get(node) ?? (relocated.has(node) ? [] : [node]));
+}
+
 export function resolveCommentAnchor(
 	anchor: CommentAnchor,
 	targets: ReadonlyMap<string, ReviewTarget>,
@@ -207,19 +244,29 @@ export function resolveCommentAnchor(
 	if (!target?.element.isConnected)
 		return { kind: 'unavailable', message: 'The original item is not on this page.' };
 	if (anchor.kind === 'entity') return { kind: 'resolved', target, range: null };
-	if (!textAnchorMatches(reviewTargetText(target.element), anchor))
+	const textMatches = (nodes: readonly Text[]): boolean =>
+		textAnchorMatches(nodes.map((node) => node.data).join(''), anchor);
+	const current = reviewTextNodes(target.element);
+	const matchesCurrent = textMatches(current);
+	const nodes = matchesCurrent ? current : previousRecordTextNodes(target.element, current);
+	if (!matchesCurrent && (!nodes.length || !textMatches(nodes)))
 		return { kind: 'unavailable', message: 'The selected text or its context has changed.' };
 	const range = target.element.ownerDocument.createRange();
 	let count = 0;
 	let started = false;
-	for (const node of reviewTextNodes(target.element)) {
+	for (const node of nodes) {
 		const end = count + node.data.length;
-		if (!started && anchor.start <= end) {
+		if (!started && anchor.start < end) {
 			range.setStart(node, anchor.start - count);
 			started = true;
 		}
 		if (started && anchor.end <= end) {
 			range.setEnd(node, anchor.end - count);
+			if (
+				!matchesCurrent &&
+				fragmentText(range.cloneContents(), textExclusions(target.element)) !== anchor.sourceText
+			)
+				return { kind: 'unavailable', message: 'The selected text or its context has changed.' };
 			return { kind: 'resolved', target, range };
 		}
 		count = end;

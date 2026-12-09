@@ -164,6 +164,7 @@ pub fn admit_evidence_kinds(
                     ));
                 }
                 let referenced = match source {
+                    FieldSource::ScopedInside { .. } => None,
                     FieldSource::SectionPrefix { kind } => kinds.get(kind).and_then(|definition| {
                         sunstack_evidence::evidence_kind_language(project, kind, definition)
                     }),
@@ -202,18 +203,79 @@ pub fn admit_evidence_kinds(
                     | FieldSource::HtmlAttribute { .. }
                     | FieldSource::Section { .. }
                     | FieldSource::Capture { .. }
+                    | FieldSource::Captures { .. }
                     | FieldSource::Yaml { .. }
                     | FieldSource::Remainder { exclude: None }
                     | FieldSource::Target { exclude: None, .. } => None,
                 };
-                if referenced.is_some_and(|referenced| referenced != language) {
+                let island_context = language == EvidenceLanguage::Markdown
+                    && referenced == Some(EvidenceLanguage::Html)
+                    && !project.document_settings.html.embedded_markdown.is_empty()
+                    && matches!(
+                        source,
+                        FieldSource::Enclosing { .. } | FieldSource::SectionPrefix { .. }
+                    );
+                if referenced.is_some_and(|referenced| referenced != language) && !island_context {
                     errors.push(refusal(
                         &path,
                         format!("{context}: referenced rule or kind has another evidence language"),
                     ));
                 }
             }
+            if let FieldSource::SameFile {
+                attach: Some(attach),
+                ..
+            }
+            | FieldSource::Document {
+                attach: Some(attach),
+                ..
+            } = source
+            {
+                let attachment_path = path.with_key("attach").with_key("until");
+                let source_language = match source {
+                    FieldSource::Document { rule, .. } => project.language_for_rule(rule),
+                    _ => language,
+                };
+                if !project.rule_ids.contains(&attach.until) {
+                    errors.push(refusal(
+                        &attachment_path,
+                        "unknown attachment boundary rule",
+                    ));
+                } else if project.language_for_rule(&attach.until) != source_language {
+                    errors.push(refusal(
+                        &attachment_path,
+                        "attachment boundary has another evidence language",
+                    ));
+                }
+                if let FieldSource::SameFile {
+                    of: MatchSource::Kind { kind },
+                    ..
+                } = source
+                    && kinds.get(kind).is_some_and(|definition| {
+                        matches!(
+                            definition.matcher,
+                            KindMatcher::HtmlUnits(_) | KindMatcher::MarkdownUnits(_)
+                        )
+                    })
+                {
+                    errors.push(refusal(
+                        &path,
+                        "attach requires an AST-backed source matcher",
+                    ));
+                }
+            }
             match source {
+                FieldSource::ScopedInside { kind, scope } => {
+                    if !kinds.contains_key(kind) {
+                        errors.push(refusal(path.with_key("kind"), "undefined evidence kind"));
+                    }
+                    if scope.kinds().iter().any(|kind| !kinds.contains_key(kind)) {
+                        errors.push(refusal(
+                            path.with_key("scope"),
+                            "undefined section scope kind",
+                        ));
+                    }
+                }
                 FieldSource::SectionPrefix { kind } => {
                     if !kinds.contains_key(kind) {
                         errors.push(refusal(&path, "undefined evidence kind"));
@@ -236,7 +298,9 @@ pub fn admit_evidence_kinds(
                         errors.push(refusal(&path, "unknown evidence rule"));
                     }
                 }
-                FieldSource::Capture { regex } | FieldSource::Target { regex, .. } => {
+                FieldSource::Capture { regex }
+                | FieldSource::Captures { regex, .. }
+                | FieldSource::Target { regex, .. } => {
                     if let FieldSource::Target {
                         exclude: Some(exclude),
                         ..
@@ -250,7 +314,10 @@ pub fn admit_evidence_kinds(
                     }
                     match regex::Regex::new(regex) {
                         Err(_) => errors.push(refusal(&path, "invalid field regex")),
-                        Ok(pattern) if pattern.captures_len() < 2 => {
+                        Ok(pattern)
+                            if pattern.captures_len() < 2
+                                && !matches!(source, FieldSource::Captures { .. }) =>
+                        {
                             errors.push(refusal(&path, "field regex needs a capture group"))
                         }
                         Ok(_) => {}
@@ -304,6 +371,7 @@ pub fn admit_evidence_kinds(
                     path: document_path,
                     rule,
                     text,
+                    ..
                 } => {
                     let required_language = match text {
                         sunstack_evidence::DocumentText::Raw => None,
@@ -318,7 +386,12 @@ pub fn admit_evidence_kinds(
                             "document text projection requires the matching selector language",
                         ));
                     }
-                    if document_path.as_os_str().is_empty() {
+                    if document_path.paths().is_empty()
+                        || document_path
+                            .paths()
+                            .iter()
+                            .any(|path| path.as_os_str().is_empty())
+                    {
                         errors.push(refusal(
                             path.with_key("path"),
                             "document path must not be empty",

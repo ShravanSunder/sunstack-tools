@@ -1,7 +1,8 @@
 import { createIconButton } from '../core/icons.ts';
-import { closeDrawer, openDrawer } from './drawer.ts';
+import { closeDrawer, createDrawerHeader, openDrawer } from './drawer.ts';
 import { copyInspectionContent } from './inspection-copy.ts';
 import { installInspectionGestures } from './inspection-gestures.ts';
+import { OverviewDetailsIsland } from './overview-details.ts';
 
 type InspectionMode = 'modal' | 'sidebar';
 interface InspectionNavigation {
@@ -121,7 +122,8 @@ function takeContent(
 	const originalStyle = owner.getAttribute('style');
 	const bounds = owner.getBoundingClientRect();
 	const contentNodes = Array.from(contentOwner.childNodes).filter(
-		(node): boolean => node !== controls,
+		(node): boolean =>
+			node !== controls && !(node instanceof Element && node.matches('[data-comment-control]')),
 	);
 	const detailStates = Array.from(
 		contentOwner.querySelectorAll<HTMLElement>(':scope > [slot="details"]'),
@@ -146,12 +148,16 @@ function takeContent(
 	content.removeAttribute('sticky');
 	content.classList.remove('ex-inspectable', 'ex-route-focus');
 	if (reserveWidth) content.setAttribute('data-inspector-content', '');
-	const header = document.createElement('header');
-	header.className = 'ex-inspect-header';
-	const title = document.createElement('strong');
-	title.textContent = label;
+	const { header, closeButton } = createDrawerHeader(label, close);
 	const body = document.createElement('div');
 	body.className = 'ex-inspect-body';
+	const diagram =
+		reserveWidth && owner.matches('ex-mermaid')
+			? owner.querySelector<SVGSVGElement>(':scope > svg')
+			: null;
+	const readableWidth = Number.parseFloat(
+		diagram?.style.getPropertyValue('--diagram-readable-width') ?? '',
+	);
 	let scale = 1;
 	const magnification = document.createElement('span');
 	magnification.textContent = '100%';
@@ -161,26 +167,32 @@ function takeContent(
 		action: () => void,
 	): HTMLButtonElement => {
 		const button = createIconButton(iconName, buttonLabel, action);
-		header.append(button);
+		closeButton.before(button);
 		return button;
 	};
+	const readableScale = (): number => {
+		const displayedWidth = diagram?.getBoundingClientRect().width ?? 0;
+		return displayedWidth > 0 && readableWidth > 0
+			? Math.max(1, (readableWidth * scale) / displayedWidth)
+			: 1;
+	};
 	const updateScale = (nextScale: number): void => {
-		scale = Math.max(0.5, Math.min(2.5, nextScale));
+		scale = Math.max(0.5, Math.min(Math.max(2.5, readableScale()), nextScale));
 		content.style.zoom = String(scale);
 		// Pictures fit the view at 100%; zooming lets them grow past it.
 		content.style.setProperty('--inspect-scale', String(scale));
 		magnification.textContent = `${Math.round(scale * 100)}%`;
 	};
-	header.append(title);
 	addButton('magnifying-glass-minus', 'Zoom out', (): void => updateScale(scale - 0.25));
-	header.append(magnification);
+	closeButton.before(magnification);
 	addButton('magnifying-glass-plus', 'Zoom in', (): void => updateScale(scale + 0.25));
+	if (readableWidth > 0)
+		addButton('text-aa', 'Read labels', (): void => updateScale(readableScale()));
 	addButton('arrow-counter-clockwise', 'Reset zoom', (): void => {
 		updateScale(1);
 		body.scrollTo({ left: 0, top: 0 });
 	});
 	if (expand) addButton('arrows-out', 'Expand', expand);
-	const closeButton = addButton('x', 'Close', close);
 	closeButton.autofocus = true;
 	// The island keeps its place on the page while its content is shown elsewhere.
 	if (reserveWidth) {
@@ -347,6 +359,10 @@ export function openIsland(
 	mode: InspectionMode,
 	navigation?: InspectionNavigation,
 ): void {
+	if (mode === 'sidebar' && owner instanceof OverviewDetailsIsland) {
+		owner.open();
+		return;
+	}
 	openInspector(owner, inspectionControls(owner), { mode, ...(navigation ? { navigation } : {}) });
 }
 
@@ -389,15 +405,4 @@ export function installIslandInspector(owner: HTMLElement): void {
 	expand.classList.add('ex-inspect-trigger');
 	controls.append(expand);
 	owner.append(controls);
-}
-
-export class ZoomIsland extends HTMLElement {
-	connectedCallback(): void {
-		// The inspector's copy shows everything, details included.
-		if (this.hasAttribute('data-inspector-content') || this.hasAttribute('data-inspector-copy'))
-			return;
-		for (const detail of this.querySelectorAll<HTMLElement>(':scope > [slot="details"]'))
-			detail.hidden = true;
-		installIslandInspector(this);
-	}
 }

@@ -27,7 +27,17 @@ pub fn project_kind_model_view(
     fields: &BTreeMap<FieldName, FieldValue>,
     max_chars: usize,
 ) -> ModelView {
-    if fields.values().any(FieldValue::is_selection_pending) {
+    if fields.values().any(FieldValue::is_selection_unavailable) {
+        let has_independent_field = fields.values().any(|value| {
+            !matches!(
+                value,
+                FieldValue::Unavailable { .. } | FieldValue::MissingDocument { .. }
+            )
+        });
+        if !has_independent_field {
+            return ModelView::SelectionUnavailable;
+        }
+    } else if fields.values().any(FieldValue::is_selection_pending) {
         return ModelView::SelectionPending;
     }
     let html = evidence_kind_language(project, kind, definition) == Some(EvidenceLanguage::Html);
@@ -55,6 +65,7 @@ pub fn project_kind_model_view(
                     project.language_for_rule(rule) == Some(EvidenceLanguage::Html)
                 }
                 Some(FieldSource::Target { .. }) => true,
+                Some(FieldSource::ScopedInside { .. } | FieldSource::Captures { .. }) => false,
                 _ => html,
             };
             let mut incomplete = false;
@@ -88,7 +99,22 @@ fn html_field_value(
             value: project_html_asking_text(value, incomplete, settings),
             spans: spans.clone(),
         },
-        FieldValue::Texts { values, spans } => FieldValue::Texts {
+        FieldValue::Texts { values, spans, cut } => FieldValue::Texts {
+            cut: *cut,
+            values: values
+                .iter()
+                .map(|value| project_html_asking_text(value, incomplete, settings))
+                .collect(),
+            spans: spans.clone(),
+        },
+        FieldValue::Document {
+            cut,
+            path,
+            values,
+            spans,
+        } => FieldValue::Document {
+            cut: *cut,
+            path: path.clone(),
             values: values
                 .iter()
                 .map(|value| project_html_asking_text(value, incomplete, settings))
@@ -118,7 +144,9 @@ fn html_field_value(
                 })
                 .collect(),
         },
-        FieldValue::Absent | FieldValue::Unavailable { .. } => value.clone(),
+        FieldValue::Absent
+        | FieldValue::Unavailable { .. }
+        | FieldValue::MissingDocument { .. } => value.clone(),
     }
 }
 

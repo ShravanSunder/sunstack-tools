@@ -1,6 +1,6 @@
 # Trace steps and their evidence
 
-A Trace is an ordered explanation with expandable attachments. Tree owns hierarchy, status and links; keep it when the hierarchy is the point. Use `ex-trace` when readers should follow a sequence and inspect the evidence behind each step. IF the supplied unit is an account with labelled rows and a supporting record rather than an ordered step, load `stories.md` and return the native story, section and Map composition.
+A Trace is an ordered explanation with expandable attachments. Tree owns hierarchy, status and links; keep it when the hierarchy is the point. Use `ex-trace` when readers should follow a sequence and inspect the evidence behind each step. For a section of related accounts, use the section and native disclosure composition in [Sections and Map](sections-and-map.md).
 
 ```html
 <ex-trace title="Inspect the evidence" data-width="canvas">
@@ -18,7 +18,6 @@ Compare the durable identity **before and after** the interruption.
 </ex-trace>
 ```
 
-Each direct child is a native `details` with a native `summary`. Add `open` when its attachment should start expanded. Optional step `icon`, `tone` and `tag` use the shared vocabulary. A summary may retain inline code or a link. The body accepts ordinary HTML and rich islands such as cards, code/diffs, Markdown, diagrams, Tree and a nested Trace. Use an ordinary figure for one picture and a native link to a dedicated Gallery page for screenshot browsing. There is no separate attachment registry.
 
 Name the state precisely: **Supplied source**, **Observed**, or **Not executed** describe different evidence. A completed source-reading step is not a claim that the whole feature passed verification. Use short status labels and put the explanation in the body.
 

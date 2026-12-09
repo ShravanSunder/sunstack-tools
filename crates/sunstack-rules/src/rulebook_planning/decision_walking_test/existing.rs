@@ -241,6 +241,7 @@ fn spanless_at_keeps_field_name_and_falls_back_to_piece_line() {
         (FieldValue::Absent, 49),
         (
             FieldValue::Texts {
+                cut: false,
                 values: vec![],
                 spans: vec![],
             },
@@ -277,7 +278,10 @@ fn mechanical_regex_and_contains_read_uncut_middle_and_length_reads_whole_field(
             text: "MIDDLE_TOKEN".into(),
         },
     ] {
-        assert_eq!(mechanical_check(&tool, &piece, &fixture::index()), Ok(true));
+        assert_eq!(
+            mechanical_check(&tool, &piece, &fixture::index(), &Default::default()),
+            Ok(true)
+        );
     }
     assert_eq!(
         mechanical_check(
@@ -286,7 +290,8 @@ fn mechanical_regex_and_contains_read_uncut_middle_and_length_reads_whole_field(
                 max: 6000
             },
             &piece,
-            &fixture::index()
+            &fixture::index(),
+            &Default::default()
         ),
         Ok(false)
     );
@@ -537,6 +542,7 @@ fn contains_field_walks_whole_tokens_and_reports_unavailable_inputs() {
         piece.fields.insert(
             body.clone(),
             FieldValue::Texts {
+                cut: false,
                 values: vec![text.into()],
                 spans: vec![],
             },

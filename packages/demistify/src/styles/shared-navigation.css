@@ -4,13 +4,6 @@
 	gap: var(--space-2);
 	padding: var(--space-2) var(--space-3);
 	margin-bottom: var(--space-3);
-	border: 1px solid var(--rule);
-	border-radius: var(--radius-md);
-	background: var(--surface-content);
-}
-.ex-navigation-map-search:focus-within {
-	outline: 2px solid var(--accent);
-	outline-offset: 2px;
 }
 .ex-navigation-map-search input {
 	flex: 1;
@@ -28,10 +21,11 @@
 	margin: 0;
 	padding: 0;
 }
+.ex-navigation-map li {
+	margin: 0;
+}
 .ex-navigation-map li > ul {
-	margin-inline-start: var(--space-2);
-	padding-inline-start: var(--space-2);
-	border-inline-start: 1px solid var(--rule);
+	margin-inline-start: var(--space-4);
 }
 .ex-navigation-map-row {
 	display: flex;
@@ -44,7 +38,7 @@
 	line-height: 1.4;
 }
 .ex-navigation-map-row .ph {
-	color: var(--accent);
+	color: var(--reader-icon-color, var(--accent));
 	flex-shrink: 0;
 }
 .ex-navigation-map-title,
@@ -52,7 +46,17 @@
 	display: block;
 }
 .ex-navigation-map-title {
+	font-weight: 400;
+}
+:is(.ex-navigation-map-results > ul, .ex-navigation-map-results > ul > li > ul)
+	> li
+	> .ex-navigation-map-row
+	.ex-navigation-map-title {
 	font-weight: 550;
+}
+.ex-navigation-map-count {
+	color: var(--ink-soft);
+	font-weight: 400;
 }
 .ex-navigation-map-description {
 	margin-top: 3px;
@@ -64,9 +68,6 @@
 	min-width: 0;
 	overflow-wrap: anywhere;
 }
-div.ex-navigation-map-row {
-	font-weight: 650;
-}
 .ex-navigation-map-row:is(:hover, :focus) {
 	color: var(--accent);
 	background: color-mix(in srgb, var(--accent) 8%, transparent);
@@ -77,6 +78,49 @@ div.ex-navigation-map-row {
 }
 .ex-navigation-map-empty {
 	color: var(--ink-soft);
+}
+.ex-navigation-map-branch {
+	position: relative;
+}
+/* Keep the chevron column across levels, including lists made up entirely of leaves. */
+.ex-navigation-map-results:has(.ex-navigation-map-branch) .ex-navigation-map-row {
+	padding-inline-start: var(--space-8);
+}
+.ex-navigation-map-branch:has(> .ex-navigation-map-toggle:enabled) > div.ex-navigation-map-row {
+	cursor: pointer;
+}
+a.ex-navigation-map-row:is(:hover, :focus-visible) .ex-navigation-map-title {
+	text-decoration: underline;
+	text-underline-offset: 0.14em;
+}
+.ex-navigation-map-row[aria-current] {
+	background: var(--selection-surface);
+}
+.ex-navigation-map[data-search-active]
+	.ex-navigation-map-row[data-match='false']:not(:hover, :focus-visible) {
+	color: var(--ink);
+	background: transparent;
+}
+.ex-navigation-map[data-search-active]
+	.ex-navigation-map-row[data-match='false']
+	.ex-navigation-map-title {
+	font-weight: 400;
+}
+.ex-navigation-map[data-search-active] .ex-navigation-map-row[data-match='false'] .ph {
+	color: var(--reader-icon-color, var(--ink-soft));
+}
+.ex-navigation-map-toggle {
+	position: absolute;
+	z-index: 1;
+	inset-block-start: var(--space-1);
+	inset-inline-start: var(--space-1);
+	inline-size: 24px;
+	block-size: 24px;
+	border: 0;
+	background: transparent;
+}
+.ex-navigation-map-toggle .ph {
+	font-size: var(--text-sm);
 }
 .ex-navigation-error {
 	color: var(--ink);

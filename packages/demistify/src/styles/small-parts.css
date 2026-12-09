@@ -3,7 +3,7 @@ ex-badge {
 	--tone: var(--ink-soft);
 	--tone-bg: var(--surface-content);
 	display: inline-flex;
-	align-items: baseline;
+	align-items: center;
 	gap: var(--space-1);
 	max-width: 100%;
 	min-width: 0;
@@ -13,9 +13,25 @@ ex-badge {
 	background: var(--tone-bg, var(--surface-content));
 	color: var(--tone, var(--ink-soft));
 	font: 600 var(--text-sm)/1.35 var(--font-display);
-	white-space: normal;
-	overflow-wrap: anywhere;
+	white-space: nowrap;
 	vertical-align: baseline;
+}
+.ex-badge-label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+ex-badge > .ph {
+	display: inline-grid;
+	place-items: center;
+	flex: none;
+	inline-size: 1em;
+	block-size: 1em;
+	line-height: 1;
+}
+/* The palette is generated from readerEntityVisuals; explicit tones own status colors. */
+ex-badge:not([tone]) > .ph {
+	color: var(--reader-icon-color, currentColor);
 }
 ex-badge[tone='done'] {
 	--tone: var(--tone-added);
@@ -29,14 +45,46 @@ ex-badge[tone='risk'] {
 	--tone: var(--tone-risk);
 	--tone-bg: var(--tone-risk-surface);
 }
-ex-badge::before {
+ex-badge[tone='question'] {
+	--tone: var(--tone-question);
+	--tone-bg: var(--tone-question-surface);
+}
+ex-badge[tone='decision'] {
+	--tone: var(--tone-decision);
+	--tone-bg: var(--tone-decision-surface);
+}
+ex-badge:is(
+		[tone='done'],
+		[tone='note'],
+		[tone='risk'],
+		[tone='question'],
+		[tone='decision']
+	)::before {
 	content: '';
 	flex: none;
 	width: 6px;
 	height: 6px;
-	margin-block-end: 0.15em;
 	border-radius: 50%;
 	background: currentColor;
+}
+
+.ex-badge-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-1) var(--space-2);
+	margin-block-start: var(--space-1);
+}
+.ex-badge-row + p {
+	margin-block-start: var(--space-2);
+}
+
+.ex-metadata-chip-link {
+	min-inline-size: 0;
+	text-decoration: none;
+}
+.ex-metadata-chip-link:is(:hover, :focus-visible) .ex-badge-label {
+	text-decoration: underline;
 }
 
 .ex-identity {
@@ -86,42 +134,29 @@ ex-progress {
 	font: 600 var(--text-sm)/1.35 var(--font-display);
 }
 .ex-progress-dial {
-	position: relative;
-	display: inline-grid;
-	grid-template-columns: 1fr 3fr 1fr;
-	flex: none;
-	place-items: center;
-	width: max-content;
-	min-width: 40px;
-	min-height: 40px;
-	box-sizing: border-box;
-	aspect-ratio: 1;
+	display: contents;
 }
 .ex-progress-label {
 	color: var(--ink-soft);
 	overflow-wrap: anywhere;
 }
 .ex-progress-gauge {
-	position: absolute;
-	inset: 0;
-	width: 100%;
-	height: 100%;
+	flex: none;
+	width: var(--space-6);
+	height: var(--space-6);
 	overflow: visible;
-	transform: rotate(-90deg);
+	/* Keep the heavier stroke inside the gauge box. */
+	transform: rotate(-90deg) scale(0.94);
 }
 .ex-progress-count {
-	position: relative;
-	z-index: 1;
-	grid-column: 2;
-	grid-row: 1;
+	min-width: 0;
 	font-variant-numeric: tabular-nums;
-	text-align: center;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
 }
 .ex-progress-track,
 .ex-progress-fill {
 	fill: none;
-	stroke-width: 10;
+	stroke-width: 22;
 }
 .ex-progress-track {
 	stroke: var(--rule);
@@ -134,6 +169,10 @@ ex-progress {
 	color: var(--ink-soft);
 	font-weight: 500;
 	overflow-wrap: anywhere;
+}
+
+ex-progress[compact]:has(.ex-progress-gauge) .ex-progress-label {
+	display: none;
 }
 
 ex-breakdown {

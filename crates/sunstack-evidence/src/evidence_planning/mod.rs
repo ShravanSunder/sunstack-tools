@@ -1,4 +1,6 @@
 pub mod configuration_paths;
+pub mod definition_sources;
+pub mod document_candidates;
 pub mod document_settings;
 pub(crate) mod evidence_admission;
 pub mod evidence_contracts;
@@ -7,5 +9,7 @@ pub mod evidence_kind_contracts;
 pub mod evidence_kind_plan;
 pub(crate) mod evidence_plan_decoding;
 pub mod evidence_project_loading;
+mod field_dependencies;
 mod field_source_decoding;
 mod kind_matcher_decoding;
+pub mod section_scope;

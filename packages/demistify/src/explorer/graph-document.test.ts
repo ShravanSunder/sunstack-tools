@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkHtml } from '../node/check.ts';
 import {
 	compositionView,
 	parseGraphDocument,
@@ -193,22 +192,4 @@ describe('explorer content and composition contract', (): void => {
 			}),
 		).toThrow('Wrong cell count');
 	});
-});
-
-const readSource = async (path: string): Promise<string | undefined> =>
-	path === 'graph.json' ? JSON.stringify(input) : undefined;
-
-it('checks the actual referenced graph through the HTML validator, including invalid selection and missing files', async (): Promise<void> => {
-	const html =
-		'<!doctype html><html><head><link rel="stylesheet" href="demistify/theme.css"><script type="module" src="demistify/runtime.js"></script></head><body><ex-explorer src="graph.json" selected="client"></ex-explorer></body></html>';
-	expect(await checkHtml(html, { readSource })).toEqual([]);
-	const invalidSelection = await checkHtml(
-		html.replace('selected="client"', 'selected="label-not-id"'),
-		{ readSource },
-	);
-	expect(invalidSelection.map((finding): string => finding.rule)).toEqual(['explorer']);
-	expect(invalidSelection[0]?.message).toContain('Unknown initial graph selection');
-	const missing = await checkHtml(html.replace('graph.json', 'missing.json'), { readSource });
-	expect(missing.map((finding): string => finding.rule)).toEqual(['explorer']);
-	expect(missing[0]?.message).toContain('Cannot read explorer source');
 });

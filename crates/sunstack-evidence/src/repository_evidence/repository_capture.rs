@@ -6,9 +6,9 @@ use crate::*;
 use git2::Repository;
 use std::{
     collections::{BTreeMap, BTreeSet},
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::Arc,
-    time::Instant,
+    time::{Duration, Instant},
 };
 use tokio_util::sync::CancellationToken;
 
@@ -75,7 +75,11 @@ pub(crate) struct PairCapture {
     pub unknown_recency: Option<UnknownRecencyPolicy>,
     pub untracked_only: bool,
 }
+pub(super) type ChangePathFilter = Arc<dyn Fn(&Path) -> bool + Send + Sync>;
+
 pub(crate) struct RepositoryCapture<'repo> {
+    path_filter: Option<ChangePathFilter>,
+    previous_capture_time: Duration,
     context: ContextCapture,
     worktree_identities: BTreeMap<PathBuf, git2::Oid>,
     pub repository: &'repo Repository,
@@ -117,6 +121,8 @@ impl<'repo> RepositoryCapture<'repo> {
         ))?;
         Ok(Self {
             context: request.context,
+            path_filter: None,
+            previous_capture_time: Duration::ZERO,
             worktree_identities: BTreeMap::new(),
             repository,
             binding: request.binding.clone(),
@@ -159,6 +165,36 @@ impl<'repo> RepositoryCapture<'repo> {
                 document.text.as_bytes().to_vec(),
             );
         }
+    }
+    pub(super) fn restrict_paths(&mut self, filter: ChangePathFilter, elapsed: Duration) {
+        self.path_filter = Some(filter);
+        self.previous_capture_time = elapsed;
+    }
+    pub(super) fn includes_path(&self, path: &Path) -> EvidenceResult<bool> {
+        if self
+            .path_filter
+            .as_ref()
+            .is_some_and(|filter| !filter(path))
+        {
+            return Ok(false);
+        }
+        path_is_allowed(&self.binding, path)
+    }
+    pub(super) fn remaining_acquisition(&self) -> CachedAcquisition {
+        CachedAcquisition {
+            worktree: BTreeMap::new(),
+            remaining_files: self.available_files.saturating_sub(self.read_files),
+            remaining_bytes: self.available_bytes.saturating_sub(self.total_bytes),
+            snapshot: Some(self.snapshot.clone()),
+            progress: self.progress.clone(),
+            remaining_history_commits: self
+                .available_history_commits
+                .saturating_sub(self.history_commits),
+        }
+    }
+    pub(super) fn capture_time(&self) -> Duration {
+        self.previous_capture_time
+            .saturating_add(self.started.elapsed())
     }
     pub fn warn_scope(&mut self, code: EvidenceCode) {
         let diagnostics = self
@@ -230,7 +266,7 @@ impl<'repo> RepositoryCapture<'repo> {
         }
     }
     pub(super) fn deadline_exhausted(&self) -> bool {
-        self.started.elapsed().as_millis() >= self.limits.max_local_time_ms.get() as u128
+        self.capture_time().as_millis() >= self.limits.max_local_time_ms.get() as u128
     }
     fn read_raw_side(
         &mut self,

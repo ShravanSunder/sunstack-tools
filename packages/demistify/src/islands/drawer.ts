@@ -1,6 +1,32 @@
+import { createPanelCloseButton } from '../core/icons.ts';
 import { setModalControlHost } from '../layout/reader-controls.ts';
 
-export type DrawerPresentation = { readonly kind: 'standard' } | { readonly kind: 'map' };
+function createDrawerCloseButton(label: string, close: () => void): HTMLButtonElement {
+	const button = createPanelCloseButton(label, close);
+	button.dataset['drawerClose'] = '';
+	return button;
+}
+
+/** The shared panel chrome. Callers insert any view-specific actions before the close button. */
+export function createDrawerHeader(
+	label: string,
+	close: () => void,
+	closeLabel = 'Close',
+): {
+	readonly header: HTMLElement;
+	readonly title: HTMLElement;
+	readonly closeButton: HTMLButtonElement;
+} {
+	const header = document.createElement('header');
+	header.className = 'ex-inspect-header';
+	const title = document.createElement('strong');
+	title.textContent = label;
+	const closeButton = createDrawerCloseButton(closeLabel, close);
+	header.append(title, closeButton);
+	return { header, title, closeButton };
+}
+
+export type DrawerPresentation = { readonly kind: 'standard' | 'map' | 'overview-details' };
 
 export interface DrawerContent {
 	readonly header: HTMLElement;
@@ -13,10 +39,9 @@ interface DrawerSession {
 	readonly label: string;
 	readonly content: DrawerContent;
 	readonly panel: HTMLElement;
-	readonly returnFocus: HTMLElement | null;
+	readonly returnFocus: HTMLElement | SVGElement | null;
 }
 const minimumWidth = 320;
-const defaultWidth = 460;
 let drawer: HTMLElement | undefined;
 let current: DrawerSession | undefined;
 const bottomDrawers: DrawerIsland[] = [];
@@ -97,7 +122,7 @@ function showPresentation(session: DrawerSession): void {
 }
 
 function presentationPanel(content: DrawerContent): HTMLElement {
-	return content.presentation.kind === 'standard' && window.innerWidth < 900
+	return content.presentation.kind !== 'map' && window.innerWidth < 900
 		? document.createElement('dialog')
 		: (drawer ??= createDrawer());
 }
@@ -112,7 +137,7 @@ function placeModalControls(session: DrawerSession): void {
 function adaptPresentation(): void {
 	const session = current;
 	if (!session) return;
-	const needsDialog = session.content.presentation.kind === 'standard' && window.innerWidth < 900;
+	const needsDialog = session.content.presentation.kind !== 'map' && window.innerWidth < 900;
 	if (session.panel instanceof HTMLDialogElement === needsDialog) return;
 	const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 	setModalControlHost(undefined);
@@ -127,8 +152,11 @@ function adaptPresentation(): void {
 window.addEventListener('resize', adaptPresentation);
 
 function setWidth(width: number): void {
-	const clamped = Math.round(Math.max(minimumWidth, Math.min(width, window.innerWidth * 0.7)));
-	document.documentElement.style.setProperty('--ex-drawer-width', `${clamped}px`);
+	const overview = current?.content.presentation.kind === 'overview-details';
+	const maximumWidth = overview ? Math.min(720, window.innerWidth * 0.6) : window.innerWidth * 0.7;
+	const clamped = Math.min(Math.max(minimumWidth, Math.round(width)), maximumWidth);
+	const variable = overview ? '--ex-overview-drawer-width' : '--ex-drawer-width';
+	document.documentElement.style.setProperty(variable, `${clamped}px`);
 }
 
 /** Restores the active sidebar session, including a narrow native sheet. */
@@ -189,7 +217,6 @@ function createDrawer(): HTMLElement {
 	});
 	panel.append(handle);
 	document.body.append(panel);
-	if (!document.documentElement.style.getPropertyValue('--ex-drawer-width')) setWidth(defaultWidth);
 	return panel;
 }
 
@@ -198,7 +225,11 @@ export function openDrawer(
 	label: string,
 	take: (close: () => void) => DrawerContent | undefined,
 ): () => void {
-	const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+	const activeElement = document.activeElement;
+	const active =
+		activeElement instanceof HTMLElement || activeElement instanceof SVGElement
+			? activeElement
+			: null;
 	const returnFocus = active && current?.panel.contains(active) ? current.returnFocus : active;
 	closeDrawer();
 	const identity = Symbol('sidebar-session');
@@ -210,12 +241,12 @@ export function openDrawer(
 	const panel = presentationPanel(content);
 	const session: DrawerSession = { identity, label, content, panel, returnFocus };
 	current = session;
-	document.documentElement.dataset['drawer'] = '';
+	document.documentElement.dataset['drawer'] = content.presentation.kind;
 	showPresentation(session);
 	placeModalControls(session);
 	window.dispatchEvent(new Event('resize'));
 	content.header
-		.querySelector<HTMLButtonElement>('button:last-of-type')
+		.querySelector<HTMLButtonElement>('[data-drawer-close]')
 		?.focus({ preventScroll: true });
 	return close;
 }
@@ -265,6 +296,18 @@ export class DrawerIsland extends HTMLElement {
 		this.setAttribute('role', 'dialog');
 		if (!this.hasAttribute('aria-label'))
 			this.setAttribute('aria-label', this.getAttribute('label') ?? 'Details');
+		const authoredHeader = this.querySelector(':scope > .ex-inspect-header');
+		const close = (): void => this.close();
+		if (!authoredHeader) {
+			const { header } = createDrawerHeader(
+				this.getAttribute('aria-label') ?? 'Details',
+				close,
+				'Close drawer',
+			);
+			this.prepend(header);
+		} else if (!authoredHeader.querySelector(':scope > [data-drawer-close]')) {
+			authoredHeader.append(createDrawerCloseButton('Close drawer', close));
+		}
 		this.initialized = true;
 		if (this.open) this.show();
 		else this.hidden = true;

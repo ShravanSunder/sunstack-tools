@@ -8,6 +8,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum FilterSkipReason {
@@ -15,6 +16,7 @@ pub enum FilterSkipReason {
     Incomplete,
     NoFolder,
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct FilterSkip {
     pub locations: Vec<sunstack_evidence::PieceLocation>,
@@ -28,6 +30,7 @@ pub struct FilterSkip {
 }
 pub enum GateOutcome {
     Walk,
+    Unavailable(crate::WorkUnavailableReason),
     Exclude(NotApplicableReason),
     Skip(FilterSkip),
 }
@@ -63,6 +66,12 @@ pub fn gate_for(rule: &RulebookRule, answers: &FilterAnswers, file: &Path) -> Ga
                     label: label.clone(),
                 })
             }
+        }
+        Some(FilterAnswerState::Unavailable { .. }) => {
+            GateOutcome::Unavailable(crate::WorkUnavailableReason::FilterUnavailable {
+                filter: gate.filter.clone(),
+                folder: folder.clone(),
+            })
         }
         Some(FilterAnswerState::Unsure { path, answers, .. }) => {
             skip.why = FilterSkipReason::Unsure;

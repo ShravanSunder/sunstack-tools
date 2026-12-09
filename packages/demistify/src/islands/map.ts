@@ -3,13 +3,14 @@ import { createIconButton } from '../core/icons.ts';
 import { reportIssue } from '../core/issues.ts';
 import { readSectionMembership } from '../core/section-membership.ts';
 import { registerReaderControl } from '../layout/reader-controls.ts';
-import { openDrawer } from './drawer.ts';
+import { createDrawerHeader, openDrawer } from './drawer.ts';
 
 /** The authored tree stays live while the shared sidebar owns presentation and mutual exclusion. */
 export class MapIsland extends HTMLElement {
 	private root: HTMLElement | undefined;
 	private tree: HTMLElement | undefined;
-	private readonly header = document.createElement('header');
+	private readonly header = createDrawerHeader('Map', (): void => this.closePanel?.(), 'Close Map')
+		.header;
 	private readonly body = document.createElement('div');
 	private readonly trigger = createIconButton('map-trifold', 'Map', (): void => this.toggle());
 	private closePanel: (() => void) | undefined;
@@ -17,6 +18,7 @@ export class MapIsland extends HTMLElement {
 	private treeObserver: MutationObserver | undefined;
 	private membershipObserver: MutationObserver | undefined;
 	private events: AbortController | undefined;
+	private prepareNavigationContent: (() => void) | undefined;
 	private resolveNavigationReference: ((reference: string) => HTMLElement | undefined) | undefined;
 
 	/** Shared JSON supplies a fully rendered semantic list instead of an authored Tree. */
@@ -24,11 +26,13 @@ export class MapIsland extends HTMLElement {
 		root: HTMLElement,
 		content: HTMLElement,
 		resolveReference: (reference: string) => HTMLElement | undefined,
+		prepareContent: () => void,
 	): void {
 		if (this.hasAttribute('prepared')) throw new Error('Map content is already mounted.');
 		this.root = root;
 		this.tree = content;
 		this.resolveNavigationReference = resolveReference;
+		this.prepareNavigationContent = prepareContent;
 	}
 	/** Collection search can reveal a relationship even when the Map is closed or filtered. */
 	revealReference(reference: string): HTMLElement | undefined {
@@ -107,13 +111,6 @@ export class MapIsland extends HTMLElement {
 			}
 			this.root = root;
 			this.tree = tree;
-			this.header.className = 'ex-inspect-header';
-			const title = document.createElement('strong');
-			title.textContent = 'Map';
-			this.header.append(
-				title,
-				createIconButton('x', 'Close Map', (): void => this.closePanel?.()),
-			);
 			this.body.className = 'ex-inspect-body ex-map-body';
 			this.body.id = `ex-map-body-${crypto.randomUUID()}`;
 			this.body.append(tree);
@@ -162,6 +159,7 @@ export class MapIsland extends HTMLElement {
 			return;
 		}
 		if (!this.root || !this.tree) return;
+		this.prepareNavigationContent?.();
 		this.closePanel = openDrawer('Map', () => ({
 			presentation: { kind: 'map' },
 			header: this.header,
@@ -191,12 +189,13 @@ export class MapIsland extends HTMLElement {
 			const label = link.closest('.ex-tree-node')?.querySelector('.ex-tree-label');
 			if (!label) continue;
 			let count = label.querySelector(':scope > .ex-map-count');
+
 			if (!count) {
 				count = document.createElement('span');
 				count.className = 'ex-map-count';
 				label.append(count);
 			}
-			const text = ` · ${readSectionMembership(section).total}`;
+			const text = ` · ${section instanceof HTMLElement ? readSectionMembership(section) : 0}`;
 			if (count.textContent !== text) count.textContent = text;
 		}
 	}

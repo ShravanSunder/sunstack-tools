@@ -4,8 +4,8 @@ use crate::{
     EvidencePiece, EvidenceProject, FieldName, FieldSource, FieldUnavailable, FieldValue,
     FileCount, FileMatchIndex, FrontmatterFieldContent, KindCount, LoadTarget, MatchRange,
     MatchSource, PieceLocation, RepositoryId, SelectionCandidate, SelectionContent, SelectionCount,
-    SharedView, SourceRef, SourceSpan, StructuredJson, content_digest, evidence_kind_language,
-    match_within,
+    SelectionDeferral, SharedView, SourceRef, SourceSpan, StructuredJson, content_digest,
+    evidence_kind_language, match_within,
 };
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -22,10 +22,17 @@ pub struct EvidenceFileFailure {
 #[derive(Debug, Clone, Default)]
 pub struct EvidenceCatalog {
     pub piece_text_hashes: BTreeMap<(PathBuf, usize, usize), String>,
+    pub piece_byte_hashes: BTreeMap<(PathBuf, usize, usize), String>,
     pub pieces: Vec<EvidencePiece>,
     pub matches: BTreeMap<PathBuf, FileMatchIndex>,
     pub failures: Vec<EvidenceFileFailure>,
     pub file_counts: Vec<FileCount>,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CapturedByteRange {
+    Captured { digest: String },
+    OutOfBounds,
+    Unacquired,
 }
 #[derive(Debug, Clone, Copy)]
 pub struct PieceBuildLimits {
@@ -84,26 +91,30 @@ pub struct EvidenceBuild {
     limits: PieceBuildLimits,
     catalog: EvidenceCatalog,
     pending: Option<(EvidenceKindName, Vec<EvidencePiece>)>,
-    unresolved_selections: std::collections::BTreeSet<CandidateId>,
+    unresolved_selections: BTreeMap<CandidateId, SelectionDeferral>,
 }
 impl EvidenceBuild {
-    /// Keep unanswered candidates out of selection resolution while independent work advances.
+    /// Withhold deferred candidates while independent evidence work advances.
     pub fn defer_selection(
         &mut self,
-        unresolved: &std::collections::BTreeSet<CandidateId>,
+        unresolved: &BTreeMap<CandidateId, SelectionDeferral>,
     ) -> Vec<crate::DeferredEvidenceKind> {
         let Some((root, pending)) = &mut self.pending else {
             return vec![];
         };
         let root = root.clone();
-        self.unresolved_selections
-            .extend(unresolved.iter().cloned());
+        for (candidate, reason) in unresolved {
+            self.unresolved_selections
+                .entry(candidate.clone())
+                .and_modify(|existing| *existing = (*existing).max(*reason))
+                .or_insert(*reason);
+        }
         let files = unresolved
-            .iter()
+            .keys()
             .map(|candidate| candidate.file.clone())
             .collect::<std::collections::BTreeSet<_>>();
         pending.retain(|piece| {
-            !unresolved.contains(&CandidateId {
+            !unresolved.contains_key(&CandidateId {
                 kind: root.clone(),
                 file: piece.location.file.clone(),
                 span: piece.location.span.clone(),
@@ -170,9 +181,11 @@ impl EvidenceBuild {
                 for range in &file.kind_ranges(kind, definition) {
                     for field in definition.fields.values() {
                         if let FieldSource::Document { path: document, .. } = field {
-                            let target = path.parent().unwrap_or(Path::new("")).join(document);
-                            if let Some(resolved) = source.resolve_file(&target).ok().or_else(|| crate::source_acquisition::checked_file_source::contained_target_identity(repository_root, &target)) {
+                            for candidate in document.paths() {
+                                let target = path.parent().unwrap_or(Path::new("")).join(candidate);
+                                if let Some(resolved) = source.resolve_file(&target).ok().or_else(|| crate::source_acquisition::checked_file_source::contained_target_identity(repository_root, &target)) {
                                 targets.entry(path.clone()).or_default().push(resolved);
+                            }
                             }
                             continue;
                         }
@@ -443,9 +456,13 @@ fn target_names(
 
 mod field_composition;
 mod section_prefix_fields;
+mod section_scoped_fields;
 use field_composition::{local_fields, source_span};
 
+mod derived_fields;
 mod document_fields;
+mod regex_capture_fields;
+mod sibling_attachment_fields;
 mod target_loading;
 mod target_reference;
 use crate::document_evidence::html_content::is_html_path;

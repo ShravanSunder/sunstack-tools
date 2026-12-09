@@ -6,7 +6,7 @@
 	pointer-events: none;
 }
 
-/* Inspection has one pan/zoom viewport; main-page diagrams keep their own local scrolling. */
-.ex-inspect-body:not(ex-drawer > .ex-inspect-body) ex-mermaid {
+/* Fullscreen has one pan/zoom viewport. Page and sidebar diagrams scroll locally. */
+.ex-inspect-dialog[data-mode='modal'] > .ex-inspect-body ex-mermaid {
 	overflow: visible;
 }

@@ -80,9 +80,11 @@ async fn preparation_preserves_invalid_schema_and_unavailable_accounting_without
         if invalid_schema {
             request.questions.clear();
         }
-        let mut dispatcher =
-            ModelRequestDispatch::new(settings, Some(backend), CancellationToken::new())
-                .prepare_only();
+        let mut dispatcher = ModelRequestDispatch::new(
+            settings,
+            crate::ModelDispatchPolicy::Preparation { encoder: backend },
+            CancellationToken::new(),
+        );
         let Err(DispatchRefusal::AdmissionRefused { diagnostics }) =
             dispatcher.submit(request.clone()).await
         else {
@@ -111,3 +113,5 @@ async fn preparation_preserves_invalid_schema_and_unavailable_accounting_without
         assert_eq!(counter.load(Ordering::SeqCst), 0);
     }
 }
+#[path = "model_request_dispatch_test/availability_contracts.rs"]
+mod availability_contracts;

@@ -5,7 +5,7 @@ use sunstack_lint::test_support::lint_fixture as fixture;
 use sunstack_lint::*;
 use sunstack_rules::test_support::controlled_http::ControlledServer;
 
-fn setup(root: &Path, endpoint: &str) -> Value {
+pub(super) fn setup(root: &Path, endpoint: &str) -> Value {
     let mut config = fixture::write(root);
     std::fs::write(
         root.join("evidence/rules/member.yml"),
@@ -340,7 +340,10 @@ async fn ungated_choice_exclusion_is_identical_with_filters_absent_or_declared()
     let (baseline, requests) = execute(root.path(), server, 0.2, "b").await;
     assert_eq!(requests.len(), 6);
     for result in &baseline.results {
-        assert!(matches!(result.outcome, PieceOutcome::NotApplicable));
+        assert!(matches!(
+            result.ending,
+            RulePieceEnding::NotApplicable { .. }
+        ));
         assert_eq!(result.basis, Some(sunstack_rules::Basis::Judged));
     }
     let server = ControlledServer::start().await;

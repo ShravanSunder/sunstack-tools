@@ -1,0 +1,29 @@
+{
+	"$schema": "../../node_modules/oxlint/configuration_schema.json",
+	"extends": ["../../.oxlintrc.json"],
+	"rules": {
+		"id-length": [
+			"warn",
+			{
+				"min": 3,
+				"exceptions": ["_", "i", "id", "to", "x", "y", "bg", "fg"],
+				"properties": "never"
+			}
+		]
+	},
+	"ignorePatterns": [
+		"tests/compiler-cases/invalid-callers.ts",
+		"tests/compiler-cases/invalid-general-rule-bindings.ts",
+		"tests/compiler-cases/invalid-case-dispatch.ts",
+		"tests/compiler-cases/invalid-markdown-islands.ts",
+		"tests/compiler-cases/invalid-scoped-inside.ts",
+		"tests/compiler-cases/invalid-document-fields.ts",
+		"tests/compiler-cases/invalid-section-measures.ts",
+		"tests/compiler-cases/invalid-section-levels.ts",
+		"tests/compiler-cases/invalid-captures-attachment.ts",
+		"tests/compiler-cases/invalid-unavailable.ts",
+		"src/contracts/contracts.ts",
+		"src/contracts/ast-grep.ts",
+		"src/contracts/wide-integers.ts"
+	]
+}

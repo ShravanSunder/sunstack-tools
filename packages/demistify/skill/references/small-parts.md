@@ -121,14 +121,42 @@ When there is no meaningful phase comparison, leave the bars out. For example, `
 <p><ex-badge>Observation supplied</ex-badge> The follow-up is not classified.</p>
 ```
 
-Use a badge for a compact status or category label. In the combined row, `done` uses the shared green added-state paint, `note` uses the accent family, and `risk` uses its existing risk paint. Keep a known queued state neutral by omitting `tone`. These appearance rules apply to `ex-badge`; other components keep their own tone styles. Keep a sentence in prose, and do not use badge color to stand in for a count or phase category.
+For typed deliverables, pass the computed state to `ex-badge`. The runtime supplies the
+shared label and tone for Not started, In progress, Blocked and Done. When the state is
+blocked, keep the reason from the record visible beside the badge.
+
+```html
+<li>
+  <ex-badge state="dependency-blocked"></ex-badge> Verify machine login
+  <small>Requires the staging host.</small>
+</li>
+```
+
+In a card, place status and category badges together in an `ex-badge-row` below the title. Put the explanation in its own following paragraph. The shared row wraps as needed and uses the same spacing before the explanation as a Choice option’s metadata.
+
+```html
+<h4>Import checks</h4>
+<div class="ex-badge-row">
+  <ex-badge tone="note">Local fixture passed</ex-badge>
+</div>
+<p>A run against the deployed service is next.</p>
+```
+
+Use a badge for a compact status or category label. Without a tone, the badge is neutral and has no dot. Use an explicit `icon` when the label needs one of the shipped badge symbols: `rocket` (initiative), `kanban` (project), `flag` (milestone), `package` (deliverable), `scales` (decision), `clock` (work log), `user` (Lead), `target`, `article`, `code`, and `shield-check` (design documents). Neutral badges use the same text, background and border; their icons distinguish categories (blue project, amber milestone, green deliverable, violet decision and Lead, teal initiative, work log and design document). Explicit status tones retain their existing colors. The badge text by itself never selects an icon. `done`, `note`, `risk`, `question` and `decision` add a dot and use the shared semantic paint. Other valid tones render with neutral paint. Keep a known queued state neutral by omitting `tone`. These appearance rules apply to `ex-badge`; other components keep their own tone styles. Keep a sentence in prose, and do not use badge color to stand in for a count or phase category.
 
 ## Exact counts and the selected ring
 
-`ex-progress` names the subject with required `label`. Supply both `value` and `max` for a reported count. They are non-negative whole numbers for the same subject. In the combined row, the exact fraction is centered inside its ring, which is at least 40px and grows to fit longer counts; the subject follows beside it. The progress fill uses the shared accent, while phase bars keep their separate blue/amber/teal slots.
+`ex-progress` names the subject with required `label`. Supply both `value` and `max` for a reported count. They are non-negative whole numbers for the same subject. A fixed 24px ring sits beside the exact fraction and the subject label. The progress fill uses the shared accent, while phase bars keep their separate blue/amber/teal slots.
 
 ```html
 <ex-progress label="Checks" value="2" max="6"></ex-progress>
+```
+
+Use `compact` where a table or surrounding text already names the subject. It keeps the same ring and fraction, hides the visible subject, and retains `label` for the accessible name. The ring can sit beside an activity badge in the same cell.
+
+```html
+<ex-badge tone="note">Active</ex-badge>
+<ex-progress compact label="Core deliverables accepted" value="2" max="6"></ex-progress>
 ```
 
 Use the ring when the selected row compares progress alongside phase composition. The visible count retains both authored integers; a full ring says `6/6 Checks`, not that the work succeeded. Pair it with a separate status only when that status is known. If a progress ring was explicitly requested, keep it even when valid fractions are equal. Use ordinary count text for unhelpful fractions only when no progress visual was requested.

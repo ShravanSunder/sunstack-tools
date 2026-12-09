@@ -13,6 +13,9 @@ export const subjectIcons = [
 	'code',
 	'terminal',
 	'git-branch',
+	'scales',
+	'target',
+	'article',
 	'path',
 	'package',
 	'gear',
@@ -26,6 +29,7 @@ export const subjectIcons = [
 	'shield-check',
 	'file',
 	'folder',
+	'kanban',
 	'book-open',
 	'clock',
 	'envelope',
@@ -36,6 +40,8 @@ export const subjectIcons = [
 	'truck',
 	'chart-line',
 	'rocket',
+	'flag',
+	'arrow-bend-up-right',
 ] as const;
 
 /** Names models often reach for, mapped to the curated icon they mean. */

@@ -9,8 +9,14 @@ use sunstack_decisions::CancellationToken;
 use sunstack_lint::test_support::lint_fixture as fixture;
 use sunstack_rules::test_support::controlled_http as controlled;
 use tokio::process::Command;
+#[path = "lint_commands/anchored_fields.rs"]
+mod anchored_fields;
+#[path = "lint_commands/captures_attached_blocks.rs"]
+mod captures_attached_blocks;
 #[path = "lint_commands/checked_root.rs"]
 mod checked_root;
+#[path = "lint_commands/config_onboarding.rs"]
+mod config_onboarding;
 #[path = "lint_commands/document_conventions.rs"]
 mod document_conventions;
 #[path = "lint_commands/exact_text_fields.rs"]
@@ -25,6 +31,12 @@ mod html_evidence;
 mod html_sections;
 #[path = "lint_commands/incomplete_diagnostics.rs"]
 mod incomplete_diagnostics;
+#[path = "lint_commands/marker_runs.rs"]
+mod marker_runs;
+#[path = "lint_commands/section_levels.rs"]
+mod section_levels;
+#[path = "lint_commands/section_measures.rs"]
+mod section_measures;
 #[path = "lint_commands/section_prefix.rs"]
 mod section_prefix;
 #[path = "../support/mod.rs"]
@@ -373,7 +385,7 @@ async fn discovery_inspection_and_init_need_no_key_or_target_read_and_bad_flags_
     assert!(skeleton["evidence"]["ast_grep"].is_string());
     assert!(skeleton["$schema"].is_string());
     invoke(empty.path(), &["--init"], 2).await;
-    invoke(empty.path(), &["--check"], 2).await;
+    invoke(empty.path(), &["--check"], 0).await;
     assert_eq!(
         std::fs::read(empty.path().join("sunstack.lint.json")).unwrap(),
         original
@@ -401,8 +413,38 @@ async fn no_key_sends_no_request_provider_failure_is_incomplete_and_real_signals
         let mut server = controlled::ControlledServer::start().await;
         judged(root.path(), &server.endpoint);
         if case == "missing-key" {
-            let missing = report(root.path(), &["--all"], 2).await;
-            assert_eq!(missing["diagnostics"][0]["code"], "credential_missing");
+            let missing = report(root.path(), &["--all"], 3).await;
+            assert_eq!(missing["status"]["kind"], "incomplete");
+            assert_eq!(missing["diagnostics"], json!([]));
+            assert_eq!(missing["requests"], json!([]));
+            assert_eq!(missing["usage"]["model_requests"], 0);
+            assert_eq!(missing["usage"]["checked_files_acquired"], 1);
+            assert_eq!(missing["counts"], json!({"error":0,"warn":0}));
+            assert_eq!(missing["findings"], json!([]));
+            assert_eq!(missing["results"].as_array().unwrap().len(), 1);
+            let result = &missing["results"][0];
+            assert_eq!(result["name"], "description");
+            assert_eq!(result["marker"], "K001");
+            assert_eq!(result["file"], "docs/one.md");
+            assert_eq!(result["outcome"], "unavailable");
+            assert_eq!(result["reason"], json!({"kind":"credential_unavailable"}));
+            assert_eq!(result["step"], "complies");
+            assert_eq!(result["path"], json!(["complies"]));
+            assert_eq!(result["request_ids"], json!([]));
+            let result_id = result["id"].as_u64().unwrap();
+            assert!(result_id > 0);
+            assert_eq!(
+                missing["piece_evidence"][result_id.to_string()]["piece"]["fields"]["description"]
+                    ["value"],
+                "Wrong opening"
+            );
+            assert_eq!(
+                missing["incomplete"],
+                json!([{
+                    "rule":"description", "file":"docs/one.md",
+                    "reason":{"kind":"unavailable","reason":{"kind":"credential_unavailable"}}
+                }])
+            );
             assert_eq!(server.finish().await, 0);
             continue;
         }
@@ -454,33 +496,31 @@ async fn no_key_sends_no_request_provider_failure_is_incomplete_and_real_signals
 }
 
 #[tokio::test]
-async fn since_skips_equal_binary_and_checks_exact_changed_markdown() {
+async fn since_checks_changed_markdown_beside_oversized_unrelated_assets() {
     let root = tempfile::tempdir().unwrap();
-    fixture::write(root.path());
-    std::fs::write(root.path().join("asset.png"), b"\x89PNG\r\n\x1a\n").unwrap();
+    let mut config = fixture::write(root.path());
+    config["limits"] = json!({"max_file_bytes": 65_536});
+    fixture::config_file(root.path(), &config);
+    let asset = vec![0x89; 96 * 1024];
+    let tracked_asset = root.path().join("tracked.png");
+    std::fs::write(&tracked_asset, &asset).unwrap();
     fixture::commit(root.path(), "baseline with binary");
+    std::fs::write(root.path().join("untracked.png"), &asset).unwrap();
     std::fs::write(
         root.path().join("docs/one.md"),
         "---\ndescription: Different wrong opening\n---\n\n# One\n",
     )
     .unwrap();
-    let output = report(root.path(), &["--since", "HEAD"], 1).await;
-    assert_eq!(output["counts"]["error"], 1);
-    assert_eq!(output["findings"].as_array().unwrap().len(), 1);
-    assert_eq!(output["findings"][0]["rule"], "description");
-    assert_eq!(output["findings"][0]["file"], "docs/one.md");
-    // The repository-wide scope must still refuse changed invalid content,
-    // even though this asset is outside the checked Markdown globs.
-    std::fs::write(root.path().join("asset.png"), b"now changed text").unwrap();
-    let refused = report(root.path(), &["--since", "HEAD"], 2).await;
-    assert!(
-        refused["diagnostics"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|diagnostic| diagnostic["message"]
-                .as_str()
-                .unwrap()
-                .contains("UnsupportedEncoding"))
-    );
+
+    for tracked_file_changed in [false, true] {
+        if tracked_file_changed {
+            std::fs::write(&tracked_asset, vec![0x90; asset.len()]).unwrap();
+        }
+        let output = report(root.path(), &["--since", "HEAD"], 1).await;
+        assert_eq!(output["counts"]["error"], 1);
+        assert_eq!(output["findings"].as_array().unwrap().len(), 1);
+        assert_eq!(output["findings"][0]["rule"], "description");
+        assert_eq!(output["findings"][0]["file"], "docs/one.md");
+        assert_eq!(output["incomplete"], json!([]));
+    }
 }

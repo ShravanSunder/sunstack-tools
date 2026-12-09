@@ -2,12 +2,16 @@
 use sunstack_rules::test_support::controlled_http as controlled;
 #[path = "rulebook_lint_process/admission_diagnostics.rs"]
 mod admission_diagnostics;
+#[path = "rulebook_lint_process/case_byte_binding.rs"]
+mod case_byte_binding;
 #[path = "rulebook_lint_process/case_overlay.rs"]
 mod case_overlay;
 #[path = "rulebook_lint_process/case_reports.rs"]
 mod case_reports;
 #[path = "rulebook_lint_process/case_runs.rs"]
 mod case_runs;
+#[path = "rulebook_lint_process/case_snapshot_parity.rs"]
+mod case_snapshot_parity;
 #[path = "rulebook_lint_process/collected_state.rs"]
 mod collected_state;
 #[path = "rulebook_lint_process/json_evidence.rs"]

@@ -9,6 +9,7 @@ pub struct InvalidEvidenceName(String);
 
 macro_rules! evidence_name {
     ($name:ident, $validate:expr) => {
+        #[cfg_attr(feature = "typescript", derive(specta::Type))]
         #[derive(
             Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
         )]
@@ -41,6 +42,7 @@ macro_rules! evidence_name {
 }
 evidence_name!(EvidenceKindName, |_: &str| true);
 
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(try_from = "Vec<EvidenceKindName>", into = "Vec<EvidenceKindName>")]
 #[schemars(extend("minItems" = 1, "uniqueItems" = true))]
@@ -121,6 +123,7 @@ impl EvidenceSettings {
         }
     }
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(
     try_from = "super::kind_matcher_decoding::EvidenceKindWire",
@@ -135,12 +138,19 @@ pub struct EvidenceKindDefinition {
     pub within: Option<ContainingKinds>,
 }
 
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KindMatcher {
     Named(EvidenceRuleId),
-    Inline { text: String },
+    Inline {
+        text: String,
+    },
     HtmlUnits(crate::HtmlUnitSelection),
-    MarkdownUnits(crate::MarkdownUnitSelection),
+    // A kind's Markdown selection is unit-mode only; declare that boundary, not call_site.
+    MarkdownUnits(
+        #[cfg_attr(feature = "typescript", specta(type = crate::MarkdownUnitsKindWire))]
+        crate::MarkdownUnitSelection,
+    ),
 }
 
 impl KindMatcher {
@@ -153,6 +163,7 @@ impl KindMatcher {
     }
 }
 
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(try_from = "u8", into = "u8")]
 #[schemars(extend("minimum" = 1, "maximum" = 5))]
@@ -191,6 +202,7 @@ impl From<NeighbourCount> for u8 {
     }
 }
 
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(tag = "from", rename_all = "snake_case", deny_unknown_fields)]
 pub enum FieldSource {
@@ -208,9 +220,25 @@ pub enum FieldSource {
     Capture {
         regex: String,
     },
+    Captures {
+        regex: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[schemars(
+            with = "String",
+            regex(pattern = "^[a-z]+(_[a-z]+)*$"),
+            length(min = 1)
+        )]
+        #[cfg_attr(feature = "typescript", specta(type = FieldName, optional))]
+        of: Option<FieldName>,
+    },
     Inside {
         #[serde(flatten)]
         of: MatchSource,
+    },
+    #[serde(rename = "inside")]
+    ScopedInside {
+        kind: EvidenceKindName,
+        scope: crate::SectionScope,
     },
     Enclosing {
         #[serde(flatten)]
@@ -223,6 +251,14 @@ pub enum FieldSource {
         of: MatchSource,
         #[serde(default, skip_serializing_if = "ContextText::is_first_line")]
         text: ContextText,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[schemars(with = "FieldName")]
+        #[cfg_attr(feature = "typescript", specta(type = FieldName, optional))]
+        containing: Option<FieldName>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[schemars(with = "SiblingAttachment")]
+        #[cfg_attr(feature = "typescript", specta(type = SiblingAttachment, optional))]
+        attach: Option<SiblingAttachment>,
     },
     Next {
         rule: EvidenceRuleId,
@@ -242,10 +278,19 @@ pub enum FieldSource {
         exclude: Option<MatchSource>,
     },
     Document {
-        path: PathBuf,
+        path: crate::DocumentCandidates,
         rule: EvidenceRuleId,
         #[serde(default, skip_serializing_if = "DocumentText::is_raw")]
+        #[cfg_attr(feature = "typescript", specta(optional))]
         text: DocumentText,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[schemars(with = "FieldName")]
+        #[cfg_attr(feature = "typescript", specta(type = FieldName, optional))]
+        containing: Option<FieldName>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[schemars(with = "SiblingAttachment")]
+        #[cfg_attr(feature = "typescript", specta(type = SiblingAttachment, optional))]
+        attach: Option<SiblingAttachment>,
     },
     Target {
         regex: String,
@@ -258,12 +303,22 @@ pub enum FieldSource {
         exclude: Option<TargetExclude>,
     },
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SiblingAttachment {
+    pub until: EvidenceRuleId,
+    pub max_siblings: NonZeroU32,
+}
+
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct TargetExclude {
     pub rule: EvidenceRuleId,
 }
 
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ContextText {
@@ -277,6 +332,7 @@ impl ContextText {
         *self == Self::FirstLine
     }
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum SectionText {
@@ -288,6 +344,7 @@ pub enum SectionText {
 pub(super) fn default_opening_chars() -> usize {
     3000
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum EvidenceTargetResolution {
@@ -312,8 +369,10 @@ impl FieldSource {
             | Self::Capture { .. }
             | Self::Yaml { .. }
             | Self::Remainder { .. } => FieldShape::Text,
-            Self::Document { .. }
+            Self::Captures { .. }
+            | Self::Document { .. }
             | Self::Inside { .. }
+            | Self::ScopedInside { .. }
             | Self::Enclosing { .. }
             | Self::SameFile { .. }
             | Self::Next { .. }
@@ -322,6 +381,7 @@ impl FieldSource {
         }
     }
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "state", rename_all = "snake_case", deny_unknown_fields)]
 pub enum FieldValue {
@@ -330,8 +390,22 @@ pub enum FieldValue {
         spans: Vec<SourceSpan>,
     },
     Texts {
+        #[serde(default, skip_serializing_if = "is_false")]
+        #[cfg_attr(feature = "typescript", specta(optional))]
+        cut: bool,
         values: Vec<String>,
         spans: Vec<SourceSpan>,
+    },
+    Document {
+        #[serde(default, skip_serializing_if = "is_false")]
+        #[cfg_attr(feature = "typescript", specta(optional))]
+        cut: bool,
+        path: PathBuf,
+        values: Vec<String>,
+        spans: Vec<SourceSpan>,
+    },
+    MissingDocument {
+        candidates: Vec<PathBuf>,
     },
     Targets {
         values: Vec<LoadTarget>,
@@ -341,17 +415,55 @@ pub enum FieldValue {
         reason: FieldUnavailable,
     },
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum FieldUnavailable {
     SelectionPending,
+    SelectionUnavailable,
     EmptyTarget,
     OutsideRoot,
     FrontmatterMalformed,
     NotAString,
     Unreadable,
+    TargetKindMissing,
+    ContainingFieldUnavailable,
+    CaptureSourceUnavailable,
+    AttachmentUnavailable,
+}
+fn is_false(value: &bool) -> bool {
+    !value
 }
 impl FieldValue {
+    pub fn is_cut(&self) -> bool {
+        match self {
+            Self::Texts { cut, .. } | Self::Document { cut, .. } => *cut,
+            Self::Targets { values } => values.iter().any(|target| {
+                target
+                    .fields
+                    .as_ref()
+                    .is_some_and(|fields| fields.values().any(Self::is_cut))
+            }),
+            _ => false,
+        }
+    }
+
+    pub(crate) fn selection_deferral(&self) -> Option<SelectionDeferral> {
+        match self {
+            Self::Unavailable {
+                reason: FieldUnavailable::SelectionPending,
+            } => Some(SelectionDeferral::Pending),
+            Self::Unavailable {
+                reason: FieldUnavailable::SelectionUnavailable,
+            } => Some(SelectionDeferral::Unavailable),
+            _ => None,
+        }
+    }
+
+    pub fn is_selection_unavailable(&self) -> bool {
+        self.selection_deferral() == Some(SelectionDeferral::Unavailable)
+    }
+
     pub fn is_selection_pending(&self) -> bool {
         matches!(
             self,
@@ -362,11 +474,17 @@ impl FieldValue {
     }
     pub fn spans(&self) -> &[SourceSpan] {
         match self {
-            Self::Text { spans, .. } | Self::Texts { spans, .. } => spans,
-            Self::Targets { .. } | Self::Absent | Self::Unavailable { .. } => &[],
+            Self::Text { spans, .. } | Self::Texts { spans, .. } | Self::Document { spans, .. } => {
+                spans
+            }
+            Self::Targets { .. }
+            | Self::Absent
+            | Self::Unavailable { .. }
+            | Self::MissingDocument { .. } => &[],
         }
     }
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "status", rename_all = "snake_case", deny_unknown_fields)]
 pub enum TargetAnchor {
@@ -382,6 +500,7 @@ pub enum TargetAnchor {
     },
 }
 
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum TargetAnchorUnsupportedReason {
@@ -389,6 +508,7 @@ pub enum TargetAnchorUnsupportedReason {
     UnsupportedDocument,
 }
 
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct LoadTarget {
     pub name: String,
@@ -407,6 +527,7 @@ pub struct LoadTarget {
     pub opening_last_line: Option<usize>,
 }
 
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct PieceLocation {
     pub file: PathBuf,
@@ -414,6 +535,7 @@ pub struct PieceLocation {
     pub last_line: usize,
     pub span: SourceSpan,
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct EvidencePiece {
     pub kind: EvidenceKindName,
@@ -424,6 +546,7 @@ pub struct EvidencePiece {
     pub model_view: ModelView,
 }
 
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum ModelFieldValue {
@@ -433,10 +556,12 @@ pub enum ModelFieldValue {
     Boolean(bool),
     Absent,
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum ModelView {
     SelectionPending,
+    SelectionUnavailable,
     Bounded {
         fields: BTreeMap<FieldName, ModelFieldValue>,
         cut: Vec<FieldName>,
@@ -451,6 +576,7 @@ pub fn match_within(inner: &MatchRange, outer: &MatchRange) -> bool {
     outer.start <= inner.start && inner.end <= outer.end
 }
 
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SelectionWire {
@@ -461,12 +587,14 @@ pub struct SelectionWire {
     pub shared: Vec<FieldName>,
 }
 
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged, deny_unknown_fields)]
 pub enum MatchSource {
     Rule { rule: EvidenceRuleId },
     Kind { kind: EvidenceKindName },
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct CandidateId {
     pub kind: EvidenceKindName,
@@ -499,6 +627,7 @@ impl Ord for CandidateId {
         self.identity().cmp(&other.identity())
     }
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema)]
 #[serde(try_from = "String", into = "String")]
 pub struct CandidateKey(String);
@@ -535,6 +664,7 @@ impl CandidateKey {
         &self.0
     }
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct SelectionCandidate {
     pub id: CandidateId,
@@ -544,6 +674,7 @@ pub struct SelectionCandidate {
     pub fields: BTreeMap<FieldName, FieldValue>,
     pub selection_view: ModelView,
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct SharedView {
     pub file: PathBuf,
@@ -551,6 +682,21 @@ pub struct SharedView {
     pub fields: BTreeMap<FieldName, FieldValue>,
     pub view: ModelView,
 }
+/// Unavailable selection dominates pending selection when both block the same field.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum SelectionDeferral {
+    Pending,
+    Unavailable,
+}
+impl SelectionDeferral {
+    pub(crate) const fn field_unavailable(self) -> FieldUnavailable {
+        match self {
+            Self::Pending => FieldUnavailable::SelectionPending,
+            Self::Unavailable => FieldUnavailable::SelectionUnavailable,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct ChosenCandidates(pub std::collections::BTreeSet<CandidateId>);
 #[derive(Debug, Clone)]
@@ -567,6 +713,7 @@ pub enum BuildStep {
     },
     Done(crate::EvidenceCatalog),
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
 pub struct KindCount {
     pub matches: usize,
@@ -576,6 +723,7 @@ pub struct KindCount {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub selection: Option<SelectionCount>,
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
 pub struct SelectionCount {
     pub candidates: usize,
@@ -584,7 +732,9 @@ pub struct SelectionCount {
     pub not_selected: usize,
     pub uncertain: usize,
     pub incomplete: usize,
+    pub unavailable: usize,
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct FileCount {
     pub file: PathBuf,

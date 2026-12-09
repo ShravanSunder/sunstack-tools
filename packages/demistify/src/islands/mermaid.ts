@@ -7,27 +7,27 @@ import { colorPreparedDiagram } from '../render/diagram-palette.ts';
 import { hasGraphEdges } from '../render/graph-source.ts';
 import { installIslandInspector, openIsland } from './inspector.ts';
 
-/**
- * Renders diagram text closer to body size, and never shrinks it below a readable size: a diagram
- * that would have to shrink further (a long chain in a narrow column) scrolls sideways instead.
- */
+/** Records widths for readable diagrams and for label zoom from a fitted schema. */
 function sizeDiagram(owner: HTMLElement): void {
 	const svg = owner.querySelector(':scope > svg');
 	const width = Number.parseFloat(svg?.getAttribute('width') ?? '');
 	if (!(svg instanceof SVGSVGElement) || !(width > 0)) return;
 	const preferredWidth = width < 720 ? Math.min(width * 1.25, 720) : width;
-	let minimumTextSize = 16;
+	let minimumTextSize = Infinity;
 	for (const label of svg.querySelectorAll('text')) {
 		const fontSize = Number.parseFloat(label.getAttribute('font-size') ?? '');
 		if (fontSize > 0) minimumTextSize = Math.min(minimumTextSize, fontSize);
 	}
-	const readableWidth = Math.ceil(width * (16 / minimumTextSize));
+	const readableWidth = Number.isFinite(minimumTextSize)
+		? Math.ceil(width * (16 / minimumTextSize))
+		: Math.ceil(width);
 	// CSS applies the floor against the current column width, including after a tab or drawer resize.
 	svg.style.setProperty(
 		'--diagram-width',
 		`${Math.max(Math.round(preferredWidth), readableWidth)}px`,
 	);
 	svg.style.setProperty('--diagram-readable-width', `${readableWidth}px`);
+	svg.style.setProperty('--diagram-intrinsic-width', `${Math.ceil(width)}px`);
 }
 
 function openLinkedElement(target: HTMLElement): void {
@@ -56,32 +56,50 @@ function checkDiagram(owner: HTMLElement, sourceText: string): void {
 		);
 }
 
-/** A diagram node whose id matches an element on the page takes that element's tone and opens it. */
-function linkDiagramNodes(owner: HTMLElement): void {
-	for (const node of owner.querySelectorAll<SVGGElement>('g.node[data-id]')) {
-		const target = document.getElementById(node.dataset['id'] ?? '');
-		if (!target || owner.contains(target) || node.classList.contains('ex-linked-node')) continue;
+/** Matching node IDs and group header IDs open the target document element. */
+function linkDiagramElements(owner: HTMLElement): void {
+	for (const element of owner.querySelectorAll<SVGGElement>(
+		'g.node[data-id], g.subgraph[data-id]',
+	)) {
+		const target = document.getElementById(element.dataset['id'] ?? '');
+		if (!target || owner.contains(target)) continue;
+		const isGroup = element.classList.contains('subgraph');
+		const control = isGroup ? element.querySelector<SVGTextElement>(':scope > text') : element;
+		if (!control || control.classList.contains('ex-linked-node')) continue;
+
 		const tone = target.getAttribute('tone');
-		if (tone) node.setAttribute('tone', tone);
-		node.classList.add('ex-linked-node');
-		node.setAttribute('tabindex', '0');
-		node.setAttribute('role', 'button');
-		node.setAttribute(
+		if (tone && !isGroup) element.setAttribute('tone', tone);
+		control.classList.add('ex-linked-node');
+		control.setAttribute('tabindex', '0');
+		control.setAttribute('role', 'button');
+		control.setAttribute(
 			'aria-label',
-			`Open ${target.getAttribute('label') ?? node.dataset['label'] ?? ''}`,
+			`Open ${target.getAttribute('label') ?? element.dataset['label'] ?? ''}`,
 		);
-		node.addEventListener('click', (): void => openLinkedElement(target));
-		node.addEventListener('keydown', (event: KeyboardEvent): void => {
+		const open = (): void => openLinkedElement(target);
+		control.addEventListener('click', open);
+		control.addEventListener('keydown', (event: KeyboardEvent): void => {
 			if (event.key !== 'Enter' && event.key !== ' ') return;
 			event.preventDefault();
-			openLinkedElement(target);
+			open();
 		});
+		if (isGroup) {
+			const header = element.querySelector(':scope > rect:nth-of-type(2)');
+			header?.classList.add('ex-linked-group-header');
+			header?.addEventListener('click', (): void => {
+				control.focus({ preventScroll: true });
+				open();
+			});
+		}
 	}
 }
 
 export class MermaidIsland extends HTMLElement {
 	private renderPromise: Promise<void> | undefined;
 	private visibilityObserver: IntersectionObserver | undefined;
+	private scrollObserver: ResizeObserver | undefined;
+	private scrollHint: HTMLSpanElement | undefined;
+	private addedScrollTabStop = false;
 	connectedCallback(): void {
 		// A cold scoped fragment must find and reveal this lazy island before its SVG exists.
 		assignDiagramFragments(this);
@@ -89,11 +107,12 @@ export class MermaidIsland extends HTMLElement {
 			// Pre-rendered by the packager: link and trace the shipped SVG.
 			assignDiagramFragments(this);
 			sizeDiagram(this);
-			linkDiagramNodes(this);
+			linkDiagramElements(this);
 			const svg = this.querySelector(':scope > svg');
 			if (svg instanceof SVGSVGElement) {
 				colorPreparedDiagram(svg);
 				traceDiagram(svg);
+				this.observeScrollWidth(svg);
 			}
 			installIslandInspector(this);
 			return;
@@ -112,24 +131,72 @@ export class MermaidIsland extends HTMLElement {
 	}
 	disconnectedCallback(): void {
 		this.visibilityObserver?.disconnect();
+		this.scrollObserver?.disconnect();
 	}
+
+	private observeScrollWidth(svg: SVGSVGElement): void {
+		if (this.closest('[data-inspector-content]')) return;
+		this.scrollObserver?.disconnect();
+		const update = (): void => {
+			// Fullscreen temporarily moves the live SVG out of its original scroller.
+			const overflows =
+				this.clientWidth > 0 &&
+				svg.parentElement === this &&
+				svg.getBoundingClientRect().width > this.clientWidth + 1;
+			if (overflows) {
+				if (!this.scrollHint) {
+					const hint = document.createElement('span');
+					hint.className = 'ex-diagram-scroll-hint';
+					hint.textContent = 'Scroll sideways to see the full diagram';
+					this.scrollHint = hint;
+					// Keep the cue in view while the SVG scrolls beneath it.
+					this.addEventListener('scroll', this.positionScrollHint, { passive: true });
+				}
+				if (this.scrollHint.parentElement !== this) this.append(this.scrollHint);
+				this.positionScrollHint();
+				if (!this.hasAttribute('tabindex')) {
+					this.tabIndex = 0;
+					this.addedScrollTabStop = true;
+				}
+			} else {
+				if (this.scrollHint?.parentElement === this) this.scrollHint.remove();
+				if (this.addedScrollTabStop) this.removeAttribute('tabindex');
+				this.addedScrollTabStop = false;
+			}
+		};
+		this.scrollObserver = new ResizeObserver(update);
+		this.scrollObserver.observe(this);
+		this.scrollObserver.observe(svg);
+		update();
+	}
+
+	private readonly positionScrollHint = (): void => {
+		if (this.scrollHint) this.scrollHint.style.translate = `${this.scrollLeft}px`;
+	};
+
 	private async renderDiagram(): Promise<void> {
 		if (this.hasAttribute('prepared')) return;
 		const sourceText = readIslandSource(this) ?? '';
+		this.setAttribute('aria-busy', 'true');
 		try {
 			this.innerHTML = await renderDiagramSvg(normalizeIslandText(sourceText));
 			this.setAttribute('prepared', '');
 			assignDiagramFragments(this);
 			sizeDiagram(this);
 			checkDiagram(this, sourceText);
-			linkDiagramNodes(this);
+			linkDiagramElements(this);
 			const svg = this.querySelector(':scope > svg');
-			if (svg instanceof SVGSVGElement) traceDiagram(svg);
+			if (svg instanceof SVGSVGElement) {
+				traceDiagram(svg);
+				this.observeScrollWidth(svg);
+			}
 			installIslandInspector(this);
 			this.dispatchEvent(new Event('island-ready', { bubbles: true }));
 		} catch (error) {
 			this.textContent = `Mermaid could not render: ${String(error)}`;
 			reportIssue(this, `Mermaid could not render: ${String(error)}`);
+		} finally {
+			this.removeAttribute('aria-busy');
 		}
 	}
 }

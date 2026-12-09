@@ -1,4 +1,3 @@
-import { ExplorerIsland } from '../islands/explorer.ts';
 import { GalleryIsland } from '../islands/gallery.ts';
 import { MapIsland } from '../islands/map.ts';
 import { BoardIsland } from './board.ts';
@@ -14,9 +13,11 @@ export function revealElement(target: Element): void {
 	) {
 		if (ancestor.classList.contains('ex-comparison-option'))
 			ancestor.dispatchEvent(new Event('comparison-reveal', { bubbles: true }));
+		if (ancestor.matches('.ex-choice-detail-panel[hidden]'))
+			ancestor.dispatchEvent(new Event('choice-detail-reveal'));
 		// An alternative may itself be the destination; the other actions reveal its containers.
 		if (ancestor === target) {
-			if (target instanceof HTMLDetailsElement && target.closest('ex-story')) target.open = true;
+			if (target instanceof HTMLDetailsElement) target.open = true;
 			continue;
 		}
 		if (ancestor.getAttribute('role') === 'tabpanel' && ancestor.hidden)
@@ -25,7 +26,6 @@ export function revealElement(target: Element): void {
 				?.click();
 		if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
 		if (ancestor instanceof BoardIsland) ancestor.focusOn(target);
-		if (ancestor instanceof ExplorerIsland) ancestor.revealTarget(target);
 	}
 }
 
@@ -74,7 +74,6 @@ export function resolveTarget(
 			}
 			const target = targetElement(reference);
 			if (!target) return;
-			if (target.closest('ex-explorer[aria-busy="true"]')) return;
 			revealElement(target);
 			if (
 				target.matches(

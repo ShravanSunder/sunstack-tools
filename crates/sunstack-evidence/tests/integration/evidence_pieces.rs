@@ -6,10 +6,14 @@ use std::{
 use sunstack_evidence::*;
 #[path = "evidence_pieces/demanded_context.rs"]
 mod demanded_context;
+#[path = "evidence_pieces/embedded_markdown.rs"]
+mod embedded_markdown;
 #[path = "evidence_pieces/html_documents.rs"]
 mod html_documents;
 #[path = "evidence_pieces/nudge_context.rs"]
 mod nudge_context;
+#[path = "evidence_pieces/section_scoped_containment.rs"]
+mod section_scoped_containment;
 
 fn fixture() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../sunstack/tests/fixtures/rulebook-lint")
@@ -268,9 +272,9 @@ fn pinned_step_fields_and_path_and_skill_loads_keep_their_sources() {
         matches!(field(step,"heading"), FieldValue::Text { value, .. } if value == "3. Choose each observation")
     );
     assert!(
-        matches!(field(step,"completion"), FieldValue::Texts { values, spans } if values.len() == 1 && spans[0].start_line == 59)
+        matches!(field(step,"completion"), FieldValue::Texts { values, spans, .. } if values.len() == 1 && spans[0].start_line == 59)
     );
-    if let FieldValue::Texts { values, spans } = field(step, "completion") {
+    if let FieldValue::Texts { values, spans, .. } = field(step, "completion") {
         let source_text = std::fs::read_to_string(root.join(&files[0])).unwrap();
         assert_eq!(
             values[0],

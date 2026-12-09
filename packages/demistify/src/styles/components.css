@@ -20,6 +20,40 @@ ex-mermaid > svg {
 	height: auto;
 	margin-inline: auto;
 }
+/* Milestone graphs can fit at their native size and still use fullscreen for magnification. */
+ex-mermaid.ex-milestone-dependency-diagram > svg {
+	min-width: min(var(--diagram-intrinsic-width, 0px), var(--diagram-readable-width, 0px));
+}
+.ex-milestone-project-diagram {
+	margin-block: var(--space-2);
+}
+.ex-milestone-project-diagram > summary {
+	cursor: pointer;
+}
+ex-mermaid:not([data-inspector-content]):has(> .ex-diagram-scroll-hint)
+	> :is(svg, .ex-inspect-controls) {
+	grid-area: 2 / 1;
+}
+.ex-diagram-scroll-hint {
+	grid-area: 1 / 1;
+	justify-self: start;
+	inline-size: fit-content;
+	max-inline-size: 100%;
+	margin: 0 0 var(--space-2);
+	padding: var(--space-1) var(--space-2);
+	border-radius: var(--radius-sm);
+	background: var(--surface-content);
+	color: var(--ink-soft);
+	font-size: var(--text-sm);
+}
+[data-inspector-content] .ex-diagram-scroll-hint {
+	display: none;
+}
+/* Schema diagrams give an overview of all tables inline. Fullscreen can zoom to the labels. */
+ex-mermaid > svg:where(:has(> .entity[data-id])) {
+	width: auto;
+	min-width: 0;
+}
 /* SVG geometry is measured in the renderer's font sizes; HTML's .mono size must not override it. */
 ex-mermaid svg text.mono {
 	font-family: var(--font-mono);
@@ -193,12 +227,15 @@ ex-mermaid > .ex-inspect-controls {
 }
 .ex-inspect-header {
 	display: flex;
+	flex: none;
 	align-items: center;
 	flex-wrap: wrap;
 	gap: var(--space-2);
-	padding: var(--space-3) var(--space-5);
+	min-block-size: var(--ex-document-toolbar-height, 44px);
+	padding: var(--space-1) var(--space-5);
 	border-bottom: 1px solid var(--rule);
-	font: 600 var(--text-md) var(--font-display);
+	background: var(--surface-reader-sidebar);
+	font: 600 var(--text-sm) var(--font-display);
 }
 .ex-inspect-header strong {
 	flex: 1;
@@ -265,25 +302,17 @@ ex-mermaid > .ex-inspect-controls {
 ex-document,
 ex-markdown,
 ex-tabs,
-ex-zoom,
-ex-decision,
 ex-callout,
-ex-timeline,
 ex-file-tree {
 	display: block;
 }
-ex-layer.band {
-	display: grid;
-}
-ex-compare,
-ex-diagram-diff {
+ex-compare {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: var(--space-4);
 	margin-block: var(--space-6);
 }
 ex-compare > [slot],
-ex-diagram-diff > [slot],
 ex-tabs > :is([role='region'], [role='tabpanel']) {
 	min-width: 0;
 }
@@ -301,8 +330,7 @@ ex-tabs > :is([role='region'], [role='tabpanel']) {
 	> :nth-child(1 of :not([hidden], script, template, .ex-inspect-controls)) {
 	margin-top: 0;
 }
-.ex-tab-bar,
-.ex-zoom-toolbar {
+.ex-tab-bar {
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--space-2);
@@ -335,7 +363,6 @@ button[aria-selected='true'] {
 }
 ex-markdown pre {
 	overflow: auto;
-	background: var(--surface-content);
 	border: 1px solid var(--rule);
 	padding: var(--space-4);
 	font: var(--text-xs)/1.6 var(--font-mono);
@@ -349,17 +376,73 @@ ex-markdown {
 	max-width: 100%;
 	overflow-x: auto;
 }
+ex-document :is(h1, h2, h3, h4, h5, h6) + .ex-table-scroll {
+	margin-block-start: var(--space-3);
+}
 /* A document table keeps readable columns and scrolls, rather than wrapping a letter per line. */
 ex-document .ex-table-scroll:not(:is(ex-card, ex-callout, ex-compare, ex-grid) *) > table {
 	width: max-content;
 	min-width: 100%;
 }
+ex-document ex-section-item[section] > .ex-table-scroll[data-width='canvas'] > table {
+	width: 100%;
+}
 ex-document .ex-table-scroll:not(:is(ex-card, ex-callout, ex-compare, ex-grid) *) :is(td, th) {
 	min-width: 8ch;
 	max-width: 48ch;
 }
+ex-document .ex-table-scroll[data-layout='verification'] > table {
+	width: 100%;
+}
+ex-document
+	.ex-table-scroll[data-layout='verification']
+	> table
+	> :is(thead, tbody)
+	> tr
+	> :first-child {
+	width: 1%;
+	white-space: nowrap;
+}
+ex-document
+	.ex-table-scroll[data-layout='verification']
+	> table
+	> :is(thead, tbody)
+	> tr
+	> :nth-child(2) {
+	width: 25%;
+	overflow-wrap: normal;
+}
+ex-document .ex-table-scroll[data-layout='verification'] > table > tbody > tr > th[scope='row'] {
+	font: inherit;
+	font-weight: 600;
+	letter-spacing: normal;
+	text-transform: none;
+	color: inherit;
+}
+ex-document .ex-table-scroll[data-layout='verification'] > table > tbody > tr > td:last-child {
+	min-width: 20ch;
+	overflow-wrap: anywhere;
+}
+ex-document .ex-table-scroll[data-layout='verification'] > table > tbody > tr > td:last-child > p {
+	margin-block: 0;
+}
+ex-document
+	.ex-table-scroll[data-layout='verification']
+	> table
+	> tbody
+	> tr
+	> td:last-child
+	> p
+	+ p {
+	margin-block-start: var(--space-2);
+}
 :is(ex-code, ex-pre, pre) {
 	tab-size: 2;
+}
+pre {
+	max-inline-size: 100%;
+	overflow-x: auto;
+	background: var(--surface-code);
 }
 ex-markdown ex-mermaid svg {
 	display: block;
@@ -374,9 +457,6 @@ ex-document h1 + p {
 ex-markdown pre code {
 	background: none;
 	padding: 0;
-}
-ex-decision[status='accepted'] {
-	border-left-color: var(--codex);
 }
 ex-callout[type='risk'] {
 	--tone: var(--missing);
@@ -430,94 +510,8 @@ ex-callout[type='risk'] {
 	font-size: var(--text-sm);
 }
 @media (max-width: 800px) {
-	ex-compare,
-	ex-diagram-diff {
+	ex-compare {
 		grid-template-columns: 1fr;
-	}
-}
-
-/* Authored event headings and descriptions keep one library-owned hierarchy. */
-.ex-timeline {
-	border: 0;
-	padding: 0;
-}
-.ex-timeline > section {
-	position: relative;
-	padding: 0 0 var(--space-8) var(--space-12);
-	font-family: var(--font-display);
-}
-.ex-timeline > section:last-of-type {
-	padding-bottom: 0;
-}
-.ex-timeline > section:not(:last-of-type)::before {
-	content: '';
-	position: absolute;
-	left: 15px;
-	top: 32px;
-	bottom: 4px;
-	border-left: 1px solid var(--rule);
-}
-.ex-timeline-marker {
-	position: absolute;
-	left: 0;
-	top: 0;
-	width: 32px;
-	height: 32px;
-	display: grid;
-	place-items: center;
-	border: 1px solid var(--rule);
-	border-radius: 50%;
-	background: var(--surface-page);
-	color: var(--accent);
-}
-.ex-timeline-marker > .ex-tone-icon {
-	font-size: var(--text-base);
-}
-.ex-timeline-dot::after {
-	content: '';
-	width: 6px;
-	height: 6px;
-	border-radius: 50%;
-	background: var(--ink-soft);
-}
-.ex-timeline > section > small {
-	display: block;
-	margin: 0 0 var(--space-1);
-	font: 500 var(--text-xs)/1.4 var(--font-display);
-	color: var(--ink-soft);
-}
-.ex-timeline > section > :is(h2, h3, h4) {
-	margin: 0 0 var(--space-2);
-	font: 600 var(--text-base)/1.35 var(--font-display);
-}
-.ex-timeline > section > p {
-	margin: 0;
-	font: 500 var(--text-md)/1.5 var(--font-display);
-}
-ex-layer.band {
-	grid-template-columns: 150px minmax(0, 1fr);
-	align-items: stretch;
-	overflow: hidden;
-}
-ex-layer.band > :not(.ex-inspect-controls) {
-	display: flex;
-	align-items: center;
-	margin: 0;
-	padding: var(--space-4);
-	min-width: 0;
-	font: 500 var(--text-md)/1.5 var(--font-display);
-}
-ex-layer.band > :first-child {
-	font-weight: 600;
-	border-right: 1px solid var(--rule);
-}
-@media (max-width: 600px) {
-	ex-layer.band {
-		grid-template-columns: minmax(0, 1fr);
-	}
-	ex-layer.band > :first-child {
-		border-right: 0;
-		border-bottom: 1px solid var(--rule);
 	}
 }
 
@@ -605,4 +599,59 @@ ex-markdown.ex-inspectable:has(
 	)
 	> .ex-inspect-controls {
 	top: calc(var(--space-1) - var(--space-8));
+}
+
+.ex-project-overview-status {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	align-items: start;
+	gap: var(--space-3) var(--space-5);
+}
+.ex-project-links {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--space-3) var(--space-5);
+}
+.ex-project-overview-status .ex-badge-row {
+	margin: 0;
+}
+.ex-project-links a {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+	max-inline-size: 100%;
+	padding: var(--space-2) var(--space-3);
+	border: 1px solid var(--rule);
+	border-radius: var(--radius-sm);
+	color: var(--ink);
+	font-size: var(--text-sm);
+	font-weight: 600;
+	text-decoration: none;
+	background: var(--surface-reader-link);
+}
+.ex-project-links a .ph {
+	color: var(--reader-icon-color, var(--ink-soft));
+}
+.ex-project-links a:is(:hover, :focus-visible) {
+	background: var(--keep-bg);
+	border-color: var(--accent);
+}
+
+.ex-reader-column {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+}
+.ex-reader-column .ph {
+	flex: none;
+	color: var(--reader-icon-color, var(--ink-soft));
+}
+.ex-reader-table tbody th[scope='row'] {
+	text-transform: none;
+	letter-spacing: normal;
+	overflow-wrap: anywhere;
+}
+#pending-decisions-table thead th:first-child {
+	width: 8rem;
 }

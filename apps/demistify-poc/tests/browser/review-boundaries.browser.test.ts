@@ -4,9 +4,11 @@ import { commands, page, userEvent } from 'vitest/browser';
 import { commentStorageKey } from '../../../../packages/demistify/src/core/comment-store.ts';
 import { assignHeadingFragments } from '../../../../packages/demistify/src/core/heading-fragments.ts';
 import { createCommentSnapshot } from '../../../../packages/demistify/src/core/review-model.ts';
+import { browserScreenshotPath } from './browser-evidence.ts';
 import { fixtureLocator, openFixture, requiredElement } from './fixture-page.ts';
 import {
 	openBoundaryReviewFixture,
+	openReviewFixture,
 	readChoiceResponse,
 	readCurrentReview,
 	textCaretRect,
@@ -60,6 +62,7 @@ test('detached Markdown finishes with local duplicate and connected heading coll
 
 test('a live comment draft and focused editor survive both sidebar presentation thresholds', async (): Promise<void> => {
 	const { document: fixture, frame } = await openBoundaryReviewFixture();
+	await fixtureLocator(frame, requiredElement(fixture, '#technical')).hover();
 	await fixtureLocator(
 		frame,
 		requiredElement(fixture, '#technical > [data-comment-control]'),
@@ -246,6 +249,7 @@ test('dragging actual card body text creates an option anchor without selecting 
 	expect(readCurrentReview(fixture).answers).toEqual([]);
 	const original = readCurrentReview(fixture).comments[0];
 	await frame.getByRole('button', { name: 'Close comments', exact: true }).click();
+	await fixtureLocator(frame, requiredElement(fixture, '#layout')).hover();
 	await fixtureLocator(frame, requiredElement(fixture, '#layout > [data-comment-control]')).click();
 	expect(
 		fixture.querySelector<HTMLTextAreaElement>('textarea[aria-label="Your comment"]')?.value,
@@ -360,14 +364,122 @@ test('a choice-only document gets automatic Comments and retains the 8px phone g
 	await page.viewport(390, 900);
 	const { document: fixture, frame } = await openFixture('review', '', 'choice-only.html');
 	await expect.poll((): number => fixture.querySelectorAll('ex-choice input').length).toBe(2);
-	expect(fixture.defaultView?.getComputedStyle(fixture.body).paddingLeft).toBe('8px');
-	expect(fixture.defaultView?.getComputedStyle(fixture.body).paddingRight).toBe('8px');
+	const content = requiredElement(fixture, 'ex-document').getBoundingClientRect();
+	expect(content.left).toBe(8);
+	expect(fixture.documentElement.clientWidth - content.right).toBe(8);
 	expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(391);
 	await expect.poll((): number => fixture.querySelectorAll('.ex-comments-trigger').length).toBe(1);
 	await frame.getByRole('radio', { name: 'Concise', exact: true }).click();
 	expect(
 		readChoiceResponse(requiredElement(fixture, '#format-question')).selected[0]?.optionId,
 	).toBe('concise-format');
+});
+
+test.each([1600, 390])(
+	'v1 Choice, Comments, native disclosures and Map work together at %ipx',
+	async (width): Promise<void> => {
+		await page.viewport(width, 1000);
+		const { document: fixture, frame } = await openFixture('show-me-work', '', 'rolling-v1.html');
+		await expect.element(frame.getByRole('group', { name: 'Which store?' })).toBeVisible();
+		await frame.getByRole('radio', { name: 'Postgres', exact: true }).click();
+		await frame.getByRole('button', { name: 'Comments (0)', exact: true }).click();
+		expect(readCurrentReview(fixture).answers).toMatchObject([
+			{
+				questionId: 'D1',
+				decisionId: 'legacy/D1',
+				selected: [{ optionId: 'pg', label: 'Postgres' }],
+			},
+		]);
+		await page.screenshot({ path: browserScreenshotPath(`rolling-v1-choice-${width}.png`) });
+		await frame.getByRole('button', { name: 'Map', exact: true }).click();
+		const mapBranch = requiredElement(fixture, '#work-map a.ex-tree-go[href$="#delivery"]').closest(
+			'.ex-tree-node',
+		);
+		if (!mapBranch) throw new Error('Missing published section branch.');
+		expect(requiredElement(mapBranch, '.ex-map-count').textContent).toBe(' · 2');
+		await frame.getByRole('button', { name: 'Close Map', exact: true }).click();
+		expect(
+			requiredElement(fixture, '#delivery > .ex-section-count, #delivery .ex-section-count')
+				.textContent,
+		).toContain('2');
+		await fixtureLocator(frame, requiredElement(fixture, '#smaller > summary')).click();
+		await fixtureLocator(frame, requiredElement(fixture, '#story-minor > summary')).click();
+		expect(requiredElement(fixture, '#smaller').hasAttribute('open')).toBe(true);
+		expect(requiredElement(fixture, '#story-minor').hasAttribute('open')).toBe(true);
+		expect(requiredElement(fixture, '#ordinary-notes').hasAttribute('open')).toBe(false);
+		await page.screenshot({ path: browserScreenshotPath(`rolling-v1-story-${width}.png`) });
+	},
+);
+
+test('a settled choice shows the selected record and exports only the reader answer', async (): Promise<void> => {
+	const { document: fixture, frame } = await openFixture('review', '', 'settled-choice.html');
+	await expect.element(frame.getByText('Chosen', { exact: true })).toBeVisible();
+	await frame.getByRole('radio', { name: 'Read the report', exact: true }).click();
+	await frame.getByRole('button', { name: 'Comments (0)', exact: true }).click();
+	expect(readCurrentReview(fixture).answers).toMatchObject([
+		{ questionId: 'reader', selected: [{ optionId: 'read-report', label: 'Read the report' }] },
+	]);
+});
+
+test('a stored comment survives moving its passage into a section item', async (): Promise<void> => {
+	const source = 'comment-section-migration.html';
+	const archived = await openFixture('show-me-work', '', source);
+	const archivedReview = readCurrentReview(archived.document);
+	const targetId = 'evidence--review-p-2';
+	const label = 'Keep the second passage available.';
+	expect(requiredElement(archived.document, `#${targetId}`).textContent).toContain(label);
+	const snapshot = createCommentSnapshot(archivedReview);
+	const key = commentStorageKey(snapshot);
+	const comment = {
+		commentId: 'archived-passage',
+		anchor: { kind: 'entity', targetId, label },
+		body: 'Keep the reference to this passage.',
+		createdAt: '2026-11-24T10:00:00Z',
+		updatedAt: '2026-11-24T10:00:00Z',
+	};
+	localStorage.setItem(key, JSON.stringify({ ...snapshot, comments: [comment] }));
+	try {
+		document.body.replaceChildren();
+		const { document: migrated, frame } = await openFixture(
+			'show-me-work',
+			'',
+			`${source}?mode=migrated`,
+		);
+		const passage = requiredElement(migrated, '#evidence > ex-section-item > p:nth-child(2)');
+		expect(passage.id).toBe(targetId);
+		expect(readCurrentReview(migrated)).toMatchObject({ ...snapshot, comments: [comment] });
+		await frame.getByRole('button', { name: 'Comments (1)', exact: true }).click();
+		await frame.getByRole('button', { name: `Show anchor: ${label}`, exact: true }).click();
+		await expect
+			.element(frame.getByText('The original item is not on this page.', { exact: true }))
+			.not.toBeInTheDocument();
+		expect(
+			requiredElement(passage, '[data-comment-control]').getAttribute('data-comment-count'),
+		).toBe('1');
+
+		document.body.replaceChildren();
+		const edited = await openFixture('show-me-work', '', `${source}?mode=edited`);
+		const editedReview = readCurrentReview(edited.document);
+		expect(editedReview.documentRevision).not.toBe(snapshot.documentRevision);
+		expect(editedReview.comments).toEqual([]);
+	} finally {
+		localStorage.removeItem(key);
+	}
+});
+
+test('a migrated Choice preserves its published option and Details fragment IDs', async (): Promise<void> => {
+	const { document: fixture, frame } = await openFixture('review', '', 'migrated-choice.html');
+	await frame.getByRole('link', { name: 'Archived option link', exact: true }).click();
+	expect(fixture.location.hash).toBe('#old-keep');
+	expect(requiredElement(fixture, '#D1 #old-keep').textContent).toContain(
+		'Keep the archived wording.',
+	);
+	await frame.getByRole('link', { name: 'Archived Details link', exact: true }).click();
+	expect(fixture.location.hash).toBe('#old-keep--choice-details');
+	await expect.element(frame.getByText('The original Details remain reachable.')).toBeVisible();
+	expect(requiredElement(fixture, '#old-keep--choice-details #old-detail-body').id).toBe(
+		'old-detail-body',
+	);
 });
 
 test('editable shortcuts keep native newlines and unified manual-copy/export content retains identities', async (): Promise<void> => {
@@ -378,6 +490,7 @@ test('editable shortcuts keep native newlines and unified manual-copy/export con
 		'false',
 	);
 	await fixtureLocator(frame, requiredElement(fixture, '#layout .ex-choice-summary li')).click();
+	await fixtureLocator(frame, requiredElement(fixture, '#technical')).hover();
 	await fixtureLocator(
 		frame,
 		requiredElement(fixture, '#technical > [data-comment-control]'),
@@ -432,10 +545,14 @@ test('editable shortcuts keep native newlines and unified manual-copy/export con
 
 test('phone anchor reveal dismisses Comments, missing targets stay honest, and old disconnect cannot close new Details', async (): Promise<void> => {
 	await page.viewport(390, 900);
-	const { document: fixture, frame } = await openBoundaryReviewFixture();
+	const { document: fixture, frame } = await openReviewFixture('boundary-sidebar.html');
 	const context = requiredElement(fixture, '#context');
 	context.scrollIntoView({ block: 'center' });
-	await fixtureLocator(frame, requiredElement(context, ':scope > [data-comment-control]')).click();
+	// On a compact reader the exact section action is revealed by keyboard focus.
+	const marker = context.querySelector<HTMLButtonElement>(':scope > button[data-comment-control]');
+	if (!marker) throw new Error('Missing comment button');
+	marker.focus();
+	await userEvent.keyboard('{Enter}');
 	await frame.getByRole('textbox', { name: 'Your comment', exact: true }).fill('Context feedback');
 	await frame.getByRole('button', { name: 'Add comment', exact: true }).click();
 	await frame.getByRole('button', { name: 'Show anchor: Review context', exact: true }).click();
@@ -527,6 +644,7 @@ test('malformed declarations reject visibly without another Comments authority',
 
 test('reconnecting one Comments instance under another revision rejects scope mixing', async (): Promise<void> => {
 	const { document: fixture, frame } = await openBoundaryReviewFixture();
+	await fixtureLocator(frame, requiredElement(fixture, '#technical')).hover();
 	await fixtureLocator(
 		frame,
 		requiredElement(fixture, '#technical > [data-comment-control]'),
@@ -566,10 +684,12 @@ test.each(['dark', 'light'])(
 		if (fixture.documentElement.dataset['theme'] !== theme)
 			await frame.getByRole('button', { name: 'Switch light or dark theme', exact: true }).click();
 		await fixtureLocator(frame, requiredElement(fixture, '#layout .ex-choice-summary li')).click();
-		await fixtureLocator(
-			frame,
-			requiredElement(fixture, '#technical > [data-comment-control]'),
-		).click();
+		await fixtureLocator(frame, requiredElement(fixture, '#technical')).hover();
+		const marker = fixture.querySelector<HTMLButtonElement>('#technical > [data-comment-control]');
+		if (!marker) throw new Error('Missing option comment button');
+		expect(fixture.defaultView?.getComputedStyle(marker).opacity).toBe('0');
+		marker.focus();
+		await userEvent.keyboard('{Enter}');
 		await frame.getByRole('textbox', { name: 'Your comment', exact: true }).fill('Theme feedback');
 		await frame.getByRole('button', { name: 'Add comment', exact: true }).click();
 		const panel = requiredElement(fixture, 'dialog[open]');

@@ -170,8 +170,7 @@ a.chip:focus-visible {
 
 /* tables */
 .tbl,
-.ex-table-scroll,
-.ex-explorer-table-scroll {
+.ex-table-scroll {
 	border: 1px solid var(--table-border);
 	border-radius: var(--radius-md);
 }
@@ -188,14 +187,14 @@ tbody {
 	background: var(--surface-page);
 }
 /* Round the native frame without inserting an ancestor into saved comment paths. */
-table:not(.tbl table, .ex-table-scroll table, .ex-explorer-table-scroll table) {
+table:not(.tbl table, .ex-table-scroll table) {
 	border-collapse: separate;
 	border-spacing: 0;
 	border: 1px solid var(--table-border);
 	border-radius: var(--radius-md);
 	overflow: clip;
 }
-table:not(.tbl table, .ex-table-scroll table, .ex-explorer-table-scroll table)
+table:not(.tbl table, .ex-table-scroll table)
 	:is(thead > tr:last-child, tbody > tr:first-child:has(th):not(:has(td)))
 	> th {
 	border-bottom: 1px solid var(--table-border);

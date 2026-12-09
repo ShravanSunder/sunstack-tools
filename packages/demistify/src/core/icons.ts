@@ -1,3 +1,54 @@
+/** Entity identity is independent of workflow status. The same icon and palette token serve every reader. */
+export const readerEntityVisuals = {
+	initiative: { icon: 'rocket', color: 'tone-note' },
+	project: { icon: 'kanban', color: 'tone-tldr' },
+	milestone: { icon: 'flag', color: 'tone-question' },
+	deliverable: { icon: 'package', color: 'tone-added' },
+	decision: { icon: 'scales', color: 'tone-decision' },
+	workLog: { icon: 'clock', color: 'tone-note' },
+	lead: { icon: 'user', color: 'tone-decision' },
+	requirements: { icon: 'target', color: 'tone-note' },
+	specification: { icon: 'article', color: 'tone-note' },
+	program: { icon: 'code', color: 'tone-note' },
+	verification: { icon: 'shield-check', color: 'tone-note' },
+} as const;
+
+export const readerMetadataIcons = {
+	project: readerEntityVisuals.project.icon,
+	milestone: readerEntityVisuals.milestone.icon,
+	lead: readerEntityVisuals.lead.icon,
+} as const;
+
+export const badgeIconNames = Object.values(readerEntityVisuals).map(({ icon }) => icon);
+
+export type ReaderEntityIcon =
+	(typeof readerEntityVisuals)[keyof typeof readerEntityVisuals]['icon'];
+
+export function readerPageKindIcon(kind: string | undefined): ReaderEntityIcon | undefined {
+	switch (kind) {
+		case 'home':
+			return readerEntityVisuals.initiative.icon;
+		case 'overview':
+			return readerEntityVisuals.project.icon;
+		case 'requirements':
+			return readerEntityVisuals.requirements.icon;
+		case 'specification':
+			return readerEntityVisuals.specification.icon;
+		case 'program-design':
+			return readerEntityVisuals.program.icon;
+		case 'verification':
+		case 'verification-design':
+			return readerEntityVisuals.verification.icon;
+		case 'decisions':
+			return readerEntityVisuals.decision.icon;
+		case 'work-log':
+			return readerEntityVisuals.workLog.icon;
+		case undefined:
+		default:
+			return undefined;
+	}
+}
+
 export function createPhosphorIcon(iconName: string): HTMLElement {
 	const icon = document.createElement('i');
 	icon.className = `ph ph-${iconName}`;
@@ -17,6 +68,12 @@ export function createIconButton(
 	button.title = label;
 	button.append(createPhosphorIcon(iconName));
 	button.addEventListener('click', action);
+	return button;
+}
+
+export function createPanelCloseButton(label: string, close: () => void): HTMLButtonElement {
+	const button = createIconButton('x', label, close);
+	button.classList.add('ex-panel-close');
 	return button;
 }
 

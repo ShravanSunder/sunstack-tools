@@ -16,8 +16,242 @@
   to stderr while preserving stdout format and exit status.
 - Rust consumers handle the new field/check/refusal variants and the `Document`
   field's projection member. `RulebookIncompleteReason` is now cloned or borrowed
-  because typed admission diagnostics carry payloads. Generated SDK contracts must
-  be regenerated from the Rust schema when integrating these additions.
+  because typed admission diagnostics carry payloads. Regenerated SDK declarations,
+  schemas and exact-integer metadata carry the additions at contract revision 25.
+## 0.25.1
+
+- SDK inference checks `SUNSTACK_OPENROUTER_API_KEY` first, then
+  `OPENROUTER_API_KEY`. It uses environment credentials only.
+- Missing SDK credentials produce diagnostics that tell callers which variables
+  to set. Local checks continue to run.
+- CLI inference retains its OS credential store fallback.
+- SDK contract revision 24 makes `single_group` explicit in related-unit
+  declarations. Diff evidence reports when scan limits make coverage incomplete.
+
+## 0.25.0
+
+- Publish the TypeScript SDK and native addons for Apple Silicon macOS and
+  ARM64 and x64 glibc Linux. The CLI and SDK packages share version 0.25.0.
+- Add `@sunstack/sdk/rules` for rule-set loading, evidence inspection, request
+  preview and evaluation. Register custom JSONL transcript adapters and inspect
+  their evidence alongside Codex and Claude Code transcripts. Adapter mappings
+  can also use Draft 2020-12 JSON Schema output from producers such as Zod.
+- SDK contract revision 23 carries the rule and evidence outcomes. Use matching
+  SDK wrapper and native addon packages when reading saved SDK documents.
+
+## 0.24.0
+
+- Rule cases can select an exact original-source byte range with optional
+  `bytes: [start, end]`, using an inclusive start and exclusive end. Required
+  reported first and last lines remain part of the identity, so adjacent ast-grep matches
+  on one line can be selected independently. Offsets count bytes in the original
+  UTF-8 source. With `bytes`, `text_sha256` hashes exactly those archived bytes;
+  omitting `bytes` keeps whole-line hashes, including line endings, and the
+  existing matching behavior.
+- Validate every selected archived range before dispatch, retain stale cases
+  without creating model demand, and preserve byte identity through prepared
+  and scored reports and revision-local saved-result readback. Invalid geometry
+  and known captured bounds are refused before direct model dispatch.
+- Align the CLI, SDK wrapper and six addon packages to 0.24.0. SDK contract
+  revision 22 adds required actual execution-owner byte tuples and optional
+  binding tuples as readonly bigint pairs. Saved revision-20 and revision-21
+  SDK documents are incompatible and refused before payload decoding; use
+  matching wrapper and addon versions. SDK npm publication remains separate
+  from this CLI release.
+
+## 0.23.0
+
+- Continue independent local checks during ordinary runs without a model
+  credential. Reached judged work, unavailable gates and blocked selected content
+  retain explicit unavailable reasons; partial evaluation exits 3 with its findings
+  and source identities. Unavailable work creates no provider attempt or request.
+- Keep model-backed evidence listing and SDK inspection's credential guard,
+  explicit preparation, admission, empty scopes and cancellation boundaries.
+  Selected cases retain unavailable dispositions and actual result links under
+  the existing case exit policy.
+- Align the CLI, SDK and six addons to 0.23.0 / SDK contract revision 20.
+  Generated readonly unavailable unions require their Rust-owned reasons and
+  expose separate full-width category counts. Native document decoding checks
+  the count snapshot against retained assessment and coverage facts.
+
+## 0.22.4
+
+- Bind selected rule pieces and filter folders before creating their execution
+  requests. `lint cases` applies its case file and `--set`; repeatable `--case`
+  IDs intersect that set and unknown IDs are refused. Different IDs may bind to
+  one owner without repeating its request. Selected gated rules retain their
+  filter dependencies, and explicit filter cases need no selected gated rule.
+- Report selected, excluded, unmatched, ambiguous, stale, pending, incomplete
+  and cancelled bindings explicitly. Shared evidence-selection prerequisites
+  keep their existing ownership; selected request contents and budgets retain
+  ordinary lint semantics.
+- Expose the same label-free `case_selection` through typed SDK `run`, with
+  exact integer transport and report readback at contract revision 19. Omitting
+  selection preserves ordinary behavior; an explicit empty list selects no
+  execution owners. Align the CLI, SDK and six addons to 0.22.4.
+
+## 0.22.3
+
+- Measure HTML fields directly as HTML text content, preserving blank lines in
+  details/pre/code blocks and configured text attributes. Word-count gates and
+  finding placeholders use each field's evidence language, including document
+  fields and Markdown islands. Already-projected HTML headings count as plain
+  text, retaining literal angle brackets. Markdown and piece-count behavior stay unchanged.
+- Align the SDK and six platform package versions to 0.22.3; the wire contract
+  remains revision 18.
+
+## 0.22.2
+
+- Collect ordered, deduplicated regex matches from a piece or a named text field with `captures`; compose captured IDs with document filters.
+- Attach following AST siblings to document and same-file matches with explicit boundaries and caps; propagate cap cuts through derived fields and pass guards.
+- Regenerate the SDK contract at revision 18. Complete wire values omit the new default-false `cut` flag; Rust list constructors now supply `cut: false`, and manual document/same-file source constructors supply `attach: None`.
+
+## 0.22.1
+
+Release date: 2026-11-14.
+
+- HTML and Markdown section-unit selections accept `levels`, a nonempty list of
+  distinct heading levels from 1 through 6. It intersects visible-text filters before match
+  limits apply, including ATX/setext headings and embedded Markdown islands.
+  Selected section kinds can govern prefixes and scoped containment across
+  sibling subsections without changing original outline spans or child boundaries.
+  Omitted levels preserve existing configs; paragraph/list/call-site combinations
+  with levels are refused.
+- Rust unit-selection `Unit` variants add optional `levels: HeadingLevels`;
+  manually constructed unfiltered selections use `levels: None`. The SDK and six
+  platform packages align to 0.22.1 / contract revision 17 with regenerated declarations.
+- Fix release fresh-install-smoke setup by using the existing
+  `actions/upload-artifact@v7` reference for SDK registry logs; the prior `@v8`
+  reference was unavailable. All remaining workflow action refs were verified upstream.
+
+## 0.22.0
+
+Release date: 2026-11-14.
+
+- Resolve a path target's `as_kind` at its fragment, including cached target files
+  and containing pieces. Missing anchored kinds are unavailable with
+  `target_kind_missing`; file openings and no-fragment behavior stay unchanged.
+- Add `containing` to `document` and `same_file` fields. A scalar or list-valued
+  subject field filters raw matches by the shared whole-token rule. Empty lists
+  remain available facts, and unavailable needles propagate. Candidate-path
+  resolution, raw spans and old configurations retain their behavior.
+- Markdown-island pieces can read enclosing HTML rule/kind context and native
+  heading paths, plus HTML section prefixes, using original source containment.
+  Other ordinary cross-language directions remain refused.
+- Align the SDK and six platform packages to 0.22.0 / contract revision 16,
+  regenerating declarations from the Rust field and unavailable-reason contracts.
+
+## 0.21.2
+
+Release date: 2026-11-14.
+
+- Publish the TypeScript SDK and its six native addon packages from the CLI's
+  release tag using npm trusted publishing, after all addon builds and candidate
+  installs pass. PR CI dry-runs all seven packages and checks their contents and
+  platform metadata. Release smoke installs the SDK by version from npm on
+  Linux and macOS. First publication requires owner bootstrap and per-package
+  trusted-publisher setup before enabling the SDK publishing variable.
+- Align the CLI, SDK and six addon packages to 0.21.2; contract revision 15 stays.
+
+## 0.21.1
+
+Release date: 2026-11-14.
+
+- Bind every exact marker in a trailing same-line run to the same existing
+  Markdown host and comment-free standard text. Spaces and tabs may separate
+  markers; heading adjacency is checked before the first marker. Each marker
+  retains its own original source coordinates. Escapes, code exclusions, prefix
+  selection and duplicate-ID refusals still apply. Existing single-marker
+  bindings and public contract shapes remain unchanged.
+- Align the SDK and six platform packages to 0.21.1; contract revision 15 stays.
+
+## 0.21.0
+
+Release date: 2026-11-14.
+
+- Add `word_count` and `piece_count` decision tools with exclusive `at_least`,
+  `at_most` and `greater_than` integer bounds. A scalar field name or nonempty
+  list of distinct names selects values to sum. Word counts use complete
+  captured text content with markup removed, including inline HTML text
+  attributes. Counts are independent of asking-view cuts and pending siblings;
+  unavailable measured fields stay incomplete. Piece counts count captured list
+  entries, including empty text.
+- Scoped fields add `section_own`, a nonempty list of configured outline kinds.
+  It ends the nearest section at the next configured heading regardless of level,
+  including HTML/Markdown boundaries, so parents cannot borrow child pictures.
+  Existing section/prefix scopes retain their meanings. Rust `SectionScope`
+  adds `Own`; callers use `kinds()` instead of the former scalar `kind()`.
+- Findings support `{{word_count:field}}` and `{{piece_count:field}}`, including
+  comma-separated field sums. Existing raw fields, spans and result shapes stay
+  unchanged. The README adds an executable HTML/Markdown section-picture rule.
+- Rust `DecisionMechanicalTool` adds `WordCount` and `PieceCount`, with
+  `MeasureFields` and `CountBound` contracts. The matching TypeScript SDK and six
+  addons use release 0.21.0 / contract revision 15; earlier saved revisions are
+  explicit incompatibilities.
+- Manually constructed Rust `DecisionGraph` values supply `html_settings`;
+  admitted graphs inherit the project's existing HTML text conventions.
+
+## 0.20.1
+
+Release date: 2026-11-14.
+
+- The 0.20.0 release build failed; republished as 0.20.1. CLI distribution
+  builds only its selected package, excluding the SDK's Node cdylib on musl.
+  The SDK's independent addon workflow is unchanged.
+
+## 0.20.0
+
+Release date: 2026-11-13.
+
+- `lint --init` writes a complete mechanical starter: config, rulebook, rule
+  entry, ast-grep project and sample. Existing config or starter paths are
+  refused without overwriting files. The sample runs locally with no model
+  requests; the README includes executable picture and requirement-ID examples.
+- Missing `decision_model` diagnostics explain its purpose and that a configured
+  model name sends no requests for mechanical-only rules. The field remains
+  required; asking and selection behavior is unchanged.
+- Successful human runs with warnings explain exit 0 and whether an explicit
+  `--max-warnings` limit was set. JSON status, report shape and exit policies are
+  unchanged. Rust callers can use `render_with_warning_limit` to pass their limit.
+- Document fields accept ordered candidate paths, choosing the first existing
+  file and recording its path. Missing documents have a `missing_document` state
+  with candidate paths; `complete` returns no so a rule can skip or nudge.
+  Read, containment and budget failures remain incomplete. Scalar successful
+  document fields retain their existing text-list output. Rust `FieldSource`
+  uses `DocumentCandidates`; `FieldValue` adds `Document` and `MissingDocument`.
+- The TypeScript SDK and its six platform packages align with 0.20.0. Generated
+  declarations and exact codec metadata carry both document states and candidate
+  paths under SDK contract revision 14. Older saved revisions remain explicit
+  incompatibilities; no migration is guessed.
+
+## 0.19.0
+
+Release date: 2026-11-13.
+
+- Add scoped `inside` fields collecting final pieces of a configured kind from
+  the subject's nearest containing section or its prefix. Matching crosses
+  evidence languages through original spans; fields retain full raw piece texts
+  and provenance in source order. Empty results, unavailable context and pending
+  selections remain distinct. Existing unscoped fields are unchanged.
+- Rust `FieldSource` adds `ScopedInside { kind, scope }`, serialized as
+  `from: "inside"` with a required `scope`. Exhaustive consumers must handle it;
+  the public `SectionScope` enum selects `section` or `section_prefix`.
+
+## 0.18.0
+
+Release date: 2026-11-13.
+
+- Add opt-in `evidence.html.embedded_markdown` selectors for HTML tags and exact
+  attribute values. Markdown AST rules and native units can inspect each selected
+  element's inner source, retaining original HTML identity, byte ranges and
+  line/column coordinates. Markdown section and sibling fields stay in their
+  island; fenced Mermaid diagrams use the existing Markdown fence kind.
+- Configured catalogs interleave HTML and Markdown pieces by file and source
+  start. Omitted settings preserve existing selection, serialized defaults and
+  kind-first ordering. Only closed, outermost selected elements produce islands;
+  the engine has no built-in wrapper or MIME-type convention.
+- Rust callers constructing `HtmlEvidenceSettings` directly must supply the new
+  `embedded_markdown` field or use defaults. JSON configs can omit the field.
 
 ## 0.17.0
 

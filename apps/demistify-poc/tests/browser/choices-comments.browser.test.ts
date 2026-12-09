@@ -2,10 +2,15 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 
 import { commentStorageKey } from '../../../../packages/demistify/src/core/comment-store.ts';
+import { browserScreenshotPath } from './browser-evidence.ts';
 import { fixtureLocator, requiredElement } from './fixture-page.ts';
 import { readChoiceResponse, readCurrentReview, openReviewFixture } from './review-fixture.ts';
 
 const identity = { documentId: 'demistify-choice-fixture', documentRevision: 'r1' };
+function controlCenter(control: Element): { x: number; y: number } {
+	const bounds = control.getBoundingClientRect();
+	return { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 };
+}
 beforeEach((): void => {
 	localStorage.removeItem(commentStorageKey(identity));
 });
@@ -15,9 +20,19 @@ afterEach(async (): Promise<void> => {
 	await page.viewport(1600, 1000);
 });
 
+function expectToolbarCommentCount(fixture: Document): void {
+	const trigger = requiredElement(fixture, '.ex-comments-trigger');
+	const triggerBounds = trigger.getBoundingClientRect();
+	const countBounds = requiredElement(trigger, '.ex-comments-count').getBoundingClientRect();
+	expect(countBounds.top).toBeGreaterThanOrEqual(0);
+	expect(countBounds.top).toBeGreaterThanOrEqual(triggerBounds.top - 3);
+	expect(countBounds.right).toBeCloseTo(triggerBounds.right, 0);
+}
+
 test('a selected option and its comment share one title in the review rail', async (): Promise<void> => {
 	const { document: fixture, frame } = await openReviewFixture();
 	await frame.getByRole('radio', { name: 'Layout only', exact: true }).click();
+	await fixtureLocator(frame, requiredElement(fixture, '#layout')).hover();
 	await fixtureLocator(frame, requiredElement(fixture, '#layout > [data-comment-control]')).click();
 	await frame
 		.getByRole('textbox', { name: 'Your comment', exact: true })
@@ -31,9 +46,251 @@ test('a selected option and its comment share one title in the review rail', asy
 	expect(readCurrentReview(fixture).comments).toHaveLength(1);
 });
 
+test.each([
+	{ width: 1600, theme: 'dark' },
+	{ width: 1600, theme: 'light' },
+	{ width: 390, theme: 'dark' },
+	{ width: 390, theme: 'light' },
+])(
+	'saved Choice comment count stays inside its circle at $width $theme',
+	async ({ width, theme }): Promise<void> => {
+		await page.viewport(width, 900);
+		const { document: fixture, frame } = await openReviewFixture();
+		fixture.documentElement.dataset['theme'] = theme;
+		const option = requiredElement(fixture, '#technical');
+		const marker = requiredElement(option, ':scope > .ex-entity-comment');
+		const original = marker.getBoundingClientRect();
+		if (width === 390) {
+			await frame.getByRole('button', { name: 'Comments (0)', exact: true }).click();
+			await frame
+				.getByRole('checkbox', { name: 'Show comment markers on the page', exact: true })
+				.click();
+		} else await fixtureLocator(frame, option).hover();
+		await frame.getByRole('button', { name: 'Comment on Technical scope', exact: true }).click();
+		await frame
+			.getByRole('textbox', { name: 'Your comment', exact: true })
+			.fill('Keep the checked boundary.');
+		await frame.getByRole('button', { name: 'Add comment', exact: true }).click();
+		await frame.getByRole('button', { name: 'Close comments', exact: true }).click();
+		await expect
+			.element(frame.getByRole('button', { name: 'Comment on Technical scope (1)', exact: true }))
+			.toBeVisible();
+		await frame
+			.getByRole('button', { name: 'Open details for Technical scope', exact: true })
+			.click();
+		const bounds = marker.getBoundingClientRect();
+		expect(bounds.width).toBe(original.width);
+		expect(bounds.height).toBe(original.height);
+		expect(marker.scrollWidth).toBeLessThanOrEqual(marker.clientWidth);
+		expect(marker.scrollHeight).toBeLessThanOrEqual(marker.clientHeight);
+		if (width === 1600) {
+			const markerCenter = controlCenter(marker);
+			const card = option.getBoundingClientRect();
+			expect(Math.abs(markerCenter.x - card.right)).toBeLessThan(2);
+			expect(Math.abs(markerCenter.y - card.top)).toBeLessThan(2);
+		}
+		await page.screenshot({
+			path: browserScreenshotPath(`saved-comment-circle-${width}-${theme}.png`),
+		});
+	},
+);
+
+test.each(['dark', 'light'])(
+	'desktop %s review centers diagram controls on the boundary and reveals only the hovered target',
+	async (theme): Promise<void> => {
+		const { document: fixture, frame } = await openReviewFixture();
+		fixture.documentElement.dataset['theme'] = theme;
+		const paragraph = requiredElement(fixture, '#first-passage');
+		const diagram = fixture.createElement('ex-mermaid');
+		diagram.setAttribute('label', 'Review diagram');
+		diagram.innerHTML = '<script type="text/plain">flowchart LR\nA[Start] --> B[Finish]</script>';
+		paragraph.after(diagram);
+		diagram.scrollIntoView({ block: 'center' });
+		await expect.poll(() => diagram.querySelector(':scope > svg') !== null).toBe(true);
+		// Comments index newly rendered diagrams in a scheduled frame.
+		await expect
+			.poll(() => diagram.querySelector(':scope > .ex-entity-comment') !== null)
+			.toBe(true);
+		const marker = requiredElement(diagram, ':scope > .ex-entity-comment');
+		const fullscreen = requiredElement(diagram, ':scope > .ex-inspect-controls');
+		const paragraphMarker = requiredElement(paragraph, ':scope > .ex-entity-comment');
+		const opacity = (element: Element): string =>
+			fixture.defaultView?.getComputedStyle(element).opacity ?? '';
+
+		await frame.getByRole('button', { name: 'Comments (0)', exact: true }).hover();
+		await expect.poll(() => opacity(marker)).toBe('0');
+		await expect.poll(() => opacity(fullscreen)).toBe('0');
+		await fixtureLocator(frame, diagram).hover();
+		await expect.poll(() => opacity(marker)).toBe('1');
+		await expect.poll(() => opacity(fullscreen)).toBe('1');
+		expect(opacity(paragraphMarker)).toBe('0');
+		const edge = diagram.getBoundingClientRect();
+		expect(controlCenter(marker).x).toBeCloseTo(edge.right, 0);
+		expect(controlCenter(marker).y).toBeCloseTo(edge.top, 0);
+		expect(controlCenter(fullscreen).x).toBeCloseTo(edge.right, 0);
+		expect(controlCenter(fullscreen).y).toBeGreaterThan(controlCenter(marker).y);
+		const expand = requiredElement(fullscreen, 'button');
+		const optionMarker = requiredElement(fixture, '#technical > .ex-entity-comment');
+		for (const control of [marker, expand]) {
+			const bounds = control.getBoundingClientRect();
+			expect(bounds.width).toBeCloseTo(optionMarker.getBoundingClientRect().width, 0);
+			expect(bounds.height).toBeCloseTo(bounds.width, 0);
+			expect(fixture.defaultView?.getComputedStyle(control).borderRadius).toBe('50%');
+		}
+		expect(controlCenter(paragraphMarker).x).toBeCloseTo(
+			paragraph.getBoundingClientRect().right,
+			0,
+		);
+		expect(controlCenter(paragraphMarker).y).toBeCloseTo(paragraph.getBoundingClientRect().top, 0);
+		await page.screenshot({
+			path: browserScreenshotPath(`reader-comment-gutter-desktop-${theme}.png`),
+		});
+
+		await fixtureLocator(frame, marker).click();
+		await frame.getByRole('textbox', { name: 'Your comment', exact: true }).fill('A diagram note.');
+		await frame.getByRole('button', { name: 'Add comment', exact: true }).click();
+		await frame.getByRole('button', { name: 'Close comments', exact: true }).click();
+		await fixtureLocator(frame, paragraph).click();
+		await expect.poll(() => opacity(marker)).toBe('1');
+		await expect.poll(() => opacity(fullscreen)).toBe('0');
+		await expect
+			.poll(() => Math.abs(controlCenter(marker).x - diagram.getBoundingClientRect().right))
+			.toBeLessThan(1);
+		expect(readCurrentReview(fixture).comments[0]?.anchor.targetId).toBe(diagram.id);
+	},
+);
+
+test.each(['dark', 'light'])(
+	'phone-width %s review hides markers until requested and can compose from a tapped paragraph',
+	async (theme): Promise<void> => {
+		await page.viewport(390, 850);
+		const { document: fixture, frame } = await openReviewFixture();
+		fixture.documentElement.dataset['theme'] = theme;
+		const paragraph = requiredElement(fixture, '#first-passage');
+		const paragraphMarker = requiredElement(paragraph, ':scope > .ex-entity-comment');
+		const choiceMarker = requiredElement(fixture, '#technical > .ex-entity-comment');
+		const opacity = (element: Element): string =>
+			fixture.defaultView?.getComputedStyle(element).opacity ?? '';
+		expect(opacity(paragraphMarker)).toBe('0');
+		expect(opacity(choiceMarker)).toBe('0');
+		expect(fixture.defaultView?.getComputedStyle(paragraph).paddingInlineEnd).toBe('0px');
+		await fixtureLocator(frame, requiredElement(fixture, '#technical')).hover();
+		expect(opacity(choiceMarker)).toBe('0');
+
+		await frame.getByRole('button', { name: 'Comments (0)', exact: true }).click();
+		await frame
+			.getByRole('checkbox', { name: 'Show comment markers on the page', exact: true })
+			.click();
+		await expect.poll(() => opacity(paragraphMarker)).toBe('1');
+		await expect.poll(() => opacity(choiceMarker)).toBe('1');
+		await frame.getByRole('button', { name: 'Comments (0)', exact: true }).click();
+		await frame
+			.getByRole('checkbox', { name: 'Show comment markers on the page', exact: true })
+			.click();
+		await expect.poll(() => opacity(paragraphMarker)).toBe('0');
+		expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(
+			fixture.documentElement.clientWidth,
+		);
+		await page.screenshot({
+			path: browserScreenshotPath(`reader-comment-markers-phone-${theme}.png`),
+		});
+
+		await commands.tapReviewTarget('#first-passage');
+		const tapAction = frame.getByRole('button', { name: 'Comment on this block', exact: true });
+		await expect.element(tapAction).toBeVisible();
+		const button = requiredElement(fixture, '.ex-block-comment-action');
+		expect(button.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			requiredElement(fixture, '#second-passage').getBoundingClientRect().top,
+		);
+		await page.screenshot({ path: browserScreenshotPath(`reader-comment-tap-phone-${theme}.png`) });
+		await tapAction.click();
+		await frame
+			.getByRole('textbox', { name: 'Your comment', exact: true })
+			.fill('A paragraph note.');
+		await frame.getByRole('button', { name: 'Add comment', exact: true }).click();
+		expect(readCurrentReview(fixture).comments[0]?.anchor.targetId).toBe(paragraph.id);
+		await frame.getByRole('button', { name: 'Close comments', exact: true }).click();
+		await expect
+			.element(frame.getByRole('button', { name: 'Comments (1)', exact: true }))
+			.toBeVisible();
+		expectToolbarCommentCount(fixture);
+		await page.screenshot({
+			path: browserScreenshotPath(`reader-comment-count-phone-${theme}.png`),
+		});
+		await fixtureLocator(frame, requiredElement(fixture, 'h1')).hover();
+		await expect.poll(() => opacity(paragraphMarker)).toBe('0');
+		const view = fixture.defaultView;
+		if (!view) throw new Error('Missing review window');
+		// Legacy touch clicks can arrive as a plain MouseEvent.
+		paragraph.dispatchEvent(
+			new view.PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }),
+		);
+		paragraph.dispatchEvent(new view.MouseEvent('click', { bubbles: true, detail: 1 }));
+		await expect.element(tapAction).toBeVisible();
+	},
+);
+
+test('a code comment leaves its inspection buttons clear', async (): Promise<void> => {
+	const { document: fixture, frame } = await openReviewFixture();
+	const code = fixture.createElement('ex-code');
+	code.setAttribute('label', 'Review command');
+	code.innerHTML = '<script type="text/plain">cargo test</script>';
+	requiredElement(fixture, '#first-passage').after(code);
+	await expect.poll(() => code.querySelector(':scope > .ex-entity-comment')).not.toBeNull();
+	await fixtureLocator(frame, code).hover();
+	const marker = requiredElement(code, ':scope > .ex-entity-comment');
+	const actions = requiredElement(code, ':scope > .ex-inspect-controls');
+	expect(actions.getBoundingClientRect().right).toBeLessThan(marker.getBoundingClientRect().left);
+	await frame.getByRole('button', { name: 'Expand Review command', exact: true }).click();
+	await expect
+		.element(frame.getByRole('dialog', { name: 'Review command', exact: true }))
+		.toBeVisible();
+});
+
+test('a compact choice detail keeps an unmarked diagram’s Fullscreen button available', async (): Promise<void> => {
+	await page.viewport(390, 850);
+	const { document: fixture, frame } = await openReviewFixture();
+	await frame
+		.getByRole('button', { name: 'Open details for Technical scope', exact: true })
+		.click();
+	const diagram = requiredElement(fixture, '#scope-diagram');
+	diagram.scrollIntoView({ block: 'center' });
+	await expect.poll(() => diagram.querySelector('svg')).not.toBeNull();
+	expect(diagram.querySelector(':scope > .ex-entity-comment')).toBeNull();
+	const actions = requiredElement(diagram, ':scope > .ex-inspect-controls');
+	expect(fixture.defaultView?.getComputedStyle(actions).opacity).toBe('1');
+	await frame.getByRole('button', { name: 'Expand Review ownership', exact: true }).click();
+	await expect
+		.element(frame.getByRole('dialog', { name: 'Review ownership', exact: true }))
+		.toBeVisible();
+});
+
+test('tapping a labelled table cell puts the comment action below the table', async (): Promise<void> => {
+	await page.viewport(390, 850);
+	const { document: fixture, frame } = await openReviewFixture();
+	const table = fixture.createElement('table');
+	table.innerHTML =
+		'<tbody><tr><td id="tap-cell" data-comment-label="Selected cell">Cell contents</td></tr></tbody>';
+	requiredElement(fixture, 'ex-document').append(table);
+	await expect.poll(() => table.querySelector('#tap-cell > .ex-entity-comment')).not.toBeNull();
+	await commands.tapReviewTarget('#tap-cell');
+	const action = frame.getByRole('button', { name: 'Comment on this block', exact: true });
+	await expect.element(action).toBeVisible();
+	const button = requiredElement(fixture, '.ex-block-comment-action');
+	expect(button.closest('table')).toBeNull();
+	expect(button.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+		table.getBoundingClientRect().bottom,
+	);
+	await action.click();
+	await expect
+		.element(frame.getByRole('heading', { name: 'Selected cell', exact: true }))
+		.toBeVisible();
+});
+
 test('reopening a node edits its saved comment instead of adding another', async (): Promise<void> => {
 	const { document: fixture, frame } = await openReviewFixture();
 	const node = requiredElement(fixture, '#layout > [data-comment-control]');
+	await fixtureLocator(frame, requiredElement(fixture, '#layout')).hover();
 	await fixtureLocator(frame, node).click();
 	await frame.getByRole('textbox', { name: 'Your comment', exact: true }).fill('First note');
 	await frame.getByRole('button', { name: 'Add comment', exact: true }).click();
@@ -52,6 +309,27 @@ test('reopening a node edits its saved comment instead of adding another', async
 		commentId: original?.commentId,
 		body: 'Edited note\nSecond line',
 	});
+});
+
+test('new choices expose their comment controls in the island-ready event', async (): Promise<void> => {
+	const { document: fixture } = await openReviewFixture();
+	const root = requiredElement(fixture, 'ex-document');
+	const choice = fixture.createElement('ex-choice');
+	choice.id = 'new-feedback-choice';
+	choice.setAttribute('title', 'Which sample?');
+	choice.innerHTML = `<ex-option id="new-feedback-option" title="First sample">
+		<template slot="summary">A sample with a comment target.</template>
+	</ex-option>`;
+
+	const ready = new Promise<number>((resolve) => {
+		root.addEventListener('island-ready', (event): void => {
+			if (event.target === choice)
+				resolve(choice.querySelectorAll('#new-feedback-option > [data-comment-control]').length);
+		});
+	});
+	root.append(choice);
+
+	await expect(ready).resolves.toBe(1);
 });
 
 test('choice cards, table rows and inline details keep one stable option comment target', async (): Promise<void> => {
@@ -77,6 +355,7 @@ test('body, native controls and repainted Comment SVG keep answer and action sem
 	expect(readChoiceResponse(choice).selected).toEqual([
 		{ optionId: 'layout', label: 'Layout only' },
 	]);
+	await fixtureLocator(frame, requiredElement(fixture, '#technical')).hover();
 	await fixtureLocator(
 		frame,
 		requiredElement(fixture, '#technical > [data-comment-control] svg'),
@@ -110,8 +389,8 @@ test('body, native controls and repainted Comment SVG keep answer and action sem
 	).toEqual(['desktop-check', 'phone-check']);
 });
 
-test('choice typography and title-adjacent Details use the real native inspector and preserve the outline', async (): Promise<void> => {
-	const { document: fixture, frame } = await openReviewFixture();
+test('explicit sidebar Details stays right-aligned and preserves the outline', async (): Promise<void> => {
+	const { document: fixture, frame } = await openReviewFixture('sidebar.html');
 	const target = requiredElement(fixture, '#technical');
 	const label = requiredElement(target, '.ex-choice-label');
 	const button = requiredElement(target, '.ex-choice-details-button');
@@ -124,6 +403,10 @@ test('choice typography and title-adjacent Details use the real native inspector
 	expect(button.querySelector('.ph-article')).not.toBeNull();
 	expect(button.getBoundingClientRect().width).toBeGreaterThan(32);
 	expect(button.getBoundingClientRect().height).toBe(32);
+	expect(button.getBoundingClientRect().right).toBeCloseTo(
+		requiredElement(target, '.ex-choice-title-row').getBoundingClientRect().right,
+		0,
+	);
 	expect(button.getBoundingClientRect().left - label.getBoundingClientRect().right).toBeCloseTo(
 		8,
 		0,
@@ -149,6 +432,74 @@ test('choice typography and title-adjacent Details use the real native inspector
 	expect(fixture.activeElement?.getAttribute('aria-label')).toBe(
 		'Open details for Technical scope',
 	);
+});
+
+test('default beside-card Details closes back to the same trigger and leaves selection unchanged', async (): Promise<void> => {
+	const { document: fixture, frame } = await openReviewFixture();
+	const choice = requiredElement(fixture, '#scope-question');
+	const option = requiredElement(choice, '#technical');
+	const marker = requiredElement(option, ':scope > .ex-entity-comment');
+	expect(choice.getBoundingClientRect().width).toBeLessThanOrEqual(761);
+	const card = option.getBoundingClientRect();
+	expect(Math.abs(controlCenter(marker).x - card.right)).toBeLessThan(2);
+	expect(Math.abs(controlCenter(marker).y - card.top)).toBeLessThan(2);
+	expect(fixture.defaultView?.getComputedStyle(marker).opacity).toBe('0');
+	const trigger = frame.getByRole('button', {
+		name: 'Open details for Technical scope',
+		exact: true,
+	});
+	const close = frame.getByRole('button', { name: 'Close details', exact: true });
+	await frame.getByRole('radio', { name: 'Layout only', exact: true }).click();
+	await trigger.click();
+	await expect.element(close).toBeVisible();
+	expect(choice.getBoundingClientRect().width).toBeGreaterThan(761);
+	const panel = requiredElement(fixture, '#technical--choice-details');
+	expect(marker.getBoundingClientRect().right).toBeLessThan(panel.getBoundingClientRect().left);
+	expect(
+		requiredElement(fixture, '#technical .ex-choice-details-button').getAttribute('aria-expanded'),
+	).toBe('true');
+	await close.click();
+	expect(panel.hasAttribute('hidden')).toBe(true);
+	expect(choice.getBoundingClientRect().width).toBeLessThanOrEqual(761);
+	expect(fixture.activeElement?.getAttribute('aria-label')).toBe(
+		'Open details for Technical scope',
+	);
+	expect(
+		readChoiceResponse(requiredElement(fixture, '#scope-question')).selected[0]?.optionId,
+	).toBe('layout');
+	const view = fixture.defaultView;
+	if (!view) throw new Error('Choice frame has no window.');
+	view.location.hash = 'scope-diagram';
+	await expect.element(close).toBeVisible();
+	await expect
+		.poll((): boolean => Boolean(fixture.querySelector('#scope-diagram > svg')))
+		.toBe(true);
+	const paragraph = requiredElement(fixture, '#technical--choice-details p');
+	const quote = fixture.createRange();
+	quote.selectNodeContents(paragraph);
+	view.getSelection()?.addRange(quote);
+	await frame.getByRole('button', { name: 'Comment on selected text', exact: true }).click();
+	await frame.getByRole('textbox', { name: 'Your comment', exact: true }).fill('Detail quote.');
+	await frame.getByRole('button', { name: 'Add comment', exact: true }).click();
+	expect(readCurrentReview(fixture).comments[0]?.anchor).toMatchObject({
+		kind: 'text',
+		targetId: 'technical--choice-details',
+	});
+	document.body.replaceChildren();
+	const reopened = await openReviewFixture();
+	expect(reopened.document.querySelector('#scope-diagram > svg')).toBeNull();
+	const commentTrigger = reopened.frame.getByRole('button', { name: 'Comments (1)', exact: true });
+	await expect.element(commentTrigger).toBeVisible();
+	expectToolbarCommentCount(reopened.document);
+	await commentTrigger.click();
+	await reopened.frame
+		.getByRole('button', { name: 'Show anchor: Details for Technical scope', exact: true })
+		.click();
+	expect(
+		requiredElement(reopened.document, '#technical--choice-details').classList.contains(
+			'ex-comment-active',
+		),
+	).toBe(true);
 });
 
 test('selectable table and inline details retain their authored views at phone width', async (): Promise<void> => {
@@ -182,10 +533,10 @@ test('selectable table and inline details retain their authored views at phone w
 });
 
 test.each([1600, 390])(
-	'Comments and Details replace each other through the native owner at width %i',
+	'Comments and explicit sidebar Details replace each other at width %i',
 	async (width): Promise<void> => {
 		await page.viewport(width, 1000);
-		const { document: fixture, frame } = await openReviewFixture();
+		const { document: fixture, frame } = await openReviewFixture('sidebar.html');
 		await frame.getByRole('button', { name: 'Comments (0)', exact: true }).click();
 		await expect
 			.element(
@@ -246,6 +597,7 @@ test.each([1600, 390])(
 
 test('same-revision reload retains comment identities and bodies while answers remain current page inputs', async (): Promise<void> => {
 	const { document: fixture, frame } = await openReviewFixture();
+	await fixtureLocator(frame, requiredElement(fixture, '#technical')).hover();
 	await fixtureLocator(
 		frame,
 		requiredElement(fixture, '#technical > [data-comment-control]'),
@@ -266,6 +618,7 @@ test('invalid stored data stays untouched and is visibly unsaved after a new com
 	const key = commentStorageKey(identity);
 	localStorage.setItem(key, '{broken');
 	const { document: fixture, frame } = await openReviewFixture();
+	await fixtureLocator(frame, requiredElement(fixture, '#layout')).hover();
 	await fixtureLocator(frame, requiredElement(fixture, '#layout > [data-comment-control]')).click();
 	await frame.getByRole('textbox', { name: 'Your comment', exact: true }).fill('Memory feedback');
 	await frame.getByRole('button', { name: 'Add comment', exact: true }).click();
@@ -348,7 +701,7 @@ test.each([1600, 390])(
 		workspace
 			.querySelector('button')
 			?.addEventListener('click', (): void => workspace.removeAttribute('open'));
-		const enlargement = fixture.createElement('ex-zoom');
+		const enlargement = fixture.createElement('ex-card');
 		enlargement.setAttribute('label', 'Workspace host');
 		enlargement.setAttribute('zoom', '');
 		enlargement.append(trigger, workspace);
@@ -364,10 +717,12 @@ test.each([1600, 390])(
 		await expect
 			.poll((): boolean => !!workspace.querySelector('#workspace-rule > [data-comment-control]'))
 			.toBe(true);
-		await fixtureLocator(
-			frame,
-			requiredElement(workspace, '#workspace-rule > [data-comment-control]'),
-		).click();
+		const workspaceMarker = workspace.querySelector<HTMLButtonElement>(
+			'#workspace-rule > button[data-comment-control]',
+		);
+		if (!workspaceMarker) throw new Error('Missing workspace comment button');
+		workspaceMarker.focus();
+		await userEvent.keyboard('{Enter}');
 		await frame
 			.getByRole('textbox', { name: 'Your comment', exact: true })
 			.fill('Check the pointer path.');

@@ -1,5 +1,5 @@
 use super::contracts::*;
-use crate::{LintReport, PieceOutcome};
+use crate::{LintReport, RulePieceEnding};
 use std::path::Path;
 use sunstack_rules::{FilterAnswerState, FilterSkipReason};
 
@@ -25,6 +25,43 @@ fn archived_lines(
     }
     Ok(collected[lines[0] - 1..lines[1]].concat())
 }
+fn coordinates_match(
+    location: &sunstack_evidence::PieceLocation,
+    file: &Path,
+    lines: [usize; 2],
+    bytes: Option<[usize; 2]>,
+) -> bool {
+    location.file == file
+        && [location.first_line, location.last_line] == lines
+        && bytes.is_none_or(|range| [location.span.byte_start, location.span.byte_end] == range)
+}
+
+fn archived_digest_matches(
+    snapshot: &super::snapshots::RevisionSnapshot,
+    file: &Path,
+    lines: [usize; 2],
+    bytes: Option<[usize; 2]>,
+    expected: &str,
+) -> Result<bool, String> {
+    let digest = if let Some([start, end]) = bytes {
+        let source = snapshot
+            .sources
+            .get(file)
+            .ok_or_else(|| "case file was not captured".to_string())?
+            .as_ref()
+            .map_err(Clone::clone)?;
+        let range = source
+            .as_bytes()
+            .get(start..end)
+            .filter(|_| start < end)
+            .ok_or_else(|| "case bytes are outside archived source".to_string())?;
+        sunstack_evidence::content_digest(range)
+    } else {
+        sunstack_evidence::content_digest(archived_lines(snapshot, file, lines)?.as_bytes())
+    };
+    Ok(digest == expected)
+}
+
 pub(super) fn score(
     case: &LintCase,
     snapshot: &super::snapshots::RevisionSnapshot,
@@ -35,15 +72,22 @@ pub(super) fn score(
             rule,
             file,
             lines,
+            bytes,
             text_sha256,
             expected,
         } => {
-            let text = match archived_lines(snapshot, file, *lines) {
-                Ok(text) => text,
+            match archived_digest_matches(snapshot, file, *lines, *bytes, text_sha256) {
+                Ok(true) => {}
+                Ok(false) => return (CaseOutcome::Stale, None),
                 Err(error) => return (incomplete(error), None),
-            };
-            if sunstack_evidence::content_digest(text.as_bytes()) != *text_sha256 {
-                return (CaseOutcome::Stale, None);
+            }
+            if report.results.iter().any(|result| {
+                &result.name == rule
+                    && &result.file == file
+                    && [result.first_line, result.last_line] == *lines
+                    && !report.piece_evidence.contains_key(&result.id)
+            }) {
+                return (incomplete("result piece evidence is missing"), None);
             }
             let matches = report
                 .results
@@ -51,58 +95,60 @@ pub(super) fn score(
                 .filter(|result| {
                     &result.name == rule
                         && &result.file == file
-                        && result.first_line == lines[0]
-                        && result.last_line == lines[1]
+                        && report
+                            .piece_evidence
+                            .get(&result.id)
+                            .is_some_and(|evidence| {
+                                coordinates_match(&evidence.piece.location, file, *lines, *bytes)
+                            })
                 })
                 .collect::<Vec<_>>();
             let result = match matches.as_slice() {
                 [] => {
-                    if let Some(skip) = report
+                    let skips = report
                         .filter_skips
                         .iter()
-                        .find(|skip| &skip.rule == rule && &skip.file == file)
-                    {
-                        let exact_match_count = skip
-                            .locations
-                            .iter()
-                            .filter(|location| {
-                                location.first_line == lines[0] && location.last_line == lines[1]
+                        .filter(|skip| &skip.rule == rule && &skip.file == file)
+                        .flat_map(|skip| {
+                            skip.locations.iter().filter_map(move |location| {
+                                coordinates_match(location, file, *lines, *bytes).then_some(skip)
                             })
-                            .count();
-                        if exact_match_count == 0 {
-                            return (CaseOutcome::NoMatchingPiece, None);
-                        }
-                        if exact_match_count > 1 {
-                            return (CaseOutcome::MoreThanOneMatchingPiece, None);
-                        }
-                        return (
+                        })
+                        .collect::<Vec<_>>();
+                    return match skips.as_slice() {
+                        [] => (CaseOutcome::NoMatchingPiece, None),
+                        [skip] => (
                             match skip.why {
                                 FilterSkipReason::Unsure => CaseOutcome::Unsure,
                                 _ => incomplete("filter did not produce a label"),
                             },
                             Some(skip.id),
-                        );
-                    }
-                    return (CaseOutcome::NoMatchingPiece, None);
+                        ),
+                        _ => (CaseOutcome::MoreThanOneMatchingPiece, None),
+                    };
                 }
                 [result] => *result,
                 _ => return (CaseOutcome::MoreThanOneMatchingPiece, None),
             };
-            let outcome = if result.reason.is_some() {
-                CaseOutcome::FilterExcluded
-            } else {
-                match (&result.outcome, expected) {
-                    (PieceOutcome::Finding, ExpectedRuleOutcome::Warn)
-                    | (PieceOutcome::Pass, ExpectedRuleOutcome::Pass) => CaseOutcome::Right,
-                    (PieceOutcome::Finding, ExpectedRuleOutcome::Pass) => CaseOutcome::FalseWarning,
-                    (
-                        PieceOutcome::Pass | PieceOutcome::NotApplicable,
-                        ExpectedRuleOutcome::Warn,
-                    ) => CaseOutcome::Missed,
-                    (PieceOutcome::NotApplicable, ExpectedRuleOutcome::Pass) => CaseOutcome::Right,
-                    (PieceOutcome::Uncertain, _) => CaseOutcome::Unsure,
-                    (PieceOutcome::Incomplete, _) => incomplete(format!("{:?}", result.gap)),
+            let outcome = match (&result.ending, expected) {
+                (RulePieceEnding::NotApplicable { reason: Some(_) }, _) => {
+                    CaseOutcome::FilterExcluded
                 }
+                (RulePieceEnding::Finding, ExpectedRuleOutcome::Warn)
+                | (RulePieceEnding::Pass, ExpectedRuleOutcome::Pass) => CaseOutcome::Right,
+                (RulePieceEnding::Finding, ExpectedRuleOutcome::Pass) => CaseOutcome::FalseWarning,
+                (
+                    RulePieceEnding::Pass | RulePieceEnding::NotApplicable { .. },
+                    ExpectedRuleOutcome::Warn,
+                ) => CaseOutcome::Missed,
+                (RulePieceEnding::NotApplicable { .. }, ExpectedRuleOutcome::Pass) => {
+                    CaseOutcome::Right
+                }
+                (RulePieceEnding::Uncertain, _) => CaseOutcome::Unsure,
+                (RulePieceEnding::Incomplete { gap }, _) => incomplete(format!("{gap:?}")),
+                (RulePieceEnding::Unavailable { reason }, _) => CaseOutcome::Unavailable {
+                    reason: reason.clone(),
+                },
             };
             (outcome, Some(result.id))
         }
@@ -132,6 +178,9 @@ pub(super) fn score(
                     }
                     FilterAnswerState::Judged { .. } => CaseOutcome::WrongLabel,
                     FilterAnswerState::Unsure { .. } => CaseOutcome::Unsure,
+                    FilterAnswerState::Unavailable { reason, .. } => CaseOutcome::Unavailable {
+                        reason: reason.clone(),
+                    },
                     FilterAnswerState::Incomplete { reason, .. } => {
                         incomplete(format!("{reason:?}"))
                     }
@@ -156,16 +205,15 @@ pub(super) fn prepare(
     if let CaseSubject::Rule {
         file,
         lines,
+        bytes,
         text_sha256,
         ..
     } = &case.subject
     {
-        let text = match archived_lines(snapshot, file, *lines) {
-            Ok(text) => text,
+        match archived_digest_matches(snapshot, file, *lines, *bytes, text_sha256) {
+            Ok(true) => {}
+            Ok(false) => return (CaseOutcome::Stale, None),
             Err(error) => return (incomplete(error), None),
-        };
-        if sunstack_evidence::content_digest(text.as_bytes()) != *text_sha256 {
-            return (CaseOutcome::Stale, None);
         }
     }
     let prepared = report
@@ -175,18 +223,17 @@ pub(super) fn prepare(
         .filter(|request| match (&case.subject, &request.owner) {
             (
                 CaseSubject::Rule {
-                    rule, file, lines, ..
+                    rule,
+                    file,
+                    lines,
+                    bytes,
+                    ..
                 },
                 RequestOwner::Rule {
                     rule: actual,
                     piece,
                 },
-            ) => {
-                rule == actual
-                    && file == &piece.file
-                    && lines[0] == piece.first_line
-                    && lines[1] == piece.last_line
-            }
+            ) => rule == actual && coordinates_match(piece, file, *lines, *bytes),
             (
                 CaseSubject::Filter { filter, folder, .. },
                 RequestOwner::Filter {
@@ -247,4 +294,126 @@ pub(super) fn prepare(
         other => other,
     };
     (outcome, id)
+}
+
+// Execution owns identity admission; scoring must not turn a refused binding into a match.
+pub(super) fn selection_outcome(
+    case: &LintCase,
+    report: &LintReport,
+) -> Option<(CaseOutcome, Option<usize>)> {
+    let Some(selection) = report.case_selection.as_ref() else {
+        return Some((incomplete("case selection accounting is unavailable"), None));
+    };
+    let Some(binding) = selection
+        .bindings
+        .iter()
+        .find(|entry| entry.binding.id == case.id)
+    else {
+        return Some((
+            incomplete("case binding is missing from selection accounting"),
+            None,
+        ));
+    };
+    let outcome = match &binding.outcome {
+        crate::CaseBindingStatus::Selected { .. } => return None,
+        crate::CaseBindingStatus::Unmatched => CaseOutcome::NoMatchingPiece,
+        crate::CaseBindingStatus::Ambiguous { .. } => CaseOutcome::MoreThanOneMatchingPiece,
+        crate::CaseBindingStatus::Stale => CaseOutcome::Stale,
+        crate::CaseBindingStatus::SelectionPending {
+            evidence_kind,
+            file,
+        } => CaseOutcome::SelectionPending {
+            evidence_kind: evidence_kind.clone(),
+            file: file.clone(),
+        },
+        crate::CaseBindingStatus::Incomplete { reason } => incomplete(format!("{reason:?}")),
+        crate::CaseBindingStatus::Unavailable { reason } => CaseOutcome::Unavailable {
+            reason: reason.clone(),
+        },
+        crate::CaseBindingStatus::Cancelled => CaseOutcome::Cancelled,
+    };
+    let result_id = if matches!(
+        outcome,
+        CaseOutcome::Incomplete { .. }
+            | CaseOutcome::Unavailable { .. }
+            | CaseOutcome::Cancelled
+            | CaseOutcome::SelectionPending { .. }
+    ) {
+        unique_result_id(case, report)
+    } else {
+        None
+    };
+    Some((outcome, result_id))
+}
+
+// A settled execution status can retain evidence, but only an actual unique result can supply its ID.
+fn unique_result_id(case: &LintCase, report: &LintReport) -> Option<usize> {
+    if let CaseSubject::Rule {
+        rule, file, lines, ..
+    } = &case.subject
+        && report.results.iter().any(|result| {
+            &result.name == rule
+                && &result.file == file
+                && [result.first_line, result.last_line] == *lines
+                && !report.piece_evidence.contains_key(&result.id)
+        })
+    {
+        return None;
+    }
+    let mut matching_ids = match &case.subject {
+        CaseSubject::Rule {
+            rule,
+            file,
+            lines,
+            bytes,
+            ..
+        } => report
+            .results
+            .iter()
+            .filter(|result| {
+                &result.name == rule
+                    && &result.file == file
+                    && report
+                        .piece_evidence
+                        .get(&result.id)
+                        .is_some_and(|evidence| {
+                            coordinates_match(&evidence.piece.location, file, *lines, *bytes)
+                        })
+            })
+            .map(|result| result.id)
+            .collect::<Vec<_>>(),
+        CaseSubject::Filter { filter, folder, .. } => report
+            .filter_answers
+            .iter()
+            .filter(|result| &result.filter == filter && &result.folder == folder)
+            .map(|result| result.id)
+            .collect::<Vec<_>>(),
+    }
+    .into_iter();
+    let result_id = matching_ids.next()?;
+    matching_ids.next().is_none().then_some(result_id)
+}
+
+pub(super) fn selected_result(
+    case: &LintCase,
+    snapshot: &super::snapshots::RevisionSnapshot,
+    report: &LintReport,
+    dependency: Option<&(sunstack_evidence::EvidenceKindName, std::path::PathBuf)>,
+    preparing: bool,
+) -> (CaseOutcome, Option<usize>) {
+    let (outcome, id) = if preparing {
+        prepare(case, snapshot, report, dependency)
+    } else {
+        score(case, snapshot, report)
+    };
+    // Binding uniqueness survives cancellation; an unfinished execution is not an unmatched case.
+    let unfinished = matches!(
+        outcome,
+        CaseOutcome::Incomplete { .. } | CaseOutcome::NoMatchingPiece
+    ) || (id.is_none() && matches!(outcome, CaseOutcome::NotJudged { .. }));
+    if report.status == crate::LintStatus::Cancelled && unfinished {
+        (CaseOutcome::Cancelled, id)
+    } else {
+        (outcome, id)
+    }
 }

@@ -4,10 +4,10 @@ use std::collections::{BTreeMap, BTreeSet};
 fn model_field(field: &FieldValue) -> ModelFieldValue {
     match field {
         FieldValue::Text { value, .. } => ModelFieldValue::Text(value.clone()),
-        FieldValue::Texts { values, .. } => {
+        FieldValue::Texts { values, .. } | FieldValue::Document { values, .. } => {
             ModelFieldValue::List(values.iter().cloned().map(ModelFieldValue::Text).collect())
         }
-        FieldValue::Absent => ModelFieldValue::Absent,
+        FieldValue::Absent | FieldValue::MissingDocument { .. } => ModelFieldValue::Absent,
         FieldValue::Unavailable { .. } => ModelFieldValue::Object(BTreeMap::from([(
             "unavailable".into(),
             ModelFieldValue::Boolean(true),
@@ -76,7 +76,11 @@ pub fn project_model_view(raw: &BTreeMap<FieldName, FieldValue>, max_chars: usiz
         .iter()
         .map(|(name, value)| (name.clone(), model_field(value)))
         .collect::<BTreeMap<_, _>>();
-    let mut cut = BTreeSet::new();
+    let mut cut = raw
+        .iter()
+        .filter(|(_, value)| value.is_cut())
+        .map(|(name, _)| name.clone())
+        .collect::<BTreeSet<_>>();
     loop {
         let chars: usize = fields.values().map(model_value_chars).sum();
         if chars <= max_chars {

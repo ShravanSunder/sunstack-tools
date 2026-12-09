@@ -44,7 +44,7 @@ test.each([1280, 390])(
 		await expect
 			.poll((): boolean => requiredElement(fixture, '.ex-pages-panel').matches(':popover-open'))
 			.toBe(true);
-		await frame.getByRole('button', { name: 'Browse pages', exact: true }).click();
+		await frame.getByRole('button', { name: /^Browse pages:/ }).click();
 		await expect
 			.poll((): boolean => requiredElement(fixture, '.ex-pages-panel').matches(':popover-open'))
 			.toBe(false);
@@ -148,51 +148,40 @@ test.each([
 	},
 );
 
-test.each([1280, 390])(
-	'Map totals track live membership while story bulk actions leave its branches alone at %ipx',
-	async (width): Promise<void> => {
-		await page.viewport(width, 1000);
-		const { document: fixture, frame } = await openFixture('show-me-work');
-		await frame.getByRole('button', { name: 'Map', exact: true }).click();
-		const deliveryCount = requiredElement(
-			requiredElement(fixture, '#work-map a.ex-tree-go[href$="#delivery"]').closest(
-				'.ex-tree-node',
-			) ?? fixture,
-			'.ex-map-count',
-		);
-		expect(deliveryCount.textContent).toBe(' · 2');
-		const branch = requiredElement(
-			fixture,
-			'#work-map button[aria-label="Toggle Where the work is"]',
-		);
-		expect(branch.getAttribute('aria-expanded')).toBe('false');
-		await frame.getByRole('button', { name: 'Close Map', exact: true }).click();
+test.each([1280, 390])('Map totals track live membership at %ipx', async (width): Promise<void> => {
+	await page.viewport(width, 1000);
+	const { document: fixture, frame } = await openFixture('show-me-work');
+	await frame.getByRole('button', { name: 'Map', exact: true }).click();
+	const deliveryCount = requiredElement(
+		requiredElement(fixture, '#work-map a.ex-tree-go[href$="#delivery"]').closest(
+			'.ex-tree-node',
+		) ?? fixture,
+		'.ex-map-count',
+	);
+	expect(deliveryCount.textContent).toBe(' · 2');
+	const branch = requiredElement(
+		fixture,
+		'#work-map button[aria-label="Toggle Where the work is"]',
+	);
+	expect(branch.getAttribute('aria-expanded')).toBe('false');
+	await frame.getByRole('button', { name: 'Close Map', exact: true }).click();
 
-		// Integration input: a newly authored story, not a clone of enhanced output.
-		const template = fixture.createElement('template');
-		template.innerHTML = `<ex-story><details id="added-story" open><summary>Newly added account</summary>
-		<p slot="headline">An added member changes the count.</p><div slot="happened">Added locally.</div>
-		<div slot="for-you">Read the updated count.</div><div slot="next">Remove this member.</div>
-		<details slot="record"><summary>The record: 0 entries</summary></details></details></ex-story>`;
-		const added = template.content.firstElementChild;
-		if (!added) throw new Error('Missing authored membership input.');
-		requiredElement(fixture, '#smaller').before(added);
-		await expect.poll((): string | null => deliveryCount.textContent).toBe(' · 3');
-		expect(requiredElement(fixture, '#delivery > .ex-section-head').textContent).toContain(
-			'2 + 1 smaller',
-		);
-		await frame.getByRole('button', { name: 'Expand all stories', exact: true }).click();
-		expect(branch.getAttribute('aria-expanded')).toBe('false');
-		await frame.getByRole('button', { name: 'Collapse all stories', exact: true }).click();
-		expect(branch.getAttribute('aria-expanded')).toBe('false');
-		expect(requiredElement(fixture, '#ordinary-notes').hasAttribute('open')).toBe(false);
-		added.remove();
-		await expect.poll((): string | null => deliveryCount.textContent).toBe(' · 2');
-		expect(requiredElement(fixture, '#delivery > .ex-section-head').textContent).toContain(
-			'1 + 1 smaller',
-		);
-	},
-);
+	// Integration input: a newly authored story, not a clone of enhanced output.
+	const template = fixture.createElement('template');
+	template.innerHTML = `<ex-section-item section="delivery"><details id="added-story" open><summary>Newly added account</summary>
+		<p>An added member changes the count.</p><div>Added locally.</div>
+		<div>Read the updated count.</div><div>Remove this member.</div>
+		<details><summary>The record: 0 entries</summary></details></details></ex-section-item>`;
+	const added = template.content.firstElementChild;
+	if (!added) throw new Error('Missing authored membership input.');
+	requiredElement(fixture, '#delivery').append(added);
+	await expect.poll((): string | null => deliveryCount.textContent).toBe(' · 3');
+	expect(requiredElement(fixture, '#delivery > .ex-section-head').textContent).toContain('3');
+	expect(requiredElement(fixture, '#ordinary-notes').hasAttribute('open')).toBe(false);
+	added.remove();
+	await expect.poll((): string | null => deliveryCount.textContent).toBe(' · 2');
+	expect(requiredElement(fixture, '#delivery > .ex-section-head').textContent).toContain('2');
+});
 
 test.each(['light', 'dark'])(
 	'Map and its original control survive both 899/900 transitions in %s',
@@ -217,7 +206,7 @@ test.each(['light', 'dark'])(
 			).toBe('true');
 			await expect
 				.poll((): number => panel.getBoundingClientRect().width)
-				.toBe(width === 899 ? 899 : 460);
+				.toBe(width === 899 ? 899 : 560);
 		};
 		await verifyResize(900);
 		await verifyResize(899);
@@ -282,11 +271,11 @@ test.each([1280, 390])(
 		await userEvent.keyboard('{Tab}');
 		expect(fixture.activeElement?.closest('.ex-map-body')).not.toBeNull();
 		expect(fixture.activeElement?.matches(':focus-visible')).toBe(true);
-		await frame.getByRole('button', { name: 'Browse pages', exact: true }).click();
+		await frame.getByRole('button', { name: /^Browse pages:/ }).click();
 		expect(requiredElement(fixture, '.ex-pages-panel').matches(':popover-open')).toBe(true);
 		expect(trigger.getAttribute('aria-expanded')).toBe('true');
 		expect(fixture.querySelector('dialog:modal')).toBeNull();
-		await frame.getByRole('button', { name: 'Browse pages', exact: true }).click();
+		await frame.getByRole('button', { name: /^Browse pages:/ }).click();
 		expect(requiredElement(fixture, '.ex-pages-panel').matches(':popover-open')).toBe(false);
 		await frame.getByRole('button', { name: 'Close Map', exact: true }).click();
 		expect(fixture.activeElement).toBe(trigger);
@@ -506,13 +495,13 @@ test.each([1280, 390])(
 );
 
 test.each([1280, 390])(
-	'story text remains natively selectable after Map closes at %ipx',
+	'disclosure text remains natively selectable after Map closes at %ipx',
 	async (width): Promise<void> => {
 		await page.viewport(width, 1000);
 		const { document: fixture, frame } = await openFixture('show-me-work');
 		await frame.getByRole('button', { name: 'Map', exact: true }).click();
 		await frame.getByRole('button', { name: 'Close Map', exact: true }).click();
-		const text = requiredElement(fixture, '#story-main [slot="headline"]');
+		const text = requiredElement(fixture, '#story-main > p');
 		text.scrollIntoView({ block: 'center', behavior: 'instant' });
 		const rect = firstTextRect(text);
 		await commands.dragReviewSelection({
@@ -524,21 +513,10 @@ test.each([1280, 390])(
 		await expect.poll((): string => fixture.getSelection()?.toString() ?? '').not.toBe('');
 		expect(text.textContent).toContain(fixture.getSelection()?.toString());
 		const summary = requiredElement(fixture, '#story-main > summary');
-		summary.scrollIntoView({ block: 'center', behavior: 'instant' });
-		const titleRect = firstTextRect(requiredElement(summary, '.ex-story-title'));
-		await commands.dragReviewSelection({
-			startX: titleRect.left + 1,
-			startY: titleRect.top + titleRect.height / 2,
-			endX: titleRect.left + 100,
-			endY: titleRect.top + titleRect.height / 2,
-		});
-		await expect.poll((): string => fixture.getSelection()?.toString() ?? '').not.toBe('');
-		expect(summary.textContent).toContain(fixture.getSelection()?.toString());
-		expect(requiredElement(fixture, '#story-main').hasAttribute('open')).toBe(true);
+		await fixtureLocator(frame, summary).click();
+		expect(requiredElement(fixture, '#story-main').hasAttribute('open')).toBe(false);
 		expect(fixture.activeElement).toBe(summary);
 		await userEvent.keyboard('{Enter}');
-		expect(requiredElement(fixture, '#story-main').hasAttribute('open')).toBe(false);
-		await userEvent.keyboard(' ');
 		expect(requiredElement(fixture, '#story-main').hasAttribute('open')).toBe(true);
 	},
 );

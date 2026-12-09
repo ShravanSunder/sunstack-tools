@@ -8,8 +8,6 @@
 <a href="visuals.html">Trees and comparisons</a>
 <a href="pictures.html">Screenshot gallery</a>
 <a href="navigation.html">Walkthroughs and links</a>
-<a href="explorer.html">Graph explorer</a>
-<a href="legacy.html">Earlier vocabulary</a>
 <a href="proof.html">Authoring and delivery</a></nav><nav slot="presentations" aria-label="Walkthroughs"><a href="navigation.html#walkthrough"><strong>Session walkthrough</strong><span>Requirements, diagram and shared decision.</span></a></nav></ex-nav><ex-document id="guide">
 <h1>Choose the review scope</h1>
 <p>Read the alternatives, inspect the evidence and carry your answers with precise feedback.</p>
@@ -30,6 +28,17 @@
     <div slot="details"><h3>Technical detail</h3><p>The document remains the original feedback authority.</p><ex-mermaid id="scope-diagram" label="Review ownership"><script type="text/plain">flowchart LR
 Document --> Choice
 Document --> Comments</script></ex-mermaid></div>
+  </ex-option>
+</ex-choice>
+<h2>Details beside the cards</h2>
+<ex-choice id="next-review" title="What should the next review cover?" details="beside">
+  <ex-option id="review-sources" title="Check links and source material">
+    <template slot="summary">Follow the links from the proposal to the source.</template>
+    <div slot="details"><p>Open the linked source and check that it supports the claim.</p></div>
+  </ex-option>
+  <ex-option id="review-layout" title="Compare how the complete review page reads at desktop and phone widths">
+    <template slot="summary">Try the same review journey at both widths.</template>
+    <div slot="details"><p>Check that the page and its comments stay usable on a phone.</p></div>
   </ex-option>
 </ex-choice>
 <h2>Checks</h2>

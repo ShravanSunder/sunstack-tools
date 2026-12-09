@@ -112,6 +112,9 @@ async fn execute(arguments: LintArguments, cancellation: CancellationToken) -> E
             2,
         );
     }
+    if arguments.case_selection.is_some() && arguments.command.is_some() {
+        return output("--case-selection applies to ordinary lint only.", 2);
+    }
     if let Some(LintCommand::Show { file, id }) = &arguments.command {
         let detail = std::fs::read(file)
             .map_err(|error| format!("cannot read saved report {}: {error}", file.display()))
@@ -126,7 +129,12 @@ async fn execute(arguments: LintArguments, cancellation: CancellationToken) -> E
             }
         };
     }
-    if let Some(LintCommand::Cases { file, set }) = &arguments.command {
+    if let Some(LintCommand::Cases {
+        file,
+        set,
+        case_ids,
+    }) = &arguments.command
+    {
         let executable = match std::env::current_exe() {
             Ok(path) => path,
             Err(_) => return output("Cannot locate sunstack executable.", 3),
@@ -136,6 +144,7 @@ async fn execute(arguments: LintArguments, cancellation: CancellationToken) -> E
                 file,
                 arguments.config.as_deref(),
                 set.as_deref(),
+                case_ids,
                 &executable,
                 cancellation,
                 arguments.selections_from.as_deref(),
@@ -146,6 +155,7 @@ async fn execute(arguments: LintArguments, cancellation: CancellationToken) -> E
                 file,
                 arguments.config.as_deref(),
                 set.as_deref(),
+                case_ids,
                 &executable,
                 cancellation,
             )
@@ -180,7 +190,7 @@ async fn execute(arguments: LintArguments, cancellation: CancellationToken) -> E
         {
             Ok(Ok(location)) => output(
                 &format!(
-                    "Created {}. Add the rulebook, rule entries and evidence project before running lint.",
+                    "Created {} and sunstack-starter/ with a runnable mechanical check. Run sunstack lint --root . --check, then sunstack lint --root . --all.",
                     location.file.display()
                 ),
                 0,
@@ -214,6 +224,18 @@ async fn execute(arguments: LintArguments, cancellation: CancellationToken) -> E
         Some(None) => Some(None),
         None => None,
     };
+    let case_selection = match arguments.case_selection {
+        Some(path) => match std::fs::read(&path)
+            .map_err(|error| error.to_string())
+            .and_then(|bytes| {
+                serde_json::from_slice::<Vec<sunstack_lint::CaseBinding>>(&bytes)
+                    .map_err(|error| error.to_string())
+            }) {
+            Ok(bindings) => Some(bindings),
+            Err(error) => return output(&format!("Cannot read case selection: {error}"), 2),
+        },
+        None => None,
+    };
     let request = LintRequest {
         config_path: arguments.config,
         root: arguments.root,
@@ -221,6 +243,7 @@ async fn execute(arguments: LintArguments, cancellation: CancellationToken) -> E
         scope,
         max_warnings: arguments.max_warnings,
         evidence_listing,
+        case_selection,
     };
     let report = if arguments.prepare.is_some() {
         let selections = match &arguments.selections_from {
@@ -237,7 +260,7 @@ async fn execute(arguments: LintArguments, cancellation: CancellationToken) -> E
         };
         sunstack_lint::prepare(request, cancellation, selections).await
     } else {
-        let credential = crate::process_runtime::provider_credentials::resolve().await;
+        let credential = sunstack::host_services::provider_credentials::resolve_cli().await;
         sunstack_lint::run(request, cancellation, credential).await
     };
     if let Some(path) = arguments.prepare.as_ref().or(arguments.report.as_ref()) {
@@ -262,7 +285,11 @@ async fn execute(arguments: LintArguments, cancellation: CancellationToken) -> E
     }
     let rendered = match &arguments.prepare {
         Some(path) => sunstack_lint::render_prepared(&report, arguments.format, path),
-        None => sunstack_lint::render(&report, arguments.format),
+        None => sunstack_lint::render_with_warning_limit(
+            &report,
+            arguments.format,
+            arguments.max_warnings,
+        ),
     };
     output(rendered.trim_end_matches('\n'), report.status.exit_code())
 }

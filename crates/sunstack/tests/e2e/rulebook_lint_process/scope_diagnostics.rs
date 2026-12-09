@@ -6,15 +6,15 @@ fn scope_fixture(limits: Value, binary: bool) -> tempfile::TempDir {
         mechanical_graph(json!({"tool":"contains","field":"body","text":"good"})),
     );
     std::fs::write(root.path().join("docs/one.md"), "good\n").unwrap();
-    std::fs::create_dir(root.path().join("assets")).unwrap();
     let config_path = root.path().join("skill-rules.config.json");
     let mut config = read(&config_path);
+    config["check"]["files"] = json!(["docs/**"]);
     config["limits"] = limits;
     save(&config_path, &config);
     let asset = root.path().join(if binary {
-        "assets/image.png"
+        "docs/asset.png"
     } else {
-        "assets/large.txt"
+        "docs/asset.txt"
     });
     std::fs::write(
         &asset,
@@ -95,7 +95,7 @@ fn assert_scope_location(
 
 #[tokio::test]
 async fn changed_binary_scope_names_the_asset_in_human_json_and_sarif() {
-    // Arrange: a real changed PNG is outside checked Markdown but inside Git discovery.
+    // Arrange: a real changed PNG is inside the checked file scope.
     let root = scope_fixture(json!({}), true);
     for format in ["json", "human", "sarif"] {
         // Act: prepare takes the real change-capture refusal route without credentials.
@@ -112,7 +112,7 @@ async fn changed_binary_scope_names_the_asset_in_human_json_and_sarif() {
                 .unwrap()
                 .contains("UnsupportedEncoding")
         );
-        assert_scope_location(&output, &report, root.path(), "assets/image.png", format);
+        assert_scope_location(&output, &report, root.path(), "docs/asset.png", format);
     }
 }
 
@@ -144,9 +144,33 @@ async fn change_scope_limits_name_the_setting_value_and_stopped_path() {
                 "{report}"
             );
             assert!(String::from_utf8_lossy(&output.stdout).contains(&named_limit));
-            assert_scope_location(&output, &report, root.path(), "assets/large.txt", format);
+            assert_scope_location(&output, &report, root.path(), "docs/asset.txt", format);
         }
     }
+}
+
+#[tokio::test]
+async fn since_config_widening_reads_linked_targets_from_current_files_only() {
+    let root = limit_fixture(
+        json!({"targets":{"from":"target","regex":"`([^`]+)`","resolve":"path","opening_chars":10}}),
+        mechanical_graph(json!({"tool":"file_exists","field":"targets"})),
+    );
+    std::fs::write(root.path().join("docs/one.md"), "Open `../guide.md`.\n").unwrap();
+    let guide = root.path().join("guide.md");
+    std::fs::write(&guide, "a".repeat(4096)).unwrap();
+    super::case_runs::commit_tree(root.path());
+    std::fs::write(&guide, "Current guide.\n").unwrap();
+    let config_path = root.path().join("skill-rules.config.json");
+    let mut config = read(&config_path);
+    config["limits"] = json!({"max_file_bytes": 2048});
+    save(&config_path, &config);
+
+    let report = invoke(root.path(), &["--since", "HEAD", "--format", "json"], 0).await;
+
+    assert_eq!(report["scope"]["widened"]["kind"], "config_changed");
+    assert_eq!(report["status"]["kind"], "clean");
+    assert_eq!(report["incomplete"], json!([]));
+    assert_eq!(report["usage"]["checked_files_acquired"], 2);
 }
 
 #[tokio::test]

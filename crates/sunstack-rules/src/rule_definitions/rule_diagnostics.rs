@@ -1,6 +1,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum RuleDiagnosticCode {
@@ -41,6 +42,7 @@ pub enum RuleDiagnosticCode {
     UnexpectedExecutionError,
     CallerAborted,
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum RuleDiagnosticOrigin {
@@ -53,15 +55,21 @@ pub enum RuleDiagnosticOrigin {
     Execution,
     Invocation,
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum RuleDiagnosticLocation {
     None,
     Definition {
+        /// The CLI path projection of the definition (empty for in-memory definitions).
         file: PathBuf,
         line: usize,
         column: usize,
         field_path: Vec<String>,
+        /// The definition's origin for SDK projection; never part of CLI serialization.
+        #[serde(skip)]
+        #[schemars(skip)]
+        definition: Option<sunstack_evidence::DefinitionOrigin>,
     },
     Field {
         field_path: Vec<String>,
@@ -80,6 +88,7 @@ pub enum RuleDiagnosticLocation {
         question_name: sunstack_decisions::QuestionName,
     },
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, thiserror::Error)]
 #[error("{code:?}: {guidance}")]
 #[serde(deny_unknown_fields)]
@@ -187,11 +196,13 @@ impl RuleDiagnostic {
             line,
             column,
             field_path: field_path.into_iter().take(32).collect(),
+            definition: None,
         };
         self
     }
 }
 /// Wrapping preserves the boundary owner's closed diagnostic and safe message.
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum ReportDiagnostic {
@@ -199,6 +210,7 @@ pub enum ReportDiagnostic {
     Evidence(Box<sunstack_evidence::Diagnostic>),
     Decision(Box<sunstack_decisions::DecisionDiagnostic>),
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DiagnosticList {
@@ -255,6 +267,21 @@ impl From<sunstack_decisions::DiagnosticList> for DiagnosticList {
                 .map(|diagnostic| ReportDiagnostic::Decision(Box::new(diagnostic)))
                 .collect(),
             omitted_count: value.omitted_count,
+        }
+    }
+}
+
+impl DiagnosticList {
+    /// Attribute definition-located diagnostics without an origin to `origin`.
+    pub fn attribute_definition(&mut self, origin: &sunstack_evidence::DefinitionOrigin) {
+        for item in &mut self.items {
+            if let ReportDiagnostic::Rule(diagnostic) = item
+                && let RuleDiagnosticLocation::Definition { definition, .. } =
+                    &mut diagnostic.location
+                && definition.is_none()
+            {
+                *definition = Some(origin.clone());
+            }
         }
     }
 }

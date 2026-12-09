@@ -19,18 +19,13 @@ afterEach(async (): Promise<void> => {
 });
 
 test.each(readingViews)(
-	'stories preserve rich content and supplied native states inside counted sections at $width in $theme',
+	'native disclosures preserve rich content and supplied native states inside counted sections at $width in $theme',
 	async ({ width, theme }): Promise<void> => {
 		await page.viewport(width, 1000);
 		const { document: fixture } = await openFixture('show-me-work');
 		fixture.documentElement.dataset['theme'] = theme;
-		await expect
-			.poll((): boolean => requiredElement(fixture, 'ex-story').hasAttribute('prepared'))
-			.toBe(true);
 		expect(fixture.querySelectorAll('ex-section').length).toBe(4);
-		expect(requiredElement(fixture, '#delivery > .ex-section-head').textContent).toContain(
-			'1 + 1 smaller',
-		);
+		expect(requiredElement(fixture, '#delivery > .ex-section-head').textContent).toContain('2');
 		expect(requiredElement(fixture, '#rich-account').tagName).toBe('STRONG');
 		expect(requiredElement(fixture, '#entry-one-body code').textContent).toBe('session.identity');
 		expect(fixture.querySelectorAll('#entry-one').length).toBe(1);
@@ -47,13 +42,9 @@ test.each(readingViews)(
 			'ordinary-notes',
 		])
 			expect(requiredElement(fixture, `#${id}`).hasAttribute('open')).toBe(false);
-		expect(requiredElement(fixture, '#story-main [slot="happened"]').textContent).toContain(
-			'Happened',
+		expect(requiredElement(fixture, '#story-main').textContent).toContain(
+			'Read the account and inspect its supporting entry.',
 		);
-		expect(requiredElement(fixture, '#story-main [slot="for-you"]').textContent).toContain(
-			'For you',
-		);
-		expect(requiredElement(fixture, '#story-main [slot="next"]').textContent).toContain('Next');
 		expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(
 			fixture.documentElement.clientWidth,
 		);
@@ -134,7 +125,7 @@ test.each(readingViews)(
 );
 
 test.each(readingViews)(
-	'Map links reveal a closed routine story again when its fragment is already current at $width in $theme',
+	'Map links reveal a closed routine disclosure again when its fragment is already current at $width in $theme',
 	async ({ width, theme }): Promise<void> => {
 		await page.viewport(width, 1000);
 		const { document: fixture, frame } = await openFixture('show-me-work');
@@ -195,52 +186,5 @@ test.each(readingViews.filter((view): boolean => view.width !== 420))(
 			expect(style.padding).toBe(padding);
 			expect(style.backgroundColor).toBe(background);
 		}
-	},
-);
-
-test.each(readingViews)(
-	'page and section controls derive actions from every native member while preserving exclusions at $width in $theme',
-	async ({ width, theme }): Promise<void> => {
-		// Arrange: membership is literal contract data, not the production collector's output.
-		await page.viewport(width, 1000);
-		const { document: fixture, frame } = await openFixture('show-me-work');
-		fixture.documentElement.dataset['theme'] = theme;
-		const deliveryMembers = [
-			'story-main',
-			'main-more',
-			'main-record',
-			'entry-one',
-			'entry-two',
-			'smaller',
-			'story-minor',
-			'minor-record',
-		];
-		const verifyState = (ids: readonly string[], open: boolean): void => {
-			for (const id of ids)
-				expect(requiredElement(fixture, `#${id}`).hasAttribute('open')).toBe(open);
-		};
-		await frame
-			.getByRole('button', { name: "Expand What's done / what's next", exact: true })
-			.click();
-		verifyState(deliveryMembers, true);
-		requiredElement(fixture, '#main-record').scrollIntoView({
-			block: 'center',
-			behavior: 'instant',
-		});
-		await page.screenshot({
-			path: browserScreenshotPath(`record-${width}-${theme}.png`),
-		});
-		expect(requiredElement(fixture, '#other-record').hasAttribute('open')).toBe(false);
-		await frame.getByRole('button', { name: 'Expand all stories', exact: true }).click();
-		verifyState([...deliveryMembers, 'story-other', 'other-record'], true);
-		await frame
-			.getByRole('button', { name: "Collapse What's done / what's next", exact: true })
-			.click();
-		verifyState(deliveryMembers, false);
-		verifyState(['story-other', 'other-record'], true);
-		await frame.getByRole('button', { name: 'Expand all stories', exact: true }).click();
-		await frame.getByRole('button', { name: 'Collapse all stories', exact: true }).click();
-		verifyState([...deliveryMembers, 'story-other', 'other-record'], false);
-		verifyState(['attachment-note', 'ordinary-notes'], false);
 	},
 );

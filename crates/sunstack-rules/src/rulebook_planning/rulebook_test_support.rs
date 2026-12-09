@@ -41,7 +41,7 @@ pub fn rule(marker: &str) -> RulebookRule {
         name: entry.name,
         sentence: RulebookSentence {
             marker: MarkerId::new(marker).unwrap(),
-            rulebook: "rulebook.md".into(),
+            rulebook: sunstack_evidence::DefinitionOrigin::file("rulebook.md"),
             line: 1,
             standard: "A checkable completion covers its obligations.".into(),
         },
@@ -78,6 +78,7 @@ pub fn piece() -> EvidencePiece {
         (
             FieldName::new("completion").unwrap(),
             FieldValue::Texts {
+                cut: false,
                 values: vec!["Completion: ready.".into()],
                 spans: vec![span(7801, 7908, 59)],
             },

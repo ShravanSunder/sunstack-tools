@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Experiments · Demistify page design</title>
+		<link rel="stylesheet" href="https://demistify.getagentstudio.dev/v1/theme.css" />
+		<script type="module" src="https://demistify.getagentstudio.dev/v1/runtime.js"></script>
+	</head>
+	<body>
+		<ex-nav for="content" src="navigation.json"></ex-nav>
+		<ex-document id="content">
+			<h1>Experiments</h1>
+			<p>
+				<a href="index.html">Design home</a> · <a href="requirements.html">Requirements</a> ·
+				<a href="examples.html">Experiments</a>
+			</p>
+			<p>
+				Use these experiments to judge the contract and the reading experience separately. Both
+				snapshots are emitted from one fixed page renderer. The author inputs are page declarations
+				and scoped prose fields. Delivery, decision and verification records are illustrative
+				fixtures.
+			</p>
+
+			<h2 id="trace-the-work">Follow the same work across pages</h2>
+			<ol>
+				<li>
+					<a href="before/index.html#milestones">Open the Initiative Overview</a>. Select the
+					Recovery pilot milestone and look for its deliverables grouped by project.
+				</li>
+				<li>
+					Open a project node and check that its drawer groups by milestone. Then
+					<a href="before/project.html#delivery-graph">open Session recovery</a> and select DEL-02
+					in the graph.
+				</li>
+				<li>
+					Move to the Deliverables Directory and check the same ID, state, and task progress.
+					<a href="before/deliverables.html#resume-session"
+						>Open the permanent delivery destination</a
+					>
+					and follow the expiry evidence link.
+				</li>
+			</ol>
+
+			<h2 id="change-the-data">Compare before and after</h2>
+			<table>
+				<thead>
+					<tr>
+						<th>Surface</th>
+						<th>Before</th>
+						<th>After an answer, evidence, and acceptance</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">Initiative</th>
+						<td><a href="before/index.html">One of three accepted</a></td>
+						<td><a href="after/index.html">Two of three accepted</a></td>
+					</tr>
+					<tr>
+						<th scope="row">Project</th>
+						<td><a href="before/project.html">One of two accepted</a></td>
+						<td><a href="after/project.html">Two of two accepted</a></td>
+					</tr>
+					<tr>
+						<th scope="row">Decision D1</th>
+						<td><a href="before/decisions.html#D1">Open owner choice</a></td>
+						<td><a href="after/decisions.html#D1">Owner answer recorded</a></td>
+					</tr>
+					<tr>
+						<th scope="row">Expiry check</th>
+						<td><a href="before/work-log.html#verification">Pending</a></td>
+						<td><a href="after/work-log.html#verification">Passed with a linked observation</a></td>
+					</tr>
+				</tbody>
+			</table>
+			<p>
+				The after view contains three separate facts. The owner answered D1, the expiry check
+				recorded an observation, and a sample release reviewer recorded acceptance of DEL-02. Follow
+				the <a href="after/full-account.html#entry-acceptance">acceptance entry</a> and compare it
+				with the expiry evidence. The outstanding agent ruling remains visible.
+			</p>
+
+			<h2 id="authoring">Look at the authoring surface</h2>
+			<p>
+				A page declaration says
+				<code>{"kind":"project","path":"project.html","project":"Recovery"}</code>. The renderer
+				owns navigation, layout and component calls. The
+				<a href="example-pages.json">actual sample input</a> also shows initiative and project
+				purpose text, decision explanations keyed by option ID, a Work Log explanation linked to a
+				source entry, and guided fields for the four design pages. Governing facts come from a
+				separate illustrative record source (<code>example-records.mjs</code>).
+			</p>
+			<p>
+				Try a forbidden <code>content</code> field on the declaration, remove the expected project
+				route, drop an explanation for a recorded option, or point a Work Log item outside the
+				cutoff. The experiment rejects each input before serving a new example collection.
+			</p>
+
+			<h2 id="empty-states">Inspect valid empty states</h2>
+			<p>
+				The <a href="before/pilot.html#decisions">Pilot project decisions</a> region has no pending
+				items. Its
+				<a href="before/pilot-deliverables.html#verify-pilot">deliverable page</a> records no checks
+				yet. The <a href="before/planning.html#delivery-graph">Rollout planning project</a> has zero
+				registered deliverables. The <a href="after/work-log.html">after Work Log</a> reports an
+				empty owner queue. Broken references and missing required data are validation failures,
+				separate from those valid empty cases.
+			</p>
+		</ex-document>
+	</body>
+</html>

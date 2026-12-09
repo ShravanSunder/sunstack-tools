@@ -120,6 +120,7 @@ async fn runtime_filter_choice_boundary_preserves_typed_count_limit_through_repo
             )]),
             reference: BTreeMap::new(),
             decision: DecisionGraph {
+                measurements: Default::default(),
                 start: StepName::new("purpose").unwrap(),
                 steps: BTreeMap::from([(
                     StepName::new("purpose").unwrap(),
@@ -214,8 +215,11 @@ async fn runtime_filter_choice_boundary_preserves_typed_count_limit_through_repo
         let peer_piece = piece.clone();
         let peer_settings = settings.clone();
         let mut task = tokio::spawn(async move {
-            let mut dispatcher =
-                ModelRequestDispatch::new(settings, Some(backend), CancellationToken::new());
+            let mut dispatcher = ModelRequestDispatch::new(
+                settings,
+                sunstack_rules::ModelDispatchPolicy::Execution { backend },
+                CancellationToken::new(),
+            );
             ask_filters(
                 &BTreeMap::from([(name.clone(), plan)]),
                 &[FilterFolder {
@@ -265,13 +269,14 @@ async fn runtime_filter_choice_boundary_preserves_typed_count_limit_through_repo
             name: RuleId::new("peer").unwrap(),
             sentence: RulebookSentence {
                 marker: MarkerId::new("K001").unwrap(),
-                rulebook: "rulebook.md".into(),
+                rulebook: sunstack_evidence::DefinitionOrigin::file("rulebook.md"),
                 line: 1,
                 standard: "Check purpose".into(),
             },
             kind: peer_piece.kind.clone(),
             questions: BTreeMap::new(),
             decision: DecisionGraph {
+                measurements: Default::default(),
                 start: peer_step.clone(),
                 steps: BTreeMap::from([(
                     peer_step,

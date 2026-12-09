@@ -1,0 +1,142 @@
+{
+	"pages": [
+		{
+			"kind": "initiative",
+			"path": "index.html"
+		},
+		{
+			"kind": "project",
+			"path": "project.html",
+			"project": "Recovery"
+		},
+		{
+			"kind": "delivery",
+			"path": "deliverables.html",
+			"project": "Recovery"
+		},
+		{
+			"kind": "project",
+			"path": "pilot.html",
+			"project": "Pilot"
+		},
+		{
+			"kind": "delivery",
+			"path": "pilot-deliverables.html",
+			"project": "Pilot"
+		},
+		{
+			"kind": "project",
+			"path": "planning.html",
+			"project": "Planning"
+		},
+		{
+			"kind": "decisions",
+			"path": "decisions.html"
+		},
+		{
+			"kind": "work-log",
+			"path": "work-log.html"
+		},
+		{
+			"kind": "evidence",
+			"path": "full-account.html"
+		},
+		{
+			"kind": "design",
+			"path": "requirements.html",
+			"document": "requirements",
+			"project": "Recovery"
+		},
+		{
+			"kind": "design",
+			"path": "specification.html",
+			"document": "specification",
+			"project": "Recovery"
+		},
+		{
+			"kind": "design",
+			"path": "program-design.html",
+			"document": "program-design",
+			"project": "Recovery"
+		},
+		{
+			"kind": "design",
+			"path": "verification-design.html",
+			"document": "verification-design",
+			"project": "Recovery"
+		}
+	],
+	"intro": "Readers should be able to resume interrupted work after a restart. The pilot checks both reconnect outcomes before broader rollout.",
+	"documents": {
+		"Recovery": {
+			"requirements": {
+				"purpose": "Readers need a reliable way to resume interrupted work.",
+				"need": "After a restart, a reader can find the last result that was reported complete.",
+				"outcome": "A reader with an expired result can start a new session and sees why the previous result is unavailable.",
+				"scope": "Recovery covers the last completed result and the expired-result path."
+			},
+			"specification": {
+				"purpose": "Define what retaining a completed result means.",
+				"rule": "A completion response implies the result is already readable from durable storage.",
+				"failure": "A result outside the retention window cannot be used to resume.",
+				"example": "A result acknowledged before restart can be read after reconnect."
+			},
+			"program-design": {
+				"purpose": "Describe which component owns each step from completion to reconnect.",
+				"ownership": "The session writer owns the save and acknowledges only after the write succeeds. Reconnect asks the same storage boundary for the last completed result.",
+				"failure": "If storage cannot confirm the save, the writer withholds completion and reports the failure.",
+				"interaction": "Complete, persist, acknowledge, reconnect, then look up the retained result.",
+				"interfaces": "Acknowledgment returns the saved result ID. Reconnect asks the storage boundary for the last completed result by session ID."
+			},
+			"verification-design": {
+				"purpose": "Specify the observations needed to establish restart and expiry behavior.",
+				"cases": [
+					{
+						"title": "Restart",
+						"setup": "Persist a known result and record its ID.",
+						"action": "Restart the fixture and reconnect.",
+						"expected": "The same ID and body are available.",
+						"negative": "A result acknowledged before save fails this observation."
+					},
+					{
+						"title": "Expiry",
+						"setup": "Persist a known result with a recorded retention window.",
+						"action": "Advance beyond that window and reconnect.",
+						"expected": "The client offers a new session.",
+						"negative": "Offering the expired result as resumable fails."
+					}
+				]
+			}
+		}
+	},
+	"projectIntros": {
+		"Recovery": "Save completed work and make it available when the reader reconnects.",
+		"Pilot": "Observe the reconnect paths in a small pilot and record what the checks cover.",
+		"Planning": "Identify the work needed for a wider rollout once the pilot has been observed."
+	},
+	"workLog": {
+		"changes": [
+			{
+				"title": "Save before acknowledging completion",
+				"summary": "The example team moved acknowledgment after the durable write so the reader can recover reported work.",
+				"entry": "entry-order"
+			}
+		]
+	},
+	"decisionExplanations": {
+		"D1": {
+			"context": "A longer retention window gives readers more time to reconnect and extends how long a completed result remains stored.",
+			"diagram": "flowchart LR\n  Reconnect[\"Reader reconnects\"] --> Window{\"Within retention?\"}\n  Window -->|Yes| Resume[\"Resume saved result\"]\n  Window -->|No| Start[\"Start a new session\"]",
+			"options": {
+				"day": "A reader can resume through the next day. Results expire sooner.",
+				"week": "A reader can resume for seven days. The result stays stored longer."
+			},
+			"wait": "The expiry check needs a retention window before it can test the correct boundary."
+		},
+		"D2": {
+			"context": "Keeping the write before the confirmation preserves the result for readers resuming acknowledged work.",
+			"tradeoff": "Completion waits for the save to succeed.",
+			"entry": "entry-order"
+		}
+	}
+}

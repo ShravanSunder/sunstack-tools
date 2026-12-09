@@ -1,3 +1,5 @@
+import { deliverableStatus } from './core/deliverable-status.ts';
+import { badgeIconNames } from './core/icons.ts';
 /**
  * The authoring vocabulary: every element, the attributes it accepts and what they mean. It is the
  * one source for the runtime's attribute checks, the `demistify check` CLI, the element manifest
@@ -5,7 +7,7 @@
  */
 import { subjectIconAliases, subjectIcons } from './core/subject-icons.ts';
 import { toneAliases, type ToneName, toneNames } from './core/tone-names.ts';
-import { storyElementVocabulary } from './story-vocabulary.ts';
+import { sectionElementVocabulary } from './section-vocabulary.ts';
 
 export { type ToneName, toneNames };
 
@@ -29,6 +31,7 @@ export interface ElementSpec {
 	readonly description: string;
 	readonly attributes: Readonly<Record<string, AttributeSpec>>;
 	readonly childTag?: string;
+	readonly noAuthoredChildren?: true;
 	/** Attributes this element gives its direct children (e.g. `span` inside a grid). */
 	readonly childAttributes?: Readonly<Record<string, AttributeSpec>>;
 	/** The element must sit inside one of these. */
@@ -36,7 +39,6 @@ export interface ElementSpec {
 	/** Text the element reads from a `<script type="…">` child. */
 	readonly source?: 'text/plain' | 'text/markdown';
 	/** Earlier lab vocabulary: still rendered, not taught. */
-	readonly legacy?: boolean;
 }
 
 const text = (description: string, required = false): AttributeSpec => ({
@@ -74,6 +76,13 @@ export const layoutAttributes: Readonly<Record<string, AttributeSpec>> = {
 	),
 };
 
+const trace: ElementSpec = {
+	description:
+		'Ordered native disclosures with rich evidence attachments, distinct from a hierarchy tree.',
+	attributes: { title: text('Name of this evidence sequence.'), tone, icon, label },
+	childAttributes: { tone, icon, tag: text('Short source or observation status on a step.') },
+};
+
 export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 	'ex-call-stack': {
 		description: 'Read supplied source call paths from a prepared design collection.',
@@ -82,7 +91,7 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 			label: { type: { kind: 'text' }, description: 'Reader label.' },
 		},
 	},
-	...storyElementVocabulary({ icon, tone, series: categorySeries }),
+	...sectionElementVocabulary({ icon, tone, series: categorySeries }),
 	'ex-drawer': {
 		description: 'An animated non-modal bottom workspace that can stay open beside Comments.',
 		attributes: {
@@ -101,8 +110,9 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 				'cards',
 				'table',
 			]),
-			details: oneOf('Extra content opens in the native sidebar, or an inline disclosure.', [
+			details: oneOf('Extra content opens in the sidebar, beside cards, or in a disclosure.', [
 				'sidebar',
+				'beside',
 				'inline',
 			]),
 		},
@@ -143,15 +153,58 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 			selected: text('Initial authored capture id.'),
 		},
 	},
-	'ex-explorer': {
+	'ex-initiative-overview': {
 		description:
-			'Searchable graph document with shared selection, history, tracing, evidence and related tables.',
+			'Projects in dependency order, owner questions, deliverables and records from a checked initiative.',
+		attributes: { src: text('Relative initiative.generated.json output.', true) },
+	},
+	'ex-overview-details': {
+		description: 'Milestone or project details linked from an initiative diagram.',
+		attributes: { label: text('Title shown in the details sidebar header.', true) },
+	},
+	'ex-project-overview': {
+		description:
+			'One project’s deliverable progress, design documents, decisions and dated work logs.',
+		attributes: { src: text('Relative project-overview.generated.json output.', true) },
+	},
+	'ex-milestone-overview': {
+		description:
+			'Compile a milestone delivery overview from checked initiative data with demistify overview.',
 		attributes: {
-			src: text('Relative graph document JSON; alternatively embed an application/json script.'),
-			selected: text('Initial graph node id.'),
-			view: oneOf('Initial relationship view.', ['current', 'proposed']),
-			label,
+			src: text('Relative initiative.generated.json output.', true),
+			milestone: text('Stable milestone ID.', true),
 		},
+	},
+	'ex-projects-directory': {
+		description: 'Compile the filterable projects directory from checked initiative data.',
+		attributes: { src: text('Relative initiative.generated.json output.', true) },
+	},
+	'ex-milestones-directory': {
+		description: 'Compile the milestone directory from checked initiative data.',
+		attributes: { src: text('Relative initiative.generated.json output.', true) },
+	},
+	'ex-decisions-directory': {
+		description: 'Compile the filterable decisions directory from checked initiative data.',
+		attributes: { src: text('Relative initiative.generated.json output.', true) },
+	},
+	'ex-work-log-directory': {
+		description: 'Compile the filterable work log directory from checked initiative data.',
+		attributes: { src: text('Relative initiative.generated.json output.', true) },
+	},
+	'ex-work-log-page': {
+		description: 'Compile a dated work log from checked metadata and authored entry slots.',
+		attributes: {
+			src: text('Relative initiative.generated.json output.', true),
+			log: text('Stable work log ID.', true),
+		},
+	},
+	'ex-directory-filters': {
+		description: 'Filter a directory table using checked facets and URL query parameters.',
+		attributes: {},
+	},
+	'ex-deliverables': {
+		description: 'Delivery progress, dependencies and evidence from a checked design set.',
+		attributes: { label, src: text('Relative deliverables.generated.json output.', true) },
 	},
 	'ex-document': {
 		description:
@@ -214,8 +267,15 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 		},
 	},
 	'ex-badge': {
-		description: 'A normal-text label with an optional existing semantic tone.',
-		attributes: { tone },
+		description: 'An authored label or the shared presentation of a computed deliverable state.',
+		attributes: {
+			tone,
+			state: oneOf(
+				'Computed deliverable state. Sets the label and tone. Show a blocked reason beside the badge.',
+				Object.keys(deliverableStatus),
+			),
+			icon: oneOf('An optional icon shown alongside the written label.', badgeIconNames),
+		},
 	},
 	'ex-progress': {
 		description: 'One exact completed count and total; missing counts remain not reported.',
@@ -223,6 +283,7 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 			label: text('Subject named beside the count.', true),
 			value: text('Authored completed whole-number count.'),
 			max: text('Authored whole-number total for the same subject.'),
+			compact: flag('Hide the visible subject when the surrounding text already names it.'),
 		},
 	},
 	'ex-breakdown': {
@@ -285,15 +346,14 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 			tone,
 			icon,
 			layout: oneOf('outline (default) or a left-to-right mind map.', ['outline', 'map']),
+			navigation: oneOf('Use shared navigation for this page or the entire collection.', [
+				'page',
+				'collection',
+			]),
 			label,
 		},
 	},
-	'ex-trace': {
-		description:
-			'Ordered native disclosures with rich evidence attachments, distinct from a hierarchy tree.',
-		attributes: { title: text('Name of this evidence sequence.'), tone, icon, label },
-		childAttributes: { tone, icon, tag: text('Short source or observation status on a step.') },
-	},
+	'ex-trace': trace,
 	'ex-grid': {
 		description: 'Children side by side; wraps when narrow, one column on phones.',
 		attributes: { cols: columns, swipe: flag('A sideways swipe row on phones.') },
@@ -372,16 +432,6 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 			src: text('Shared JSON defining Pages, semantic Map and Walkthroughs.'),
 		},
 	},
-	'ex-zoom': {
-		description: 'A surface whose `slot="details"` children show only when inspected.',
-		attributes: { label },
-		legacy: true,
-	},
-	'ex-decision': {
-		description: 'A decision record.',
-		attributes: { status: text('Decision status.'), label },
-		legacy: true,
-	},
 	'ex-compare': {
 		description:
 			'Alternatives with arbitrary islands: corresponding topic rows align, or one detailed view appears in tabs. A slider overlays two same-size pictures.',
@@ -400,13 +450,6 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 		},
 		childAttributes: { label: text('Name of this alternative (default Before / After).'), icon },
 	},
-	'ex-diagram-diff': {
-		description: 'Before and after diagrams.',
-		attributes: { label },
-		legacy: true,
-	},
-	'ex-timeline': { description: 'A vertical timeline.', attributes: { label }, legacy: true },
-	'ex-layer': { description: 'A layer band.', attributes: { label }, legacy: true },
 };
 
 /** Attributes valid on every element. */
@@ -589,8 +632,7 @@ export function checkAttributes(
 			granted?.[name] === undefined && parent && !spec ? `<${parent}> child` : `<${element}>`;
 		problems.push({
 			attribute: name,
-			...(spec?.legacy ? { severity: 'warning' as const } : {}),
-			message: `${host} has no attribute "${name}"${spec?.legacy ? '; it has no effect' : ''}.${meant ? ` Use ${meant}.` : ` Known: ${names.join(', ') || 'none'}.`}`,
+			message: `${host} has no attribute "${name}".${meant ? ` Use ${meant}.` : ` Known: ${names.join(', ') || 'none'}.`}`,
 			...(meant && !attributes.has(meant)
 				? { fix: movedValue ? { name: meant, value: movedValue } : { name: meant } }
 				: {}),
@@ -599,7 +641,4 @@ export function checkAttributes(
 	return problems;
 }
 
-/** Elements authors are taught, for suggestions; legacy elements are accepted but not suggested. */
-export const taughtElements = Object.entries(vocabulary)
-	.filter(([, spec]): boolean => !spec.legacy)
-	.map(([name]): string => name);
+export const taughtElements = Object.keys(vocabulary);

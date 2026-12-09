@@ -8,6 +8,7 @@ pub struct InvalidHtmlName(&'static str);
 
 macro_rules! html_name {
     ($name:ident, $label:literal) => {
+        #[cfg_attr(feature = "typescript", derive(specta::Type))]
         #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
         #[serde(try_from = "String", into = "String")]
         pub struct $name(String);
@@ -49,19 +50,34 @@ macro_rules! html_name {
 html_name!(HtmlTagName, "HTML tag name");
 html_name!(HtmlAttributeName, "HTML attribute name");
 
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(default, deny_unknown_fields)]
 pub struct HtmlEvidenceSettings {
     pub skip_tags: Vec<HtmlTagName>,
     pub text_attributes: BTreeMap<HtmlTagName, Vec<HtmlAttributeName>>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub embedded_markdown: Vec<HtmlMarkdownIsland>,
+}
+
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct HtmlMarkdownIsland {
+    pub tag: HtmlTagName,
+    #[serde(default)]
+    pub attributes: BTreeMap<HtmlAttributeName, String>,
 }
 
 impl HtmlEvidenceSettings {
     pub fn is_default(&self) -> bool {
-        self.skip_tags.is_empty() && self.text_attributes.is_empty()
+        self.skip_tags.is_empty()
+            && self.text_attributes.is_empty()
+            && self.embedded_markdown.is_empty()
     }
 }
 
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(default, deny_unknown_fields)]
 pub struct MarkdownEvidenceSettings {

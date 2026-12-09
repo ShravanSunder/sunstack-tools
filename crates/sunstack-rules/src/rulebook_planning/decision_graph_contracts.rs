@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use sunstack_decisions::{ChoiceLabel, QuestionName};
 use sunstack_evidence::{EvidenceRuleId, FieldName};
 
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema)]
 #[serde(try_from = "String", into = "String")]
 pub struct StepName(String);
@@ -38,6 +39,7 @@ impl From<StepName> for String {
     }
 }
 
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum RouteWire {
@@ -45,11 +47,13 @@ pub enum RouteWire {
     Finding(FindingRoute),
     Label(LabelRoute),
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LabelRoute {
     pub label: ChoiceLabel,
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct FindingRoute {
@@ -61,6 +65,7 @@ pub struct FindingRoute {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub locate: Option<Locator>,
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Locator {
@@ -92,25 +97,95 @@ impl TryFrom<RouteWire> for DecisionRoute {
         })
     }
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "tool", rename_all = "snake_case", deny_unknown_fields)]
 pub enum DecisionMechanicalTool {
-    AstGrep { rule: EvidenceRuleId },
-    Regex { field: FieldName, pattern: String },
-    Contains { field: FieldName, text: String },
-    MaxChars { field: FieldName, max: usize },
-    FileExists { field: FieldName },
-    AnchorExists { field: FieldName },
-    ContainsField { field: FieldName, needle: FieldName },
-    ExactContainsField { field: FieldName, needle: FieldName },
-    Complete { field: FieldName },
+    AstGrep {
+        rule: EvidenceRuleId,
+    },
+    Regex {
+        field: FieldName,
+        pattern: String,
+    },
+    Contains {
+        field: FieldName,
+        text: String,
+    },
+    MaxChars {
+        field: FieldName,
+        max: usize,
+    },
+    FileExists {
+        field: FieldName,
+    },
+    AnchorExists {
+        field: FieldName,
+    },
+    ContainsField {
+        field: FieldName,
+        needle: FieldName,
+    },
+    ExactContainsField {
+        field: FieldName,
+        needle: FieldName,
+    },
+    Complete {
+        field: FieldName,
+    },
+    WordCount {
+        field: MeasureFields,
+        bound: CountBound,
+    },
+    PieceCount {
+        field: MeasureFields,
+        bound: CountBound,
+    },
 }
+
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum MeasureFields {
+    One(FieldName),
+    Many(#[schemars(length(min = 1))] Vec<FieldName>),
+}
+
+impl MeasureFields {
+    pub fn as_slice(&self) -> &[FieldName] {
+        match self {
+            Self::One(field) => std::slice::from_ref(field),
+            Self::Many(fields) => fields,
+        }
+    }
+}
+
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum CountBound {
+    AtLeast { at_least: usize },
+    AtMost { at_most: usize },
+    GreaterThan { greater_than: usize },
+}
+
+impl CountBound {
+    pub fn matches(&self, count: usize) -> bool {
+        match self {
+            Self::AtLeast { at_least } => count >= *at_least,
+            Self::AtMost { at_most } => count <= *at_most,
+            Self::GreaterThan { greater_than } => count > *greater_than,
+        }
+    }
+}
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DecisionGraphWire {
     pub start: StepName,
     pub steps: BTreeMap<StepName, DecisionStepWire>,
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum DecisionStepWire {
@@ -119,6 +194,7 @@ pub enum DecisionStepWire {
     AskChoice(AskChoiceWire),
     Combine(CombineStepWire),
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct MechanicalStepWire {
@@ -126,6 +202,7 @@ pub struct MechanicalStepWire {
     pub yes: RouteWire,
     pub no: RouteWire,
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AskBinaryWire {
@@ -137,6 +214,7 @@ pub struct AskBinaryWire {
     pub yes: RouteWire,
     pub no: RouteWire,
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AskChoiceWire {
@@ -147,6 +225,7 @@ pub struct AskChoiceWire {
     pub min_probability: f64,
     pub routes: BTreeMap<ChoiceLabel, RouteWire>,
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CombineStepWire {
@@ -159,8 +238,22 @@ pub struct CombineStepWire {
     pub no: RouteWire,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub enum MeasuredTextFormat {
+    Html,
+    Markdown,
+    PlainText,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct FieldMeasurementSettings {
+    pub html_settings: sunstack_evidence::HtmlEvidenceSettings,
+    pub field_formats: BTreeMap<FieldName, MeasuredTextFormat>,
+}
+
 #[derive(Debug, Clone)]
 pub struct DecisionGraph {
+    pub measurements: FieldMeasurementSettings,
     pub start: StepName,
     pub steps: BTreeMap<StepName, DecisionStep>,
 }

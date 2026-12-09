@@ -92,7 +92,11 @@ fn dispatcher(settings: RulebookRunSettings) -> ModelRequestDispatch {
     let backend = Arc::new(
         JevOpenRouterBackend::new(settings.backend.clone(), "SYNTHETIC_SELECTION_KEY").unwrap(),
     );
-    ModelRequestDispatch::new(settings, Some(backend), CancellationToken::new())
+    ModelRequestDispatch::new(
+        settings,
+        ModelDispatchPolicy::Execution { backend },
+        CancellationToken::new(),
+    )
 }
 #[tokio::test]
 async fn selection_thresholds_are_per_candidate_with_qualified_questions_and_no_raw_or_target_state()
@@ -303,6 +307,7 @@ async fn selection_and_rule_work_share_one_request_allowance_and_rule_results_st
             &BTreeMap::new(),
             &mut dispatch,
             &Default::default(),
+            None,
         )
         .await;
         (selected, rules, dispatch.records)
@@ -471,6 +476,7 @@ async fn unequal_candidates_share_one_independently_bounded_shared_view_in_each_
     let mut input = input("thirty-three");
     input.candidates.truncate(2);
     let outline = FieldValue::Texts {
+        cut: false,
         values: vec!["outline".repeat(120); 12],
         spans: vec![],
     };

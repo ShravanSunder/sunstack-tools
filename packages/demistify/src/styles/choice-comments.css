@@ -6,6 +6,7 @@ ex-comments {
 	display: contents;
 }
 ex-choice {
+	--choice-stack-width: var(--width-reading);
 	display: block;
 	margin-block: var(--space-5) var(--space-10);
 }
@@ -29,15 +30,6 @@ ex-document[document-id],
 .ex-comment-target,
 [data-comment-label] {
 	position: relative;
-}
-.ex-comment-target:is(p, li, h1, h2, h3, h4, h5, h6) {
-	padding-inline-end: var(--space-10);
-	min-height: var(--space-8);
-}
-
-/* Component rails float above the band; prose keeps its existing local gutter. */
-.ex-comment-target > .ex-inspect-controls:not(.ex-inspect-more) {
-	right: var(--space-10);
 }
 ex-option.ex-choice-option {
 	display: grid;
@@ -85,18 +77,32 @@ ex-option.ex-choice-option > input {
 	font: 600 var(--text-lg)/1.35 var(--font-body);
 	color: var(--ink);
 }
+ex-option .ex-choice-title-row:has(> .ex-choice-details-button) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: start;
+	gap: var(--space-2);
+}
+ex-option .ex-choice-title-row > .ex-choice-label {
+	overflow-wrap: anywhere;
+}
+ex-option .ex-choice-title-row > .ex-choice-details-button {
+	margin-inline-start: 0;
+	white-space: nowrap;
+}
 .ex-choice-label {
 	display: inline;
 	font: inherit;
 	cursor: pointer;
 }
-.ex-choice-details-button {
+.ex-choice-details-button,
+.ex-tree-details-button {
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-1);
 	width: auto;
 	height: var(--space-8);
-	margin-left: var(--space-2);
+	margin-inline-start: var(--space-2);
 	padding: 0 var(--space-2);
 	border-radius: var(--radius-md);
 	vertical-align: middle;
@@ -104,17 +110,117 @@ ex-option.ex-choice-option > input {
 	color: var(--ink-soft);
 	font: 600 var(--text-sm)/1 var(--font-body);
 }
-.ex-choice-details-button .ph {
+.ex-choice-details-button .ph,
+.ex-tree-details-button .ph {
 	font-size: var(--text-lg);
 }
-.ex-choice-details-button:hover {
+.ex-choice-details-button:hover,
+.ex-tree-details-button:hover {
 	color: var(--ink);
 	border-color: var(--ink-soft);
+}
+.ex-choice-beside-fieldset {
+	container-type: inline-size;
+}
+ex-choice.ex-choice-default-width:has(> .ex-choice-beside-fieldset):not(
+		:has(> fieldset > .ex-choice-detail-layout > .ex-choice-detail-panels > :not([hidden])),
+		.ex-bound-choice:has(> fieldset > [data-width='canvas'])
+	) {
+	&:not(.ex-record-choice-context),
+	&.ex-record-choice-context > fieldset > .ex-choice-detail-layout {
+		max-inline-size: var(--choice-stack-width);
+		margin-inline: 0 auto;
+	}
+}
+.ex-choice-detail-layout {
+	display: grid;
+	gap: var(--space-3);
+	align-items: start;
+	margin-block: var(--space-3);
+}
+ex-section-item[record] .ex-bound-choice > fieldset > .ex-choice-detail-layout {
+	margin-block: calc(var(--space-6) + var(--space-3)) var(--space-3);
+}
+.ex-choice-detail-options {
+	display: grid;
+	gap: var(--space-3);
+	min-inline-size: 0;
+}
+.ex-choice-detail-options > ex-option.ex-choice-option {
+	margin: 0;
+}
+.ex-choice-detail-options
+	> ex-option.ex-choice-option:has(.ex-choice-details-button[aria-expanded='true']) {
+	border-color: var(--ink-soft);
+}
+.ex-choice-detail-panels {
+	min-inline-size: 0;
+}
+.ex-choice-detail-panels:not(:has(> :not([hidden]))) {
+	display: none;
+}
+.ex-choice-detail-panel {
+	padding: var(--space-4);
+	border: 1px solid var(--rule);
+	border-radius: var(--radius-md);
+	background: var(--surface-document-card);
+}
+.ex-choice-detail-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-3);
+	margin-block-end: var(--space-2);
+}
+.ex-choice-detail-header > strong {
+	overflow-wrap: anywhere;
+}
+.ex-choice-detail-close {
+	flex: none;
+}
+@container (min-width: 64rem) {
+	.ex-choice-detail-layout:has(.ex-choice-detail-panel:not([hidden])) {
+		grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+	}
+	.ex-choice-detail-layout:has(> .ex-choice-detail-panels > :not([hidden]))
+		> .ex-choice-detail-options {
+		padding-inline-end: var(--choice-comment-gutter);
+	}
+	.ex-choice-detail-layout {
+		--choice-detail-enter-x: -8px;
+		--choice-detail-enter-y: 0px;
+	}
+}
+@media (pointer: coarse) {
+	.ex-choice-detail-close {
+		width: 44px;
+		height: 44px;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.ex-choice-detail-panel:not([hidden]) {
+		animation: ex-choice-detail-enter var(--motion-base) ease-out;
+	}
+}
+@keyframes ex-choice-detail-enter {
+	from {
+		opacity: 0;
+		transform: translate(var(--choice-detail-enter-x, 0px), var(--choice-detail-enter-y, 8px));
+	}
+	to {
+		opacity: 1;
+		transform: translate(0, 0);
+	}
 }
 .ex-choice-summary {
 	margin-top: var(--space-1);
 	font: 400 var(--text-md)/1.5 var(--font-body);
 	color: var(--ink-soft);
+}
+ex-section-item[record]
+	.ex-choice-title-row:has(> .ex-record-option-metadata)
+	+ .ex-choice-summary {
+	margin-block-start: var(--space-2);
 }
 .ex-choice-summary :is(p, ul, ol, blockquote) {
 	margin: 0;
@@ -188,8 +294,8 @@ ex-option.ex-choice-option > input {
 }
 .ex-comments-count {
 	position: absolute;
-	top: -5px;
-	right: -5px;
+	inset-block-start: -2px;
+	inset-inline-end: -1px;
 	min-width: 16px;
 	padding-inline: 4px;
 	border-radius: var(--radius-pill);
@@ -209,29 +315,48 @@ ex-option.ex-choice-option > input {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: var(--space-1);
-	min-width: var(--space-8);
+	inline-size: var(--space-8);
 	height: var(--space-8);
 	padding: var(--space-1);
-	border: 1px solid transparent;
+	border: 1px solid var(--rule);
 	border-radius: 50%;
-	background: transparent;
+	background: var(--surface-content);
 	color: var(--annotation-color);
 	opacity: 0;
+	pointer-events: none;
 	transition: opacity var(--motion-fast);
 }
-:is(ex-choice, .ex-choice-option, ex-document, [data-comment-label], .ex-comment-target):is(
-		:hover,
-		:focus-within
-	)
+.ex-entity-comment:focus-visible,
+.ex-comment-target:not(ex-choice):has(:focus-visible):not(:has(.ex-comment-target :focus-visible))
 	> .ex-entity-comment,
-.ex-choice-table tr:is(:hover, :focus-within) > td > .ex-entity-comment,
-.ex-entity-comment:not([data-comment-count='0']) {
+.ex-comment-target:has(:focus-visible) > [data-comment-slot] > .ex-entity-comment {
 	opacity: 1;
+	pointer-events: auto;
 }
-.ex-entity-comment:not([data-comment-count='0'])::after {
-	content: attr(data-comment-count);
-	font-size: var(--text-xs);
+@media (hover: hover) and (min-width: 761px) {
+	.ex-comment-target:not(ex-choice):hover:not(:has(.ex-comment-target:hover)) > .ex-entity-comment,
+	.ex-comment-target:hover > [data-comment-slot] > .ex-entity-comment {
+		opacity: 1;
+		pointer-events: auto;
+	}
+}
+@media (hover: hover) and (min-width: 761px) {
+	.ex-entity-comment[data-comment-count]:not([data-comment-count='0']) {
+		opacity: 1;
+		pointer-events: auto;
+	}
+}
+.ex-entity-comment:has(> .ex-entity-comment-count) {
+	padding: 0;
+	gap: 1px;
+}
+.ex-entity-comment:has(> .ex-entity-comment-count) > .ex-comment-symbol {
+	inline-size: 14px;
+	block-size: 14px;
+}
+.ex-entity-comment-count {
+	font: 600 var(--text-2xs) / 1 var(--font-body);
+	white-space: nowrap;
 }
 .ex-selection-comment {
 	position: fixed;
@@ -242,6 +367,11 @@ ex-option.ex-choice-option > input {
 	background: var(--annotation-color);
 	color: var(--surface-page);
 	box-shadow: var(--shadow-float);
+}
+.ex-selection-comment.ex-block-comment-action {
+	position: static;
+	min-height: 44px;
+	margin-block: var(--space-2) var(--space-3);
 }
 .ex-comment-active {
 	outline: 1px solid var(--annotation-color);
@@ -365,14 +495,56 @@ ex-option.ex-choice-option > input {
 .ex-comments-body > div:has(.ex-review-question) {
 	margin-bottom: var(--space-5);
 }
-@media (hover: none) {
-	.ex-entity-comment {
+.ex-comment-marker-setting {
+	display: none;
+}
+@media (max-width: 760px), (hover: none) {
+	.ex-comment-marker-setting {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-height: 44px;
+		margin-bottom: var(--space-3);
+	}
+	.ex-review-document[data-show-comment-markers] .ex-entity-comment[data-comment-count] {
 		opacity: 1;
+		pointer-events: auto;
+	}
+	.ex-review-document[data-show-comment-markers]
+		.ex-comment-target:is(p, li, h1, h2, h3, h4, h5, h6) {
+		padding-inline-end: var(--space-10);
+	}
+	.ex-review-document[data-show-comment-markers] ex-tree.ex-comment-target {
+		padding-block-start: var(--space-10);
+	}
+	.ex-review-document:not([data-show-comment-markers]) ex-choice.ex-choice-cards > fieldset {
+		padding-inline-end: 0;
+	}
+	.ex-review-document:not([data-show-comment-markers])
+		ex-choice.ex-choice-cards
+		ex-option
+		> .ex-entity-comment {
+		inset-inline-start: auto;
+		inset-inline-end: var(--space-2);
+	}
+	.ex-review-document ex-mermaid.ex-inspectable.ex-comment-target > .ex-inspect-controls {
+		opacity: 0;
+		pointer-events: none;
+	}
+	.ex-review-document
+		ex-mermaid.ex-inspectable.ex-comment-target[data-comment-tapped]
+		> .ex-inspect-controls,
+	.ex-review-document
+		ex-mermaid.ex-inspectable.ex-comment-target
+		> .ex-inspect-controls:has(:focus-visible) {
+		opacity: 1;
+		pointer-events: auto;
 	}
 }
-@media (max-width: 760px) {
-	.ex-entity-comment {
+@media (hover: hover) and (max-width: 760px) {
+	.ex-review-document ex-mermaid.ex-inspectable.ex-comment-target:hover > .ex-inspect-controls {
 		opacity: 1;
+		pointer-events: auto;
 	}
 }
 @media (prefers-reduced-motion: reduce) {
@@ -382,38 +554,360 @@ ex-option.ex-choice-option > input {
 	}
 }
 
-ex-card.ex-comment-target {
-	padding-inline-end: var(--space-5);
-}
-ex-region[prepared] > .ex-region-head.ex-comment-target {
-	padding-inline-end: var(--space-5);
-}
-:is(
-		ex-card,
-		ex-callout,
-		ex-code,
-		ex-file-tree,
-		ex-tree,
-		ex-compare,
-		ex-tabs,
-		ex-zoom
-	).ex-comment-target
-	> .ex-entity-comment,
-ex-region > .ex-region-head.ex-comment-target > .ex-entity-comment {
-	top: -14px;
-	right: var(--space-1);
-	width: 28px;
-	min-width: 28px;
-	height: 28px;
-	background: var(--surface-content);
-	border-color: var(--rule);
-	z-index: 11;
-}
-ex-mermaid.ex-comment-target > .ex-entity-comment {
-	top: var(--space-1);
+@media (hover: hover) and (min-width: 761px) {
+	.ex-review-document {
+		max-width: min(var(--width-canvas), calc(100% - var(--space-10)));
+		margin-inline-end: max(var(--space-10), calc((100% - var(--width-canvas)) / 2));
+	}
+	.ex-comment-target:not(ex-choice, .ex-choice-option) > .ex-entity-comment,
+	ex-mermaid.ex-comment-target > .ex-inspect-controls:not(.ex-inspect-more) {
+		inset: auto;
+		inset-block-start: 0;
+		inset-inline-start: 100%;
+		translate: -50% -50%;
+		z-index: 11;
+	}
+	.ex-table-scroll[data-layout='verification'] .ex-comment-target > .ex-entity-comment {
+		inset-inline-start: calc(100% - var(--space-1));
+	}
+	.ex-comment-target:is(p, li, h1, h2, h3, h4, h5, h6) {
+		padding-inline-end: var(--space-5);
+	}
+	.ex-comment-target:not(ex-mermaid, ex-choice, .ex-choice-option)
+		> .ex-inspect-controls:not(.ex-inspect-more) {
+		inset-inline-end: var(--space-8);
+	}
+	ex-mermaid.ex-comment-target > .ex-inspect-controls:not(.ex-inspect-more) {
+		flex-direction: column;
+		align-items: center;
+		inline-size: var(--space-8);
+		margin: 0;
+	}
+	ex-mermaid.ex-comment-target > .ex-inspect-controls > .ex-inspect-trigger {
+		inline-size: var(--space-8);
+		block-size: var(--space-8);
+	}
+	ex-mermaid.ex-comment-target
+		> :is(.ex-entity-comment, .ex-inspect-controls:not(.ex-inspect-more)) {
+		--diagram-gutter-visible-top: max(
+			var(--comment-gutter-top, -100px),
+			calc(var(--ex-document-toolbar-height, 0px) + var(--space-4))
+		);
+		position: fixed;
+		inset-inline-start: var(--comment-gutter-start, -100px);
+		inset-block-start: var(--diagram-gutter-visible-top);
+	}
+	ex-mermaid.ex-comment-target > .ex-inspect-controls:not(.ex-inspect-more) {
+		inset-block-start: calc(var(--diagram-gutter-visible-top) + var(--space-8) + var(--space-1));
+	}
+	ex-mermaid.ex-comment-target:not(:hover):not(:has(:focus-visible)) > .ex-inspect-controls {
+		opacity: 0;
+		pointer-events: none;
+	}
+	ex-mermaid.ex-comment-target[data-comment-gutter-offscreen]
+		> :is(.ex-entity-comment, .ex-inspect-controls:not(.ex-inspect-more)) {
+		opacity: 0;
+		pointer-events: none;
+	}
+	:is(ex-drawer, [data-inspector-content]) .ex-comment-target > .ex-entity-comment {
+		inset-inline-start: auto;
+		inset-inline-end: var(--space-1);
+		translate: none;
+	}
+	.ex-comment-target:not(ex-choice, .ex-choice-option) > .ex-entity-comment:dir(rtl),
+	ex-mermaid.ex-comment-target > .ex-inspect-controls:not(.ex-inspect-more):dir(rtl) {
+		translate: 50% -50%;
+	}
+	:is(ex-drawer, [data-inspector-content]) .ex-comment-target > .ex-entity-comment:dir(rtl) {
+		translate: none;
+	}
 }
 
-/* Tree rows have no heading band inset; preserve full label width below the rail. */
-ex-tree.ex-comment-target {
+/* Keep comment controls outside the card without changing their DOM or review target. */
+ex-choice.ex-choice-cards {
+	--choice-comment-gutter: var(--space-10);
+}
+ex-choice.ex-choice-cards > fieldset {
+	padding-inline-end: var(--choice-comment-gutter);
+}
+ex-choice.ex-choice-cards > fieldset > legend {
+	box-sizing: border-box;
+	inline-size: 100%;
+	padding-inline-end: 0;
+}
+ex-choice.ex-choice-cards ex-option.ex-choice-option {
+	padding-inline-end: var(--space-4);
+}
+ex-choice.ex-choice-cards > .ex-entity-comment,
+ex-choice.ex-choice-cards ex-option.ex-choice-option > .ex-entity-comment {
+	inset-block-start: 0;
+	inset-inline-end: auto;
+	inset-inline-start: calc(100% + var(--space-2));
+	box-sizing: border-box;
+	min-inline-size: 0;
+	inline-size: var(--space-8);
+}
+ex-choice.ex-choice-cards > .ex-entity-comment {
+	inset-inline-start: auto;
+	inset-inline-end: 0;
+}
+ex-choice.ex-choice-cards > .ex-entity-comment::before,
+ex-choice.ex-choice-cards ex-option > .ex-entity-comment::before {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: 100%;
+	inline-size: var(--space-2);
+	content: '';
+}
+@media (hover: hover) and (min-width: 761px) {
+	ex-choice.ex-choice-cards > .ex-entity-comment,
+	ex-choice.ex-choice-cards ex-option.ex-choice-option > .ex-entity-comment {
+		inset-inline-end: auto;
+		inset-inline-start: 100%;
+		translate: -50% -50%;
+	}
+	ex-choice.ex-choice-cards > .ex-entity-comment {
+		inset-inline-start: calc(100% - var(--choice-comment-gutter));
+	}
+	ex-choice.ex-choice-cards > .ex-entity-comment:dir(rtl),
+	ex-choice.ex-choice-cards ex-option.ex-choice-option > .ex-entity-comment:dir(rtl) {
+		translate: 50% -50%;
+	}
+	ex-choice.ex-choice-cards > .ex-entity-comment::before,
+	ex-choice.ex-choice-cards ex-option > .ex-entity-comment::before {
+		content: none;
+	}
+}
+ex-choice.ex-choice-cards > .ex-entity-comment[data-comment-count='0'],
+ex-choice.ex-choice-cards ex-option > .ex-entity-comment[data-comment-count='0'] {
+	opacity: 0;
+	pointer-events: none;
+}
+ex-choice.ex-choice-cards > .ex-entity-comment:focus-visible,
+ex-choice.ex-choice-cards ex-option:has(:focus-visible) > .ex-entity-comment {
+	opacity: 1;
+	pointer-events: auto;
+}
+@media (hover: hover) and (min-width: 761px) {
+	ex-choice.ex-choice-cards:has(> fieldset > legend:hover) > .ex-entity-comment,
+	ex-choice.ex-choice-cards > .ex-entity-comment:hover,
+	ex-choice.ex-choice-cards ex-option:hover > .ex-entity-comment {
+		opacity: 1;
+		pointer-events: auto;
+	}
+}
+
+.ex-record-state-line {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--space-1) var(--space-2);
+	margin-block: 0 var(--space-3);
+	color: var(--ink-soft);
+	font: 400 var(--text-md)/1.4 var(--font-body);
+}
+.ex-choice-details-button.ex-record-detail-button {
+	display: inline-grid;
+	place-items: center;
+	width: var(--space-8);
+	padding: 0;
+}
+.ex-record-option-mark {
+	color: var(--ink-soft);
+	font-size: var(--text-sm);
+}
+.ex-choice-title-row :is(.ex-card-pick, .ex-record-option-mark) {
+	margin-inline-start: var(--space-2);
+}
+.ex-choice-option:is(.ex-record-chosen, .ex-record-alternative) {
+	grid-template-columns: minmax(0, 1fr);
+}
+.ex-choice-option.ex-record-alternative {
+	border-color: var(--rule);
+}
+.ex-record-item-title {
+	margin-block: 0 var(--space-3);
+	font: 600 var(--text-xl)/1.35 var(--font-body);
+}
+.ex-record-surface > p:last-of-type,
+.ex-bound-choice > .ex-record-dependents:last-child {
+	margin-block-end: 0;
+}
+.ex-record-attributed-reason {
+	margin-block: var(--space-4);
+	overflow-wrap: anywhere;
+}
+.ex-record-attributed-reason > p {
+	margin-block: 0 var(--space-2);
+}
+.ex-record-attributed-reason > details > summary {
+	width: fit-content;
+	max-inline-size: 100%;
+	color: var(--ink-soft);
+	cursor: pointer;
+}
+.ex-record-attributed-reason > details > p {
+	margin-block: var(--space-2) 0;
+	white-space: pre-wrap;
+}
+.ex-bound-choice > :is(.ex-record-basis, .ex-record-dependents) {
+	max-inline-size: var(--width-reading);
+}
+
+.ex-bound-choice.ex-choice-default-width:has(> fieldset > [data-width='canvas'])
+	> .ex-record-state-line,
+.ex-bound-choice.ex-choice-default-width:has(> fieldset > [data-width='canvas'])
+	> fieldset
+	> :is(
+		legend,
+		p:not([data-width='canvas']),
+		.ex-choice-detail-layout:not(:has(.ex-choice-detail-panel:not([hidden])))
+	):not(.ex-record-choice-context-part) {
+	max-inline-size: var(--width-reading);
+}
+
+ex-section-item[record] .ex-record-item-title {
+	margin-block-end: var(--space-2);
+	text-wrap: wrap;
+}
+ex-section-item[record] .ex-record-state-line {
+	margin-block-end: var(--space-6);
+	flex-wrap: wrap;
+}
+ex-section-item[record] .ex-record-state-line + p {
+	margin-block-start: 0;
+}
+.ex-record-state-chips {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--space-1) var(--space-2);
+	max-inline-size: 100%;
+}
+ex-section-item[record] .ex-choice-title-row:has(> .ex-record-option-title) {
+	display: grid;
+	align-items: start;
+	gap: var(--space-1) var(--space-2);
+}
+.ex-record-option-title {
+	grid-row: 1;
+	grid-column: 1;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+.ex-choice-title-row > .ex-record-detail-button {
+	grid-row: 1;
+	grid-column: 2;
+}
+.ex-record-option-metadata {
+	grid-row: 2;
+	grid-column: 1 / -1;
+	justify-self: start;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-1) var(--space-2);
+	min-inline-size: 0;
+	max-inline-size: 100%;
+	overflow-wrap: anywhere;
+}
+.ex-record-option-metadata > ex-badge {
+	white-space: nowrap;
+}
+.ex-choice-title-row .ex-record-option-metadata > .ex-record-option-mark {
+	margin-inline-start: 0;
+	font-weight: 400;
+}
+ex-section-item[record] .ex-choice-option {
+	--record-option-fill: color-mix(in srgb, var(--strong-bg) 40%, var(--surface-content));
+}
+ex-section-item[record] .ex-choice-option:not(:has(> input:checked)) {
+	background: var(--record-option-fill);
+}
+ex-section-item[record] .ex-choice-option:hover:not(:has(> input:checked)) {
+	background: color-mix(in srgb, var(--ink) 3%, var(--record-option-fill));
+}
+ex-section-item[record] .ex-record-detail-button {
+	background: transparent;
+}
+ex-section-item[record] .ex-record-detail-button:hover {
+	background: color-mix(in srgb, currentColor 10%, transparent);
+}
+/* Keep options at the reading measure, including the former card padding and border. */
+ex-section-item[record] > .ex-bound-choice,
+ex-section-item[record] > div.ex-record-surface > .ex-bound-choice {
+	--choice-stack-width: calc(var(--width-reading) + 2 * var(--space-4) + 2px);
+}
+ex-section-item[record] .ex-bound-choice.ex-choice-cards > fieldset {
+	padding-inline-end: 0;
+}
+ex-section-item[record]
+	ex-mermaid.ex-inspectable:not([data-comment-gutter-offscreen])
+	> .ex-inspect-controls:not([hidden]) {
+	opacity: 1;
+	pointer-events: auto;
+}
+.ex-record-statement {
+	margin-block: 0 var(--space-3);
+}
+@media (max-width: 760px), (hover: none) {
+	[data-show-comment-markers] ex-section-item[record] ex-option.ex-choice-option {
+		padding-inline-end: calc(var(--space-8) + var(--space-4));
+	}
+	ex-section-item[record]
+		ex-choice.ex-choice-cards
+		ex-option.ex-choice-option
+		> .ex-entity-comment {
+		inset-inline-start: auto;
+		inset-inline-end: var(--space-2);
+	}
+}
+.ex-record-choice-context {
+	isolation: isolate;
+}
+.ex-record-choice-context::before {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	inset: 0 auto auto 0;
+	box-sizing: border-box;
+	inline-size: 100%;
+	block-size: var(--record-choice-context-height, 0px);
+	border: 1px solid var(--rule);
+	border-radius: var(--radius-md);
+	background: var(--surface-record);
+	pointer-events: none;
+}
+.ex-record-choice-context > fieldset > .ex-record-choice-context-part {
+	box-sizing: border-box;
+	max-inline-size: 100%;
+	padding-inline: var(--space-4);
+}
+.ex-record-choice-context > fieldset > :is(ol, ul).ex-record-choice-context-part {
+	padding-inline-start: calc(var(--space-4) + var(--space-6));
+}
+.ex-record-choice-context > fieldset > legend.ex-record-choice-context-part {
 	padding-block-start: var(--space-4);
+}
+.ex-record-choice-context > fieldset > .ex-record-choice-context-end {
+	padding-block-end: var(--space-4);
+}
+
+.ex-record-choice-context > fieldset > table.ex-record-choice-context-part {
+	--table-header-background: color-mix(in srgb, var(--ink) 8%, var(--surface-record));
+	--table-border: var(--rule);
+	inline-size: calc(100% - 2 * var(--space-4));
+	margin-inline: var(--space-4);
+	padding-inline: 0;
+}
+
+.ex-record-choice-context > fieldset > table.ex-record-choice-context-part > tbody {
+	background: var(--surface-record);
+}
+.ex-record-choice-context
+	> fieldset
+	> table.ex-record-choice-context-part
+	> tbody
+	> tr:nth-child(even) {
+	background: color-mix(in srgb, var(--ink) 3%, var(--surface-record));
 }

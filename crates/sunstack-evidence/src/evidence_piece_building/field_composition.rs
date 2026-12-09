@@ -19,13 +19,14 @@ fn first_line_range(file: &MatchedFile, range: &MatchRange) -> MatchRange {
 
 pub(super) fn local_fields(
     kind: &EvidenceKindName,
-    definition: &EvidenceKindDefinition,
+    kinds: &BTreeMap<EvidenceKindName, EvidenceKindDefinition>,
     file: &MatchedFile,
     range: &MatchRange,
     match_position: usize,
     pieces: &[EvidencePiece],
     html_settings: &crate::HtmlEvidenceSettings,
 ) -> BTreeMap<FieldName, FieldValue> {
+    let definition = &kinds[kind];
     let text = &file.text[range.start..range.end];
     let mut taken = Vec::new();
     let mut fields = BTreeMap::new();
@@ -61,6 +62,9 @@ pub(super) fn local_fields(
             FieldSource::Section { text } => file.section_field(kind, range, *text, html_settings),
             FieldSource::SectionPrefix { kind } => {
                 super::section_prefix_fields::section_prefix_field(file, kind, range, pieces)
+            }
+            FieldSource::ScopedInside { kind, scope } => {
+                super::section_scoped_fields::scoped_inside_field(file, kind, scope, range, pieces)
             }
             FieldSource::FirstLine {} => {
                 let first = first_line_range(file, range);
@@ -163,6 +167,7 @@ pub(super) fn local_fields(
                     })
                     .collect::<Vec<_>>();
                 FieldValue::Texts {
+                    cut: false,
                     values: spans
                         .iter()
                         .map(|span| {
@@ -191,7 +196,8 @@ pub(super) fn local_fields(
                     )
                 }),
             FieldSource::Yaml { key } => yaml_field(file, range, key),
-            FieldSource::Remainder { .. }
+            FieldSource::Captures { .. }
+            | FieldSource::Remainder { .. }
             | FieldSource::Target { .. }
             | FieldSource::Document { .. } => continue,
         };
@@ -214,6 +220,20 @@ pub(super) fn local_fields(
         }
         fields.insert(name.clone(), remainder_field(file, range, field_taken));
     }
+    super::derived_fields::apply_derived_fields(
+        definition,
+        &mut fields,
+        false,
+        super::derived_fields::DerivedFieldsContext {
+            kinds,
+            file,
+            pieces,
+            own_range: range,
+            contents: None,
+            project: None,
+            max_matches: usize::MAX,
+        },
+    );
     fields
 }
 
@@ -242,7 +262,11 @@ fn enclosing_heading_field(
             }
         }
     }
-    FieldValue::Texts { values, spans }
+    FieldValue::Texts {
+        cut: false,
+        values,
+        spans,
+    }
 }
 
 fn remainder_field(
@@ -371,6 +395,7 @@ fn neighbour_field(
     }
     selected.sort_by_key(|range| (range.start, range.end));
     FieldValue::Texts {
+        cut: false,
         values: selected
             .iter()
             .map(|range| file.text[range.start..range.end].into())

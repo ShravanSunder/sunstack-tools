@@ -9,8 +9,9 @@ const statementLine =
 const arrowToken = /^<?(?:-{2,}|={2,}|-\.+-)(?:>|[ox](?=[\s|]|$))?/;
 const edgeLabel = /^\s*(\|[^|]*\|)/;
 
-function respaceLine(line: string): string {
+function readGraphLine(line: string): { readonly text: string; readonly hasEdge: boolean } {
 	let output = '';
+	let hasEdge = false;
 	let depth = 0;
 	let quoted = false;
 	let index = 0;
@@ -25,6 +26,7 @@ function respaceLine(line: string): string {
 			index += 1;
 			continue;
 		}
+		hasEdge = true;
 		let token = arrow[0];
 		index += token.length;
 		const label = edgeLabel.exec(line.slice(index));
@@ -35,7 +37,7 @@ function respaceLine(line: string): string {
 		while (line.charAt(index) === ' ' || line.charAt(index) === '\t') index += 1;
 		output = `${output.trimEnd()} ${token} `;
 	}
-	return output.trimEnd();
+	return { text: output.trimEnd(), hasEdge };
 }
 
 export function respaceGraphEdges(sourceText: string): string {
@@ -45,11 +47,17 @@ export function respaceGraphEdges(sourceText: string): string {
 		.map((line, index): string =>
 			index === 0 || statementLine.test(line) || !/[-=]{2}|-\./.test(line)
 				? line
-				: respaceLine(line),
+				: readGraphLine(line).text,
 		)
 		.join('\n');
 }
 
 export function hasGraphEdges(sourceText: string): boolean {
-	return graphHeader.test(sourceText) && /[-=]{2}|-\.-/.test(sourceText.replace(/^[^\n]*/, ''));
+	return (
+		graphHeader.test(sourceText) &&
+		sourceText
+			.split('\n')
+			.slice(1)
+			.some((line): boolean => !statementLine.test(line) && readGraphLine(line).hasEdge)
+	);
 }

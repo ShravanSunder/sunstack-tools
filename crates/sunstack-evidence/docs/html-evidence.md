@@ -55,6 +55,13 @@ For an HTML `href`, the captured value is decoded for semicolon-terminated named
 
 HTML target classification follows ast-grep's supported file types, including `.html`, `.htm`, and `.xhtml`.
 
+With `as_kind`, a resolved fragment selects the narrowest requested-kind piece
+containing the anchored element or heading, including when that file is already
+in the catalog. No piece at the anchor, or an unresolved fragment, makes the
+target field unavailable with `target_kind_missing`; it never borrows the first
+piece. Without a fragment, first-piece behavior is unchanged. `opening` remains
+the acquired file's opening, independently of the anchor-relative loaded fields.
+
 ## Reverse coverage
 
 Use this decision step to check the identifier against the acquired document:
@@ -63,7 +70,32 @@ Use this decision step to check the identifier against the acquired document:
 { "mechanical_check": { "tool": "contains_field", "field": "verification", "needle": "identifier" }, "yes": "pass", "no": { "finding": "The requirement has no verification coverage." } }
 ```
 
-`document` resolves its `path` relative to the source piece's file and returns the raw matches of its ast-grep `rule` as a text list with source spans. It uses the shared file acquisition cache and budgets. A missing or unreadable file makes the field unavailable and the rule incomplete; a successfully read file with no matches yields an empty list.
+`document` resolves its `path` relative to the source piece's file and returns
+the raw matches of its ast-grep `rule` with source spans. A scalar path keeps the
+existing text-list output for a successful read. An ordered, nonempty path list
+selects the first existing file and records `state: "document"`, its `path`,
+`values` and `spans`, including when the match list is empty:
+
+```json
+{"from":"document","path":["verification.html","verification-design.html"],"rule":"whole-document"}
+```
+
+If every candidate is missing, raw evidence records `state: "missing_document"`
+and the resolved candidate paths. A `complete` check on that field returns no,
+so its decision can skip or find a missing page. Other checks requiring its text
+remain incomplete until the rule routes around the missing input. For example:
+
+```json
+{"mechanical_check":{"tool":"complete","field":"verification"},"yes":"covered","no":"not_applicable"}
+```
+
+Read errors, outside-root paths and acquisition/scan limits remain unavailable
+and incomplete; they do not fall through to a later candidate. No glob expansion
+is performed. The shared cache and budgets still apply. Existing rules reading a
+present scalar-path document retain their behavior; missing scalar documents now
+support the same `complete` routing as candidate lists. This route operates per
+subject; choose `not_applicable` to skip per-requirement warnings when an entire
+page is absent. It does not add automatic finding deduplication.
 
 Document fields are acquired after evidence selection. A selection question cannot name one, and a target's `as_kind` cannot name a kind containing document fields. Those configurations are refused during admission; a selected kind may still declare a document field that its selection question does not reference.
 
@@ -115,6 +147,10 @@ Record selection remains caller-owned. Every output item retains its own raw
 span and source digest; records are never concatenated. Acquisition, containment,
 missing files and scan limits use the existing `document` path and shared budgets.
 
+When combined with `containing` or `attach`, raw record filtering and sibling
+attachment run before decoding. Dependent fields read the resulting decoded
+values; spans still cover the original selected or attached source bytes.
+
 For exact contiguous membership, use:
 
 ```json
@@ -128,6 +164,13 @@ nonempty available uncut scalar needle and complete source are required; empty
 source lists cannot pass, and unavailable or cut fields end incomplete. A
 successful membership check establishes text membership only, not authorship,
 acceptance or relevance. Existing `contains_field` token boundaries are unchanged.
+Add `containing: "subject_field"` to `document` or `same_file` to retain only
+raw matches mentioning that field's scalar value or any of its text-list values
+under the same token rule. Filtering precedes a same-file first-line projection.
+An empty list yields an available empty result; missing/empty scalar or unavailable
+needles yield unavailable fields. Original spans, ordering and document candidate
+resolution are preserved. Undefined/non-text references and cycles are refused.
+See the CLI's [linked-row example](../../sunstack/README.md#collect-rows-linked-to-the-subject).
 
 ## Native heading fields
 
@@ -184,6 +227,14 @@ not a fixed built-in outline. Native HTML/Markdown sections or AST-backed kinds
 can supply its ranges. Kind dependencies, selection and language checks apply.
 Use a filter on that kind when a broader section should govern the subject.
 
+Section-unit selectors can use `levels: [1,2]` to emit only sections opened by
+h1/h2 headings. HTML and Markdown (including ATX, setext and configured islands)
+share the option. The nonempty list contains distinct integers from 1 through 6 and requires
+unit mode with units exactly `["section"]`. It intersects the existing visible-text
+filter before match-budget accounting. Omission retains all levels; filtering
+emitted sections never rewrites the original full/own/enclosing outline ranges.
+See the [governing-section example](../../sunstack/README.md#html-evidence).
+
 For section `[S0,S1)` containing subject `[E0,E1)`, the scalar raw field is exactly
 `[S0,E0)`: heading/opening included, subject and later bytes excluded. The nearest
 configured containing range wins, independently of DOM wrappers. Each subject
@@ -203,15 +254,80 @@ The prefix and full/status fields can appear separately in the same saved
 prepare report. Field names do not isolate questions within a shared request or
 guarantee relevance. Mechanical text checks read the raw prefix. Existing AST
 checks still scope matches to their original selected subject, and cannot name
-this field as an AST target. Its source span is retained for consumers to compare
-against configured AST match spans; there is no config-level AST-selector-to-field
-join yet. A regex over raw tags is not parsed-element evidence.
+this field as an AST target. Use section-scoped containment to collect parsed
+pieces from the prefix. A regex over raw tags is not parsed-element evidence.
+
+## Section-scoped containment
+
+An `inside` field can collect final pieces of a configured kind from the subject's
+nearest configured containing section, including pieces in another language:
+
+```json
+{
+  "pictures_before": {
+    "from": "inside",
+    "kind": "picture",
+    "scope": {"section_prefix": "outline"}
+  },
+  "pictures_in_section": {
+    "from": "inside",
+    "kind": "picture",
+    "scope": {"section": "outline"}
+  }
+}
+```
+
+This fragment belongs in a kind's `fields`. `picture` and `outline` name caller
+kinds. Native sections or AST-backed kinds can supply the containing ranges, as
+with `section_prefix`. Both kinds are dependencies; undefined kinds and cycles
+are refused. A scope has exactly one of `section` or `section_prefix`; scoped
+`inside` requires `kind` and refuses `rule`. Omitting `scope` keeps ordinary
+subject-span containment unchanged.
+
+For section `[S0,S1)` and subject `[E0,E1)`, the scope is `[S0,S1)` for `section`
+or `[S0,E0)` for `section_prefix`. Only complete piece spans contained in that
+range are returned. The nearest containing section wins; pieces under an earlier
+heading outside it are excluded. Matching uses the original file and content
+identity, so HTML subjects can collect Markdown fences inside configured islands
+without an HTML/Markdown syntax-tree join.
+
+The field is a text list of full raw piece texts and their original spans, ordered
+by starting and ending byte. Raw syntax is retained in asking views too, including
+HTML tags, so cross-language pieces are not reinterpreted as the subject's
+language. Normal text budgets and cuts still apply. Scoped context does not
+subtract from the subject's `remainder`.
+
+An available section with no matching pieces yields an empty list. Missing,
+crossing, stale or scan-limited section evidence, or scan-limited collected-kind
+evidence, yields `unavailable` (`unreadable`). Unanswered section or contained-kind
+selection yields `selection_pending` when it can affect the result. There is no
+whole-document fallback. A mechanical `regex` check with `pattern: "(?s).*"` is false
+for an empty list and true when any piece is present, including empty text; unavailable inputs remain
+incomplete. `complete` checks availability/cuts, not nonemptiness.
+
+For a section's own content, ending at the next configured heading of any level,
+use `scope: {"section_own":["html_outline","markdown_outline"]}`. The nonempty
+list names distinct configured outline kinds; both languages can contribute
+boundaries in an HTML file. The nearest containing section in their union supplies
+the start and maximum end; the next section start clips that end. A parent's own
+content therefore cannot borrow a picture under a child heading. Only configured
+kinds supply boundaries, and all participate in dependency, selection and match
+budget checks. Missing, crossing or limited context remains unavailable; unresolved
+boundaries remain selection-pending. Existing `section` and `section_prefix`
+retain their whole-section and before-subject meanings.
+
+`word_count` measures complete captured text content, including configured inline
+HTML attributes, and `piece_count` counts captured text-list entries. Asking-view
+cuts or pending sibling fields do not block an available field's count. Both
+support integer bounds and field sums; findings
+can interpolate their numbers. See the runnable
+[section-picture example](../../sunstack/README.md#mechanical-example-substantial-sections-need-pictures).
 
 ## Language and model views
 
 Evidence supports every language in ast-grep 0.51's `SupportLang`. Serialized evidence language tags use snake_case; existing `markdown` and `json` tags remain readable. JSON, YAML, and HCL parse errors mark the language failed and skip its rules. HTML, Markdown, and the other supported languages retain matches despite parse errors. The `yaml` front-matter field source is admitted only for Markdown kinds.
 
-For asking rules, HTML fields are projected as text content: tags and comments are omitted, entities are decoded as above, and whitespace is collapsed. Text inside `script` and `style` remains, as with DOM `textContent`. Other languages' fields remain raw. Mechanical checks use the stored field values: heading fields contain derived text as described above, while ordinary source fields remain raw. Locations retain raw byte ranges.
+For asking rules, HTML fields other than scoped containment lists are projected as text content: tags and comments are omitted, entities are decoded as above, and whitespace is collapsed. Text inside `script` and `style` remains, as with DOM `textContent`. Other languages' fields remain raw. Mechanical checks use the stored field values: heading fields contain derived text as described above, while ordinary source fields remain raw. Locations retain raw byte ranges.
 
 `alt` and `aria-label` attributes contribute text on every element. Project-specific attributes and outline exclusions belong in the project's evidence config:
 
@@ -228,3 +344,60 @@ For asking rules, HTML fields are projected as text content: tags and comments a
 Add these members to the existing `evidence` object alongside `ast_grep` and `kinds`. Both HTML collections default to empty. `skip_tags` suppresses outline headings inside the named tags; standard `<template>` contents are always excluded from the outline. It does not suppress asking text. Listed attributes contribute `[caption: value]` tokens in source order, with decoded values. Tag and attribute matching is case-insensitive; configuring a standard attribute does not duplicate it. Empty names, invalid shapes and unknown heading schemes are config refusals.
 
 The low-level evidence API uses the same `DocumentEvidenceSettings` through `load_evidence_project` and `select_document`. The `sunstack exec` evidence plan does not carry these settings and uses standard defaults.
+
+## Embedded Markdown
+
+Configure the HTML elements whose inner source is Markdown:
+
+```json
+{
+  "html": {
+    "embedded_markdown": [
+      {"tag": "script", "attributes": {"type": "text/markdown"}},
+      {"tag": "custom-markdown", "attributes": {"data-format": "markdown"}}
+    ]
+  }
+}
+```
+
+This fragment belongs in `evidence`, alongside `ast_grep` and `kinds`.
+Each selector requires `tag`; `attributes` defaults to empty and requires every
+listed attribute to have its exact decoded value. Tag and attribute names are
+case-insensitive; values are case-sensitive. Unknown selector fields and empty
+names are refused. No element or MIME type is selected implicitly.
+
+For `<custom-wrapper><script type="text/markdown">…</script></custom-wrapper>`,
+select the `script` element. Its inner source is parsed with the existing
+Markdown grammar. Markdown ast-grep kinds such as `paragraph`, `list`,
+`pipe_table` and `fenced_code_block`, and the existing `markdown_units` section,
+paragraph and list-item selectors, become available in the HTML file. A fenced
+`mermaid` diagram is a Markdown `fenced_code_block`; an HTML `<pre class="mermaid">`
+remains selectable by an HTML ast-grep rule.
+
+Each island is parsed independently. Inner bytes are neither entity-decoded nor
+dedented; delimiters and surrounding HTML are excluded from the Markdown parse.
+Raw fields, captures and spans retain original HTML bytes, file identity, digest
+and line/column coordinates, including CRLF and Unicode. Markdown section and
+sibling fields stay within their island. Ordinary match budgets cover both HTML
+and Markdown results. The direct `select_document` API applies the same setting
+to Markdown units and Markdown AST patterns in an HTML document.
+
+Only elements with bounded opening and closing tags yield islands. Comments,
+self-closing and unclosed elements do not. Repeated selectors produce one parse;
+when selected elements nest, the outermost selected element owns that source.
+HTML rules still match their original tree, including selected wrappers, so
+callers choose which overlapping kinds to request. There is no mixed-language
+parent or sibling syntax tree.
+
+Markdown island pieces can read enclosing HTML rules or kinds with `enclosing`
+(`first_line`, `full`, or `heading` for a native section kind), and an HTML outline
+kind with `section_prefix`. These operations use original-source containment;
+raw HTML context stays raw in the Markdown asking view. They require configured
+islands and do not admit other ordinary cross-language directions or JSON joins.
+
+With `embedded_markdown` configured, the catalog's pieces are ordered by file,
+original starting byte and kind (for equal starts), interleaving surrounding HTML
+with Markdown. Without the setting, existing selection, serialization and
+kind-first catalog ordering remain unchanged. Markdown rule file globs continue
+to apply to the original HTML path, so a rule restricted to `*.md` must include
+the intended HTML paths to match an island.

@@ -40,6 +40,73 @@ fn signature(capture: &CapturedChangeSelection) -> serde_json::Value {
 }
 
 #[tokio::test]
+async fn revision_dependency_capture_shares_the_checked_path_budget() {
+    let fixture = GitFixture::new();
+    fixture.write("checked.md", "before\n");
+    fixture.write("dependency.md", "old dependency\n");
+    fixture.stage("checked.md");
+    fixture.stage("dependency.md");
+    let base = fixture.commit(1000);
+    fixture.write("checked.md", "after\n");
+    fixture.write("dependency.md", "new dependency\n");
+    let mut request = request(&fixture, base, ContextCapture::ChangedOnly);
+    request.limits.max_files = 3.try_into().unwrap();
+    let cancellation = CancellationToken::new();
+    let first_stage = ScopedRevisionCapture::start(
+        request,
+        |path| path == Path::new("checked.md"),
+        cancellation.clone(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(first_stage.selection.acquired_file_count(), 2);
+
+    let dependencies = first_stage
+        .extend_with_dependencies([PathBuf::from("dependency.md")].into(), cancellation)
+        .await
+        .unwrap()
+        .unwrap();
+
+    let DiscoveryCoverage::Limited { cutoffs, .. } = dependencies.coverage else {
+        unreachable!("a fourth source must exceed the shared limit");
+    };
+    assert_eq!(cutoffs.len(), 1);
+    assert_eq!(cutoffs[0].limit, DiscoveryLimit::Files);
+    assert_eq!(cutoffs[0].path.as_deref(), Some(Path::new("dependency.md")));
+}
+
+#[tokio::test]
+async fn revision_dependency_capture_reverifies_the_checked_snapshot() {
+    let fixture = GitFixture::new();
+    fixture.write("checked.md", "before\n");
+    fixture.write("dependency.md", "old dependency\n");
+    fixture.stage("checked.md");
+    fixture.stage("dependency.md");
+    let base = fixture.commit(1000);
+    fixture.write("checked.md", "after\n");
+    fixture.write("dependency.md", "new dependency\n");
+    let cancellation = CancellationToken::new();
+    let first_stage = ScopedRevisionCapture::start(
+        request(&fixture, base, ContextCapture::ChangedOnly),
+        |path| path == Path::new("checked.md"),
+        cancellation.clone(),
+    )
+    .await
+    .unwrap();
+    fixture.write("checked.md", "mutated while resolving dependencies\n");
+
+    let result = first_stage
+        .extend_with_dependencies([PathBuf::from("dependency.md")].into(), cancellation)
+        .await;
+
+    let Err(error) = result else {
+        unreachable!("the mixed snapshot must be refused");
+    };
+    assert_eq!(error.code, EvidenceCode::SourceChanged);
+    assert_eq!(error.path.as_deref(), Some(Path::new("checked.md")));
+}
+
+#[tokio::test]
 async fn changed_only_acquires_two_changed_sides_under_a_small_file_budget() {
     // Arrange: the repository has far more unchanged sources than the acquisition budget.
     let fixture = GitFixture::new();

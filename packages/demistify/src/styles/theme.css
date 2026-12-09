@@ -2,6 +2,15 @@
 :root {
 	--surface-page: #f5f6f8;
 	--surface-content: #ffffff;
+	--surface-reader-sidebar: #e4e7eb;
+	--surface-reader-control: var(--surface-reader-sidebar);
+	--surface-reader-search: var(--surface-content);
+	--surface-directory-menu: var(--surface-reader-search);
+	--surface-directory-chip: var(--surface-directory-menu);
+	--surface-directory-selected: var(--keep-bg);
+	--rule-directory-chip: #7d8693;
+	--surface-reader-link: var(--surface-reader-control);
+	--surface-code: #eceff3;
 	--ink: #18202b;
 	--diagram-foreground: #18202b;
 	--ink-soft: #4a5566;
@@ -97,8 +106,15 @@
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
 		color-scheme: dark;
+		--shadow-float: 0 12px 32px rgb(0 0 0 / 55%), 0 3px 8px rgb(0 0 0 / 32%);
+		--surface-reader-sidebar: #141414;
+		--surface-reader-search: #282828;
+		--surface-directory-menu: #202020;
+		--surface-directory-selected: #363636;
+		--rule-directory-chip: #828282;
 		--surface-page: #191919;
 		--surface-content: #171d26;
+		--surface-code: #232b37;
 		--ink: #f1efed;
 		--diagram-foreground: #f1efed;
 		--ink-soft: #a5afbd;
@@ -141,8 +157,15 @@
 }
 :root[data-theme='dark'] {
 	color-scheme: dark;
+	--shadow-float: 0 12px 32px rgb(0 0 0 / 55%), 0 3px 8px rgb(0 0 0 / 32%);
+	--surface-reader-sidebar: #141414;
+	--surface-reader-search: #282828;
+	--surface-directory-menu: #202020;
+	--surface-directory-selected: #363636;
+	--rule-directory-chip: #828282;
 	--surface-page: #191919;
 	--surface-content: #171d26;
+	--surface-code: #232b37;
 	--ink: #f1efed;
 	--diagram-foreground: #f1efed;
 	--ink-soft: #a5afbd;

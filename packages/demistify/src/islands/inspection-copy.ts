@@ -17,7 +17,10 @@ function copyNode(source: Node): Node {
 		return copy;
 	}
 	for (const child of source.childNodes) {
-		if (child instanceof Element && child.matches('.ex-inspect-controls,[data-comment-control]'))
+		if (
+			child instanceof Element &&
+			child.matches('.ex-inspect-controls, .ex-diagram-scroll-hint, [data-comment-control]')
+		)
 			continue;
 		copy.appendChild(copyNode(child));
 	}

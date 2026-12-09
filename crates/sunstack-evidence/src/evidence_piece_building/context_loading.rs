@@ -2,6 +2,46 @@ use super::*;
 use std::collections::BTreeSet;
 
 impl EvidenceBuild {
+    /// Query original bytes already captured by this build without resolving or reading a file.
+    pub fn captured_byte_range_digest(&self, file: &Path, bytes: [usize; 2]) -> CapturedByteRange {
+        let text = self
+            .matched
+            .get(file)
+            .map(|matched| &matched.text)
+            .or_else(|| {
+                self.contents
+                    .get(file)
+                    .and_then(|content| content.as_ref().ok())
+            });
+        let Some(text) = text else {
+            return CapturedByteRange::Unacquired;
+        };
+        if bytes[0] >= bytes[1] || bytes[1] > text.len() {
+            return CapturedByteRange::OutOfBounds;
+        }
+        CapturedByteRange::Captured {
+            digest: content_digest(&text.as_bytes()[bytes[0]..bytes[1]]),
+        }
+    }
+
+    /// Hash a requested original line range from this build's existing captured text.
+    pub fn captured_range_digest(
+        &self,
+        file: &std::path::Path,
+        lines: [usize; 2],
+    ) -> Option<String> {
+        if lines[0] == 0 || lines[0] > lines[1] {
+            return None;
+        }
+        let text = &self.matched.get(file)?.text;
+        let captured = text.split_inclusive('\n').collect::<Vec<_>>();
+        if lines[1] > captured.len() {
+            return None;
+        }
+        Some(content_digest(
+            captured[lines[0] - 1..lines[1]].concat().as_bytes(),
+        ))
+    }
     pub(super) fn scan_files(&mut self, files: &[PathBuf], source: &mut dyn CheckedFileSource) {
         let mut paths = files.to_vec();
         paths.sort();
@@ -149,7 +189,7 @@ impl EvidenceBuild {
                 }
                 let mut fields = local_fields(
                     kind,
-                    definition,
+                    &self.kinds,
                     file,
                     range,
                     match_position,
@@ -157,6 +197,20 @@ impl EvidenceBuild {
                     &self.project.document_settings.html,
                 );
                 self.defer_fields(definition, file, range, &mut fields);
+                super::derived_fields::apply_derived_fields(
+                    definition,
+                    &mut fields,
+                    false,
+                    super::derived_fields::DerivedFieldsContext {
+                        kinds: &self.kinds,
+                        file,
+                        pieces: &self.catalog.pieces,
+                        own_range: range,
+                        contents: Some(&self.contents),
+                        project: Some(&self.project),
+                        max_matches: self.limits.max_matches,
+                    },
+                );
                 let span = source_span(file, range);
                 let location = PieceLocation {
                     file: path.clone(),
@@ -185,18 +239,39 @@ impl EvidenceBuild {
         catalog
             .file_counts
             .sort_by(|left, right| left.file.cmp(&right.file));
-        catalog.pieces.sort_by(|left, right| {
-            (
-                &left.kind,
-                &left.location.file,
-                left.location.span.byte_start,
-            )
-                .cmp(&(
-                    &right.kind,
-                    &right.location.file,
-                    right.location.span.byte_start,
-                ))
-        });
+        if !self
+            .project
+            .document_settings
+            .html
+            .embedded_markdown
+            .is_empty()
+        {
+            catalog.pieces.sort_by(|left, right| {
+                (
+                    &left.location.file,
+                    left.location.span.byte_start,
+                    &left.kind,
+                )
+                    .cmp(&(
+                        &right.location.file,
+                        right.location.span.byte_start,
+                        &right.kind,
+                    ))
+            });
+        } else {
+            catalog.pieces.sort_by(|left, right| {
+                (
+                    &left.kind,
+                    &left.location.file,
+                    left.location.span.byte_start,
+                )
+                    .cmp(&(
+                        &right.kind,
+                        &right.location.file,
+                        right.location.span.byte_start,
+                    ))
+            });
+        }
         for piece in &catalog.pieces {
             if let Some(file) = self.matched.get(&piece.location.file) {
                 let text = file
@@ -266,3 +341,7 @@ impl EvidenceBuild {
         self.finished_catalog()
     }
 }
+
+#[cfg(test)]
+#[path = "context_loading_test.rs"]
+mod tests;

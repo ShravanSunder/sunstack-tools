@@ -55,6 +55,9 @@ export interface ControlledReply {
 }
 export interface RunCase {
 	readonly target?: ProcessTarget;
+	readonly timeoutMilliseconds?: number;
+	/** An owned executable directory used to observe subprocess boundaries. */
+	readonly executableDirectory?: string;
 	root: string;
 	name: string;
 	arguments: string[];
@@ -67,6 +70,14 @@ export interface ProcessResult {
 	stdout: Buffer;
 	stderr: Buffer;
 	captures: CapturedRequest[];
+}
+export function processDeadline(value: number | undefined): number {
+	const deadline = value ?? 30000;
+	requireCondition(
+		Number.isSafeInteger(deadline) && deadline > 0 && deadline <= 600000,
+		'Process deadline must be a positive integer at most 600000 ms',
+	);
+	return deadline;
 }
 export function binaryDigest(binary: string): string {
 	filesystem.accessSync(binary, filesystem.constants.X_OK);
@@ -261,6 +272,7 @@ export class RulebookProcess {
 		this.events.push({ request: number, event: 'responded' });
 	}
 	async run(options: RunCase): Promise<ProcessResult> {
+		const timeoutMilliseconds = processDeadline(options.timeoutMilliseconds);
 		const target = options.target ?? this.target;
 		confirmProcessTarget(target);
 		confirmProcessTarget(this.target);
@@ -269,7 +281,9 @@ export class RulebookProcess {
 		const home = path.join(directory, 'home');
 		filesystem.mkdirSync(home);
 		const environment: NodeJS.ProcessEnv = {
-			PATH: '/usr/bin:/bin',
+			PATH: options.executableDirectory
+				? `${options.executableDirectory}:/usr/bin:/bin`
+				: '/usr/bin:/bin',
 			HOME: home,
 			LANG: 'C.UTF-8',
 			GIT_CONFIG_NOSYSTEM: '1',
@@ -278,6 +292,11 @@ export class RulebookProcess {
 		};
 		if (options.credential) environment['OPENROUTER_API_KEY'] = 'SYNTHETIC_RULEBOOK_LOOPBACK_ONLY';
 		const before = this.captures.length;
+		if (options.executableDirectory)
+			requireCondition(
+				path.isAbsolute(options.executableDirectory),
+				'Executable directory must be absolute',
+			);
 		const snapshot = fixtureSnapshot(options.root);
 		this.cancelOnRequest = options.cancel ?? false;
 		const command = [target.binary, ...options.arguments];
@@ -296,7 +315,7 @@ export class RulebookProcess {
 		const timer = setTimeout(() => {
 			timedOut = true;
 			if (child.pid) process.kill(-child.pid, 'SIGKILL');
-		}, 30000);
+		}, timeoutMilliseconds);
 		let ending: { code: number | null; signal: NodeJS.Signals | null };
 		try {
 			if (options.input) child.stdin.end(options.input);
@@ -316,6 +335,7 @@ export class RulebookProcess {
 		filesystem.writeFileSync(path.join(directory, 'stderr.log'), errors);
 		writeJson(path.join(directory, 'process.json'), {
 			command,
+			executable_directory: options.executableDirectory ?? null,
 			cwd: options.root,
 			pid: child.pid ?? null,
 			...('release' in target ? { artifact_release: target.release } : { commit: target.commit }),
@@ -327,12 +347,16 @@ export class RulebookProcess {
 			stdin_held_open: !options.input,
 			cancel_on_request: options.cancel ?? false,
 			timed_out: timedOut,
+			timeout_milliseconds: timeoutMilliseconds,
 		});
 		confirmProcessTarget(target);
 		confirmProcessTarget(this.target);
 		if (!options.arguments.includes('--init'))
 			equal(fixtureSnapshot(options.root), snapshot, 'Lint modified its input fixture');
-		requireCondition(!timedOut, `${options.name}: process did not settle in 30 seconds`);
+		requireCondition(
+			!timedOut,
+			`${options.name}: process did not settle in ${timeoutMilliseconds} ms`,
+		);
 		equal(ending.code, options.expectedExit, `${options.name}: wrong exit; inspect ${directory}`);
 		return { stdout: output, stderr: errors, captures };
 	}

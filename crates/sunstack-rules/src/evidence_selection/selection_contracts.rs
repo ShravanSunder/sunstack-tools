@@ -1,6 +1,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
 )]
@@ -17,6 +18,7 @@ pub enum SelectedReason {
 }
 
 /// A selection always explains itself with unique reasons in the contract's order.
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(try_from = "Vec<SelectedReason>", into = "Vec<SelectedReason>")]
 #[schemars(with = "Vec<SelectedReason>")]
@@ -53,12 +55,14 @@ pub enum SelectionReasonError {
     #[error("selection reasons must be unique and canonically ordered")]
     InvalidOrder,
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum OutsideChangeReason {
     NoDeclaredChange,
 }
 
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum OccurrenceSelection {
@@ -87,6 +91,7 @@ pub struct AdmittedSelection {
     pub no_at_or_below: f64,
     pub shared: Vec<sunstack_evidence::FieldName>,
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum RequestLimit {
@@ -95,6 +100,7 @@ pub enum RequestLimit {
     RequestBytes,
     InputTokens,
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, thiserror::Error)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum SelectionIncompleteReason {
@@ -123,15 +129,29 @@ pub enum SelectionIncompleteReason {
     #[error("selection was cancelled")]
     Cancelled,
 }
+#[cfg_attr(feature = "typescript", derive(specta::Type))]
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum SelectionOutcome {
+    Unavailable {
+        reason: crate::WorkUnavailableReason,
+    },
     Deferred,
-    Prepared { request_id: usize },
-    Selected { yes: f64 },
-    NotSelected { yes: f64 },
-    Uncertain { yes: f64 },
-    Incomplete { reason: SelectionIncompleteReason },
+    Prepared {
+        request_id: usize,
+    },
+    Selected {
+        yes: f64,
+    },
+    NotSelected {
+        yes: f64,
+    },
+    Uncertain {
+        yes: f64,
+    },
+    Incomplete {
+        reason: SelectionIncompleteReason,
+    },
 }
 #[derive(Debug, Clone)]
 pub struct SelectionInput {

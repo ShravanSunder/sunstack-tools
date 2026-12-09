@@ -97,37 +97,23 @@ Category and status are shown separately.
       </tbody>
     </table>
   </div>
-  <h2>Explorer</h2>
-  <ex-explorer id="team-explorer" selected="design" view="proposed">
-    <p id="explorer-reading-guide">Selection follows the same identity in the graph, list and connection table.</p>
-    <script type="application/json">
-{
-  "version": 1,
-  "sourceBase": "https://example.com/",
-  "title": "One delivery team",
-  "description": "Select the same identities in the graph or compact list.",
-  "note": "Illustrative responsibilities; status is separate from kind.",
-  "groups": [
-    { "id": "phases", "label": "Phase", "kind": "phase" },
-    { "id": "roles", "label": "Role", "kind": "role" },
-    { "id": "methods", "label": "Method", "kind": "method" },
-    { "id": "principles", "label": "Principle", "kind": "principle" }
-  ],
-  "nodes": [
-    { "id": "design", "label": "Design", "description": "Names the delivery outcome.", "group": "phases", "issue": "", "status": "current", "sources": [] },
-    { "id": "builder", "label": "Builder", "description": "Implements the agreed change.", "group": "roles", "issue": "", "status": "proposed", "sources": [] },
-    { "id": "inspect", "label": "Inspect", "description": "Checks the real interaction.", "group": "methods", "issue": "", "status": "current", "sources": [] },
-    { "id": "ownership", "label": "One owner", "description": "Keeps one authority for each fact.", "group": "principles", "issue": "", "status": "current", "sources": [] }
-  ],
-  "edges": [
-    { "id": "design-builder", "source": "design", "target": "builder", "expansion": "composition", "status": "proposed", "label": "assigns", "why": "Build the agreed outcome.", "when": "After design.", "use": "Bound the change.", "sources": [] },
-    { "id": "builder-inspect", "source": "builder", "target": "inspect", "expansion": "composition", "status": "current", "label": "checks", "why": "Observe the result.", "when": "After implementation.", "use": "Verify behavior.", "sources": [] },
-    { "id": "inspect-ownership", "source": "inspect", "target": "ownership", "expansion": "composition", "status": "current", "label": "applies", "why": "Inspect the authority.", "when": "During verification.", "use": "Keep facts consistent.", "sources": [] }
-  ],
-  "tables": []
-}
-    </script>
-  </ex-explorer>
+  <h2>Team relationships</h2>
+  <ex-mermaid id="team-explorer" label="One delivery team"><script type="text/plain">
+flowchart LR
+  design[Design] -.->|proposed assignment| builder[Builder]
+  builder -->|checks| inspect[Inspect]
+  inspect -->|applies| ownership[One owner]
+  </script></ex-mermaid>
+  <div data-width="canvas">
+    <table>
+      <thead><tr><th>Relationship</th><th>Why</th><th>When</th><th>Use</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Design assigns Builder</th><td>Build the agreed outcome.</td><td>After design.</td><td>Bound the change.</td></tr>
+        <tr><th scope="row">Builder checks Inspect</th><td>Observe the result.</td><td>After implementation.</td><td>Verify behavior.</td></tr>
+        <tr><th scope="row">Inspect applies One owner</th><td>Inspect the authority.</td><td>During verification.</td><td>Keep facts consistent.</td></tr>
+      </tbody>
+    </table>
+  </div>
 </ex-document>
 </body>
 </html>

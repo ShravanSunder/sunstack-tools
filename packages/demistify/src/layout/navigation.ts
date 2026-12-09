@@ -3,6 +3,7 @@ import { createIconButton } from '../core/icons.ts';
 import { reportIssue } from '../core/issues.ts';
 import { anchorPopover } from '../core/popover-position.ts';
 import { DocumentSearch } from './command-search.ts';
+import { NavigationGuide } from './navigation-guide.ts';
 import { createDocumentToolbar, type DocumentToolbar } from './page-navigation.ts';
 import { registerReaderControl, registerReaderToolbar } from './reader-controls.ts';
 import { collectSearchDestinations, readSearchIndex } from './search-destinations.ts';
@@ -10,15 +11,19 @@ import {
 	loadSharedNavigation,
 	mountSharedNavigation,
 	sharedPageLinks,
+	hierarchicalSearchPages,
 	sharedMapDestinations,
 	sharedWalkthroughDestinations,
 	type LoadedNavigation,
 } from './shared-navigation.ts';
+import { navigationContentRoot, publishSharedTreeSource } from './shared-tree-source.ts';
 
 export class HeadingNavigation extends HTMLElement {
 	private contentObserver: MutationObserver | undefined;
 	private scheduledFrame: number | undefined;
 	private navigationPanel: HTMLElement | undefined;
+	private outlineGuide: NavigationGuide | undefined;
+	private outlineScroller: HTMLElement | undefined;
 	private railMarkers: HTMLElement | undefined;
 	private contentRoot: HTMLElement | undefined;
 	private pageLinks: readonly HTMLAnchorElement[] = [];
@@ -98,10 +103,12 @@ export class HeadingNavigation extends HTMLElement {
 	/** Whether each heading's top is above the reading line (a quarter down the viewport). */
 	private readonly passedHeadings = new WeakMap<Element, boolean>();
 	private headingObserver: IntersectionObserver | undefined;
+	private readingLineDirty = false;
 	private readonly scheduleCurrentSection = (): void => {
 		if (this.scheduledFrame !== undefined) return;
 		this.scheduledFrame = requestAnimationFrame((): void => {
 			this.scheduledFrame = undefined;
+			if (this.readingLineDirty) this.readHeadingPositions();
 			this.updateCurrentSection();
 		});
 	};
@@ -124,6 +131,7 @@ export class HeadingNavigation extends HTMLElement {
 							'Shared navigation cannot also own authored page lists, Map or Walkthrough declarations.',
 						);
 					this.sharedSource = source;
+					publishSharedTreeSource(this, { kind: 'ready', source });
 					this.removeAttribute('aria-busy');
 					this.connectNavigation();
 				})
@@ -136,6 +144,10 @@ export class HeadingNavigation extends HTMLElement {
 					notice.className = 'ex-navigation-error';
 					notice.setAttribute('role', 'alert');
 					notice.textContent = `Navigation unavailable: ${message}`;
+					publishSharedTreeSource(this, {
+						kind: 'unavailable',
+						message: 'Shared map unavailable.',
+					});
 					this.after(notice);
 					this.connectNavigation();
 				});
@@ -161,10 +173,7 @@ export class HeadingNavigation extends HTMLElement {
 			this.connectObservers();
 			return;
 		}
-		this.contentRoot =
-			(this.getAttribute('for') ? document.getElementById(this.getAttribute('for') ?? '') : null) ??
-			document.querySelector<HTMLElement>('ex-document, main') ??
-			document.body;
+		this.contentRoot = navigationContentRoot(this);
 		this.pageLinks = this.hasAttribute('src')
 			? this.sharedSource
 				? sharedPageLinks(this.sharedSource)
@@ -181,19 +190,22 @@ export class HeadingNavigation extends HTMLElement {
 			...this.pageLinks,
 			...this.querySelectorAll<HTMLAnchorElement>('[slot="presentations"] a[href]'),
 		];
-		this.documentSearch = new DocumentSearch(() =>
-			collectSearchDestinations({
-				contentRoot: this.contentRoot ?? document.body,
-				links: searchLinks,
-				indexed,
-				pageTitle: this.pageName(),
-			}),
+		this.documentSearch = new DocumentSearch(
+			() =>
+				collectSearchDestinations({
+					contentRoot: this.contentRoot ?? document.body,
+					links: searchLinks,
+					indexed,
+					pageTitle: this.pageName(),
+				}),
+			this.sharedSource ? hierarchicalSearchPages(this.sharedSource) : undefined,
 		);
 		this.documentSearch.connect();
 		if (
 			this.hasAttribute('src')
-				? this.sharedSource?.navigation.walkthroughs.length
-				: document.querySelector('ex-presentation[id]') ||
+				? this.sharedSource
+				: indexed.some(({ kind }) => kind === 'walkthrough' || kind === 'journey') ||
+					document.querySelector('ex-presentation[id]') ||
 					this.querySelector('[slot="presentations"] a')
 		) {
 			this.presentationsButton = createIconButton('compass', 'Browse walkthroughs', (): void =>
@@ -206,7 +218,12 @@ export class HeadingNavigation extends HTMLElement {
 			this.presentationsButton.append(hint);
 			this.unregisterPresentations = registerReaderControl('walkthrough', this.presentationsButton);
 		}
-		this.documentToolbar = createDocumentToolbar(this.pageLinks);
+		this.documentToolbar = createDocumentToolbar(
+			this.pageLinks,
+			this.sharedSource,
+			this.pageName(),
+			(pages, restore): void => this.documentSearch?.openSiblingPages(pages, restore),
+		);
 		this.unregisterPages = registerReaderControl('pages', this.documentToolbar.pagesButton);
 		this.unregisterToolbar = registerReaderToolbar(this.documentToolbar.element);
 		const navigationPanel = document.createElement('nav');
@@ -221,12 +238,11 @@ export class HeadingNavigation extends HTMLElement {
 		const menuButton = createIconButton('list', 'Browse page headings', (): void =>
 			this.openPanel(),
 		);
-		// Native invoker ownership prevents a hover-opened popover dismissing on its own button.
 		menuButton.popoverTargetElement = navigationPanel;
 		menuButton.popoverTargetAction = 'show';
+		menuButton.classList.add('ex-heading-trigger');
 		this.headingButton = menuButton;
-		this.documentToolbar.element.prepend(menuButton);
-		menuButton.addEventListener('pointerenter', (): void => this.openPanel());
+		this.documentToolbar.element.append(menuButton);
 		this.replaceChildren(railMarkers);
 		document.body.append(navigationPanel);
 		this.addEventListener('pointerenter', (): void => this.openPanel());
@@ -322,11 +338,7 @@ export class HeadingNavigation extends HTMLElement {
 			'scrollend',
 			(event): void => {
 				if (event.target !== document) return;
-				const line = window.innerHeight * 0.25;
-				for (const heading of this.headingLinks.keys()) {
-					const bounds = heading.getBoundingClientRect();
-					this.passedHeadings.set(heading, bounds.height > 0 && bounds.top <= line);
-				}
+				this.readHeadingPositions();
 				if (this.requestedHeading) {
 					const bounds = this.requestedHeading.getBoundingClientRect();
 					const margin =
@@ -421,6 +433,9 @@ export class HeadingNavigation extends HTMLElement {
 		this.contentObserver?.disconnect();
 		this.headingObserver?.disconnect();
 		this.sidebarMedia.removeEventListener('change', this.updatePresentation);
+		this.outlineGuide?.disconnect();
+		this.outlineGuide = undefined;
+		this.readingLineDirty = false;
 		this.navigationPanel?.remove();
 		this.unregisterPages?.();
 		this.unregisterPages = undefined;
@@ -446,6 +461,26 @@ export class HeadingNavigation extends HTMLElement {
 			(heading): boolean =>
 				heading !== firstHeading && !heading.closest('[hidden], figcaption, ex-gallery'),
 		);
+		this.documentToolbar?.updateTitle(this.pageName());
+		const previousHeadings = [...this.headingLinks.keys()];
+		if (
+			this.outlineGuide &&
+			headings.length === previousHeadings.length &&
+			headings.every((heading, index): boolean => {
+				const link = this.headingLinks.get(heading)?.[1];
+				return (
+					heading === previousHeadings[index] &&
+					link?.getAttribute('href') === `#${heading.id}` &&
+					link.textContent === heading.textContent?.trim()
+				);
+			})
+		) {
+			// Content can move existing headings past the reading line without intersecting it.
+			this.readingLineDirty = true;
+			this.scheduleCurrentSection();
+			return;
+		}
+
 		document.documentElement.dataset['outline'] = String(headings.length > 0);
 		this.navigationPanel.toggleAttribute('data-empty', headings.length === 0);
 		if (this.headingButton)
@@ -455,12 +490,18 @@ export class HeadingNavigation extends HTMLElement {
 		this.railMarkers.replaceChildren();
 		const outline = document.createElement('div');
 		outline.className = 'ex-heading-outline';
+		this.outlineScroller = outline;
 		const sectionLabel = document.createElement('strong');
 		sectionLabel.className = 'ex-navigation-label';
-		sectionLabel.textContent = this.pageName();
-		this.documentToolbar?.updateTitle(this.pageName());
-		outline.append(sectionLabel);
+		sectionLabel.textContent = 'On this page';
+		const rows = document.createElement('div');
+		outline.append(sectionLabel, rows);
 		this.navigationPanel.append(outline);
+		this.outlineGuide?.disconnect();
+		this.outlineGuide = new NavigationGuide(rows);
+		const links: HTMLAnchorElement[] = [];
+		const headingLevels: number[] = [];
+		let previousDepth = 0;
 		for (const heading of headings) {
 			const label = heading.textContent?.trim() ?? '';
 			const level = heading.tagName.slice(1);
@@ -470,11 +511,22 @@ export class HeadingNavigation extends HTMLElement {
 			marker.setAttribute('aria-label', label);
 			const menuLink = marker.cloneNode(false);
 			if (!(menuLink instanceof HTMLAnchorElement)) continue;
-			menuLink.textContent = label;
+			const headingLevel = Number(level);
+			while (headingLevels.length && Number(headingLevels.at(-1)) >= headingLevel)
+				headingLevels.pop();
+			const depth = headingLevels.length;
+			headingLevels.push(headingLevel);
+			menuLink.style.setProperty('--ex-heading-depth', String(depth));
+			menuLink.toggleAttribute('data-depth-change', depth !== previousDepth);
+			previousDepth = depth;
+			const text = document.createElement('span');
+			text.textContent = label;
+			menuLink.append(text);
 			this.headingLinks.set(heading, [marker, menuLink]);
 			this.railMarkers.append(marker);
-			outline.append(menuLink);
+			links.push(menuLink);
 		}
+		this.outlineGuide.replaceRows(links);
 		this.currentHeading = undefined;
 		this.observeHeadings();
 		this.updateCurrentSection();
@@ -540,6 +592,15 @@ export class HeadingNavigation extends HTMLElement {
 		for (const heading of this.headingLinks.keys()) this.headingObserver.observe(heading);
 	}
 
+	private readHeadingPositions(): void {
+		this.readingLineDirty = false;
+		const readingLine = window.innerHeight * 0.25;
+		for (const heading of this.headingLinks.keys()) {
+			const bounds = heading.getBoundingClientRect();
+			this.passedHeadings.set(heading, bounds.height > 0 && bounds.top <= readingLine);
+		}
+	}
+
 	private updateCurrentSection(): void {
 		let activeHeading = this.headingLinks.keys().next().value;
 		for (const heading of this.headingLinks.keys())
@@ -549,6 +610,18 @@ export class HeadingNavigation extends HTMLElement {
 		// Rewriting every link on every scroll frame restyles the outline; only touch it on a change.
 		if (activeHeading === this.currentHeading) return;
 		this.currentHeading = activeHeading;
+		const outlineLink = activeHeading && this.headingLinks.get(activeHeading)?.[1];
+		this.outlineGuide?.setCurrent(outlineLink);
+		if (outlineLink && this.sidebarMedia.matches && this.outlineScroller) {
+			const scroller = this.outlineScroller;
+			const viewport = scroller.getBoundingClientRect();
+			const row = outlineLink.getBoundingClientRect();
+			const headingHeight = scroller.firstElementChild?.getBoundingClientRect().height ?? 0;
+			const above = row.top - viewport.top - headingHeight;
+			const below = row.bottom - viewport.bottom;
+			if (above < 0) scroller.scrollTop += above;
+			else if (below > 0) scroller.scrollTop += below;
+		}
 		for (const [heading, links] of this.headingLinks) {
 			for (const link of links) {
 				if (heading === activeHeading) link.setAttribute('aria-current', 'location');

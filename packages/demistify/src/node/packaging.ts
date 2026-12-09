@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { renderMermaidSVG } from 'beautiful-mermaid';
 
 import { decodeEscapedHtmlText } from '../core/html-text.ts';
+import { badgeIconNames } from '../core/icons.ts';
 import {
 	markdownSourceMarkup,
 	parseMarkdownSource,
@@ -72,6 +73,7 @@ const fontFamilies = [
 /** Icons the theme ships: library controls, the tone vocabulary, and the few the lab pages name. */
 export const shippedIconNames = [
 	...subjectIcons,
+	...badgeIconNames,
 	'files',
 	'copy',
 	'download-simple',
@@ -88,6 +90,7 @@ export const shippedIconNames = [
 	'arrow-square-out',
 	'squares-four',
 	'funnel-simple',
+	'funnel-simple-x',
 	'resize',
 	'caret-down',
 	'arrow-counter-clockwise',
@@ -122,6 +125,7 @@ export const shippedIconNames = [
 	'question',
 	'sidebar-simple',
 	'signpost',
+	'text-aa',
 	'warning',
 	'x',
 ] as const;

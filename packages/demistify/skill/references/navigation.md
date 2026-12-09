@@ -1,8 +1,10 @@
 # Pages, headings and command search
 
-The document owns navigation. Pages move between HTML files, the outline jumps to sections, and the command bar searches authored pages/headings or named Walkthroughs. They are usable without starting a guided path. IF a page needs the reader Map panel, load `stories.md` and return its scope binding and linked section and story destinations.
+The document owns navigation. Pages move between HTML files, the outline jumps to sections, and the command bar searches authored pages/headings or named Walkthroughs. They are usable without starting a guided path. IF a page needs the reader Map panel, load `sections-and-map.md` and return its scope binding and linked section and evidence destinations.
 
 ## Share collection navigation through JSON
+
+A typed design project generates this JSON from `design.ts`; author its Pages, Map and Walkthroughs there, as [typed-design.md](typed-design.md#map-and-walkthrough-by-record-id) teaches.
 
 For a collection, author Pages, Map and complete Walkthroughs once. Each page loads the same JSON:
 
@@ -38,13 +40,13 @@ For a collection, author Pages, Map and complete Walkthroughs once. Each page lo
 }
 ```
 
-`version` is exactly `1`. `pages` is nonempty and ordered; its first page is Home. Each page requires unique `id`, `title`, `href` and a curated subject `icon`. Page IDs and Walkthrough IDs start with an ASCII letter and contain only letters, digits and hyphens. All page paths resolve beside the shared JSON source, including when a referring HTML page is nested elsewhere.
+`version` is exactly `1`. `pages` is nonempty and ordered; its first page is Home. Each page requires unique `id`, `title`, `href` and a curated subject `icon`. Give a nested page an optional `parent` containing its parent page ID. Page IDs and Walkthrough IDs start with an ASCII letter and contain only letters, digits and hyphens. All page paths resolve beside the shared JSON source, including when a referring HTML page is nested elsewhere.
 
 `map` and `walkthroughs` are arrays and may be omitted when absent. Each Map node requires `title`, a short navigational `description`, and a curated `icon`; it can have a `target`, `children`, or both. A target names a page ID and optional raw HTML/scoped island `fragment`, without `#`. References reuse the page registry, so changing one page address updates its Map and Walkthrough links. Unknown page IDs, duplicate page/route IDs, unknown fields/icons and unsafe link protocols are errors.
 
-Each Walkthrough requires unique `id`, `title`, `description`, and nonempty ordered `steps`. Each step has a target, focused `narration`, and optional curated icon. Its explanations stay at their targets; narration frames what to inspect. Every peer page can list and start the route. Cross-page continuation reads the same shared definitions and uses the existing target resolver and player.
+Each Walkthrough requires unique `id`, `title`, `description`, and nonempty ordered `steps`. Each step has a target, focused `narration`, and optional curated icon. Its explanations stay at their targets; narration frames what to inspect. Every peer page can list and start the route. A typed initiative publishes project-authored routes to every page binding, keeping each route’s ID and owning home intact. Registered scoped initiative pages, including work logs and full accounts, bind exactly one generated navigation file. Move an older page’s private Map links to the shared Map or preserve them in an in-page Tree. The Compass control gives a clear empty state when the collection has no walkthroughs. Cross-page continuation reads the same shared definitions and uses the existing target resolver and player.
 
-The right-hand Map stays fully expanded, with meaningful icons and whole-row links. Its search matches group and item titles and descriptions, retaining ancestor context. Opening Map focuses Search; Up/Down moves between rows, Enter follows a destination, and Escape closes Map and returns focus to its trigger. Left/Right moves to a parent/child without collapsing the Map. Descriptions explain what a destination offers; governing facts stay in its HTML content. It is independent of the normal left heading outline. Do not recreate it with a spatial Tree diagram or an author script. A page using `src` does not also author its own Pages/presentation lists, Map or Walkthrough declarations.
+The right-hand Map stays fully expanded, with meaningful icons and whole-row links. Its search matches group and item titles and descriptions, retaining ancestor context. Opening Map focuses Search; Up/Down moves between rows, Enter follows a destination, and Escape closes Map and returns focus to its trigger. Left/Right moves to a parent/child without collapsing the Map. Descriptions explain what a destination offers; governing facts stay in its HTML content. It is independent of the normal left heading outline. To draw the same topics in the document, use the [shared-navigation Tree](trees.md#mind-map-from-shared-navigation) with page or collection scope. A page using `src` does not also author its own Pages/presentation lists, Map or Walkthrough declarations.
 
 Ordinary document shortcuts do not fire while Map, Comments or an editable field has focus. Typing W, P, C or M in Map Search filters its contents; it does not open another tool. Cmd/Ctrl-K can explicitly open collection search from Map Search. Option/Alt page digits are navigation commands and also work from navigation searches, while content editors retain their text keys.
 
@@ -52,7 +54,7 @@ This mode needs HTTP serving for the shared JSON fetch. A missing or invalid sou
 
 ## Existing page-local navigation
 
-Repeat the same page list on every collection page. Its first link is Home; the matching page URL supplies the current name and breadcrumb.
+Repeat the same page list on every collection page. Its first link is Home; the matching page URL supplies the current page name.
 
 ```html
 <ex-nav for="content">
@@ -68,7 +70,7 @@ Repeat the same page list on every collection page. Its first link is Home; the 
 </ex-document>
 ```
 
-This example's companion `index.html` must exist and repeat the list. The library creates the top Pages dropdown, breadcrumb and heading outline; hand-authored breadcrumb UI is unnecessary. Home uses the built-in house icon. Real h2–h6 headings supply outline sections, with the current page as its label. Captions stay out of that outline.
+This example's companion `index.html` must exist and repeat the list. The library renders the top Pages control using the current page title. The dropdown shows the parent when present, the current page among its siblings, and the current page’s direct children. More pages opens collection search scoped to the parent’s siblings, without listing those pages inline. Home uses the built-in house icon. Real h2–h6 headings supply the left-hand On this page outline, with nested headings indented. Captions stay out of the outline.
 
 Keep explicit `ex-nav` on pages offering a Walkthrough or Gallery Journey, even a single page/path. It creates their visible launcher. The `ex-presentation` declaration is hidden; relative page links alone do not declare a collection or reveal a path launcher. Path construction belongs to `tours.md`.
 
@@ -84,7 +86,7 @@ The resolver reveals containing tabs, disclosures and layers and waits for lazy 
 
 ## Search the collection and keep the index current
 
-The top bar orders the contents menu when needed, Pages, Search, theme, Comments, Walkthrough, Map, then breadcrumbs. Pages and Search share a pill surface. Breadcrumbs are hidden on small screens; Walkthrough (Compass) sits immediately before Map. Cmd/Ctrl-K opens three search sections: Pages and headings, Walkthroughs, and Map. Each result puts its title first and breadcrumb context below. Map results include real groups and requirements: choosing a group reveals its expanded Map context; choosing a leaf opens its content. Walkthroughs use Compass; picture journeys retain Images.
+The top bar orders the contents menu when needed, Pages, Search, theme, Comments, Walkthrough, Map. Pages and Search share a pill surface. Walkthrough (Compass) sits immediately before Map. Cmd/Ctrl-K opens three search sections: Pages and headings, Walkthroughs, and Map. Each result puts its title first and breadcrumb context below. Map results include real groups and requirements: choosing a group reveals its expanded Map context; choosing a leaf opens its content. Walkthroughs use Compass; picture journeys retain Images.
 
 The current page's live headings and authored Pages links work without an index. Other pages' headings and descriptions require an embedded index generated from explicit local inputs:
 
@@ -92,9 +94,9 @@ The current page's live headings and authored Pages links work without an index.
 pnpm dlx https://demistify.getagentstudio.dev/v1/demistify-cli.tgz index index.html details.html
 ```
 
-The command reads local inputs, including referenced local Markdown and the exact retained source written by `embed`, prepares the collection and writes each listed HTML file **in place**. It does not fetch sibling HTML in the reader's browser. Give searchable Markdown islands stable IDs before running it. It retains explicit IDs and assigns stable native heading IDs. Search matches titles and heading ancestry, not whole-page prose or general fuzzy text.
+The command reads local inputs, including referenced local Markdown and the exact retained source written by `embed`, prepares the collection and writes each listed HTML file **in place**. It does not fetch sibling HTML in the reader's browser. Give searchable Markdown islands stable IDs before running it. It retains explicit IDs and assigns stable native heading IDs. Search matches titles and heading ancestry. Joined spellings such as `worklog` also match adjacent words such as “work log.” Full page prose is outside the index.
 
-After changing a heading, source, page path or walkthrough description, regenerate both the source snapshot and search index as appropriate. For direct-file readers, embed each live-source page first, then index the delivered collection. Indexing adds generated data, so a byte comparison with an unindexed fresh embed alone is not a like-for-like freshness check: apply the same indexing transform to the regenerated collection before comparing, or compare the exact source carriers and index destinations separately. Keep the live source pages and files as the authority; do not manually edit generated index data.
+After changing a heading, source, page path or walkthrough description, regenerate both the source snapshot and search index as appropriate. For direct-file readers, use [Markdown embedding](double-click.md) on each live-source page before indexing the delivered collection. Indexing adds generated data, so a byte comparison with an unindexed fresh embed alone is not a like-for-like freshness check: apply the same indexing transform to the regenerated collection before comparing, or compare the exact source carriers and index destinations separately. Keep the live source pages and files as the authority; do not manually edit generated index data.
 
 ## Keyboard ownership
 
@@ -102,9 +104,9 @@ After changing a heading, source, page path or walkthrough description, regenera
 | --- | --- |
 | Cmd/Ctrl-K | Search Pages and headings, Walkthroughs, and Map |
 | Option/Alt + 1–9 | Open that numbered page in registry order |
-| P | Open the top Pages dropdown |
-| W | Open the command bar's Walkthroughs scope |
-| 1–9 in Pages or an empty Walkthroughs search | Immediately open that entry |
+| P | Toggle the top Pages dropdown |
+| W | Toggle the command bar's Walkthroughs scope |
+| 1–9 in an empty Walkthroughs search | Immediately open that entry |
 | Arrows and ↵ in a chooser | Move and open, including later entries |
 | Escape | Close the chooser and restore prior focus; pointer-opened search returns to its button |
 | Hold Option | Show P/W hints beside their controls |

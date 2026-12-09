@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import subsetFont from 'subset-font';
 import { build } from 'vite';
 
+import { readerEntityVisuals } from '../src/core/icons.ts';
 import {
 	linkedFontStyles,
 	localFontFiles,
@@ -54,11 +55,10 @@ const styles = await Promise.all(
 		'vocabulary.css',
 		'drawer.css',
 		'small-parts.css',
-		'explorer.css',
 		'gallery.css',
 		'gallery-walkthrough.css',
 		'evidence-trace.css',
-		'stories.css',
+		'sections.css',
 		'comparison.css',
 		'controls.css',
 		'choice-comments.css',
@@ -86,9 +86,14 @@ await writeFile(
 );
 await writeFile(
 	resolve(outputDirectory, 'theme.css'),
-	[linkedFontStyles('./fonts'), await localPhosphorStyles('./Phosphor.woff2'), ...styles].join(
-		'\n',
-	),
+	[
+		linkedFontStyles('./fonts'),
+		await localPhosphorStyles('./Phosphor.woff2'),
+		...styles,
+		...Object.values(readerEntityVisuals).map(
+			({ icon, color }) => `.ph-${icon} { --reader-icon-color: var(--${color}); }`,
+		),
+	].join('\n'),
 );
 // Editor and tooling data from the one vocabulary: a Custom Elements Manifest and VS Code HTML data.
 const valuesOf = (type: (typeof vocabulary)[string]['attributes'][string]['type']): string =>
@@ -142,15 +147,19 @@ const declarations = Object.entries(vocabulary).map(([tagName, spec]) => {
 			}),
 		),
 	};
-	if (spec.legacy) declaration['deprecated'] = 'Earlier lab vocabulary; still rendered.';
+	if (spec.noAuthoredChildren) declaration['x-demistify'] = { authoredChildren: false };
 	return declaration;
 });
 const customData = [
-	...Object.entries(vocabulary).map(([name, spec]) => ({
-		name,
-		description: spec.description,
-		attributes: editorAttributes({ ...layoutAttributes, ...spec.attributes }),
-	})),
+	...Object.entries(vocabulary).map(([name, spec]) => {
+		const tag: Record<string, unknown> = {
+			name,
+			description: spec.description,
+			attributes: editorAttributes({ ...layoutAttributes, ...spec.attributes }),
+		};
+		if (spec.noAuthoredChildren) tag['x-demistify'] = { authoredChildren: false };
+		return tag;
+	}),
 	...Object.entries(vocabulary).flatMap(([parentTag, spec]) => {
 		const description = childContractDescription(parentTag, spec);
 		if (!spec.childTag || !spec.childAttributes || !description) return [];
@@ -178,4 +187,4 @@ await writeFile(
 process.stdout.write(
 	'Built drop-in Demistify runtime, lazy renderer chunks, theme, linked fonts, subset icons and editor data.\n',
 );
-await buildAuthoringCli(outputDirectory);
+await buildAuthoringCli(outputDirectory, process.argv.includes('--npm', 2));

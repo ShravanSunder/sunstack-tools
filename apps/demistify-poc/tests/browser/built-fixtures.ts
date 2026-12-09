@@ -59,6 +59,15 @@ export async function builtFixtures(): Promise<Plugin> {
 			.replaceAll('href="islands/', 'href="/__demistify/library/')
 			.replaceAll('src="islands/', 'src="/__demistify/library/'),
 	);
+	const capabilities = resolve(repositoryRoot, 'apps/demistify-poc/dist/experiments');
+	await mkdir(join(snapshot, 'capabilities'));
+	await writeFile(
+		join(snapshot, 'capabilities/index.html'),
+		(await readFile(join(capabilities, 'html-islands-capabilities-live.html'), 'utf8'))
+			.replaceAll('href="islands/', 'href="/__demistify/library/')
+			.replaceAll('src="islands/', 'src="/__demistify/library/'),
+	);
+
 	await Promise.all(
 		[
 			['navigation', 'navigation-markdown-fix'],
@@ -72,10 +81,17 @@ export async function builtFixtures(): Promise<Plugin> {
 			['cedar', 'cedar-documents'],
 			['palette', 'diagram-colors'],
 			['shared-navigation', 'shared-navigation'],
+			['reader-demo', 'reader-demo'],
 		].map(async ([name, source]): Promise<void> => {
 			if (!name || !source) throw new Error('Missing fixture name.');
 			await cp(
-				resolve(repositoryRoot, 'apps/demistify-poc/experiments/agent-written', source),
+				resolve(
+					repositoryRoot,
+					name === 'reader-demo'
+						? 'apps/demistify-poc/dist/experiments/agent-written'
+						: 'apps/demistify-poc/experiments/agent-written',
+					source,
+				),
 				join(snapshot, name),
 				{ recursive: true },
 			);
@@ -116,6 +132,226 @@ export async function builtFixtures(): Promise<Plugin> {
 					description: 'Find a dangling destination.',
 					icon: 'user',
 					target: { page: 'missing' },
+				},
+			],
+		}),
+	);
+	await writeFile(
+		join(snapshot, 'ui/deliverables.generated.json'),
+		JSON.stringify({
+			version: 2,
+			deliverables: {
+				'handoff/DEL-01': {
+					kind: 'core',
+					id: 'handoff/DEL-01',
+					title: 'Save the completed result',
+					state: 'accepted',
+					reasons: [],
+					blockedBy: [],
+					progress: {
+						state: 'accepted',
+						reason: 'The saved result was verified.',
+						acceptance: {
+							deliverableId: 'handoff/DEL-01',
+							build: 'handoff-build',
+							evidence: 'project-overview.html#work-log',
+						},
+					},
+					implementation: {
+						issues: [{ id: 'persist', title: 'Persist the completed result', state: 'closed' }],
+						evidence: [],
+					},
+					verification: { checks: [] },
+					links: {
+						plan: { page: 'project-overview.html', fragment: 'handoff-plan' },
+						rules: [],
+						designItems: [],
+						governingItems: [],
+						verificationChecks: [],
+					},
+				},
+			},
+		}),
+	);
+	const generatedPage = sharedState.replace('./navigation.json', './generated.json');
+	await writeFile(join(snapshot, 'shared-navigation/generated.html'), generatedPage);
+	await writeFile(join(snapshot, 'shared-navigation/generated-fragment.html'), generatedPage);
+	await mkdir(join(snapshot, 'shared-navigation/generated-directory'));
+	await writeFile(
+		join(snapshot, 'shared-navigation/generated-directory/index.html'),
+		generatedPage.replace('./generated.json', '../generated.json'),
+	);
+	await Promise.all(
+		['other-project', 'requirements', 'examples', 'appendix', 'directory-notes'].map((name) =>
+			writeFile(join(snapshot, `shared-navigation/${name}.html`), generatedPage),
+		),
+	);
+	await writeFile(
+		join(snapshot, 'shared-navigation/generated.json'),
+		JSON.stringify({
+			version: 1,
+			pages: [
+				{ id: 'initiative', title: 'Initiative', href: 'generated.html', icon: 'file' },
+				{
+					id: 'project/overview',
+					parent: 'initiative',
+					title: 'Project',
+					href: 'state.html',
+					icon: 'folder',
+				},
+				{
+					id: 'other-project',
+					parent: 'initiative',
+					title: 'Other project',
+					href: 'other-project.html',
+					icon: 'folder',
+				},
+				{
+					id: 'project/requirements',
+					parent: 'project/overview',
+					title: 'Requirements',
+					href: 'requirements.html',
+					icon: 'file',
+				},
+				{
+					id: 'project/specification',
+					parent: 'project/overview',
+					title: 'Specification',
+					href: 'generated-fragment.html',
+					icon: 'file',
+				},
+				{
+					id: 'project/directory-page',
+					parent: 'project/overview',
+					title: 'Directory page',
+					href: 'generated-directory/index.html',
+					icon: 'file',
+				},
+				{
+					id: 'project/examples',
+					parent: 'project/specification',
+					title: 'Examples',
+					href: 'examples.html',
+					icon: 'file',
+				},
+				{
+					id: 'project/appendix',
+					parent: 'project/examples',
+					title: 'Appendix',
+					href: 'appendix.html',
+					icon: 'file',
+				},
+				{
+					id: 'project/directory-notes',
+					parent: 'project/directory-page',
+					title: 'Directory notes',
+					href: 'directory-notes.html',
+					icon: 'file',
+				},
+			],
+			map: [
+				{
+					id: 'initiative',
+					kind: 'initiative',
+					title: 'Initiative',
+					icon: 'folder',
+					target: { page: 'initiative' },
+					children: [
+						{
+							id: 'group:projects',
+							kind: 'group',
+							title: 'Projects',
+							icon: 'folder',
+							children: [
+								{
+									id: 'project:project',
+									kind: 'project',
+									title: 'Project',
+									icon: 'folder',
+									target: { page: 'project/overview' },
+									children: [
+										{
+											id: 'record:project/R1',
+											kind: 'rule',
+											title: 'Stored record',
+											icon: 'file',
+											target: { page: 'project/specification', fragment: 'stored-custody' },
+										},
+										{
+											id: 'record:project/R2',
+											kind: 'rule',
+											title: 'Discardable memory',
+											icon: 'file',
+											target: { page: 'project/specification', fragment: 'disposable-memory' },
+										},
+										{
+											id: 'deliverable:project/DEL-01',
+											kind: 'deliverable',
+											title: 'Delivery outline',
+											icon: 'package',
+											children: [
+												{
+													id: 'group:deliverable:project/DEL-01:needs',
+													kind: 'group',
+													title: 'Needs',
+													icon: 'folder',
+													children: [
+														{
+															id: 'record:deliverable:project/DEL-01:project/U1',
+															kind: 'need',
+															title: 'See the retained result',
+															icon: 'user',
+															target: {
+																page: 'project/directory-page',
+																fragment: 'disposable-memory',
+															},
+														},
+													],
+												},
+												{
+													id: 'group:deliverable:project/DEL-01:work',
+													kind: 'group',
+													title: 'Work',
+													icon: 'folder',
+													children: [{ title: 'Legacy implementation task', icon: 'file' }],
+												},
+											],
+										},
+										{
+											id: 'record:project/R3',
+											kind: 'rule',
+											title: 'Directory record',
+											icon: 'file',
+											target: { page: 'project/directory-page', fragment: 'stored-custody' },
+										},
+									],
+								},
+							],
+						},
+						{
+							id: 'group:guides',
+							kind: 'group',
+							title: 'Guides',
+							icon: 'folder',
+							children: [
+								{
+									id: 'group:guides:project',
+									kind: 'group',
+									title: 'Project',
+									icon: 'folder',
+									children: [
+										{
+											id: 'guide:project:recovery',
+											kind: 'guide',
+											title: 'Retain the recovery checklist',
+											icon: 'file',
+											target: { page: 'project/specification', fragment: 'custody-evidence' },
+										},
+									],
+								},
+							],
+						},
+					],
 				},
 			],
 		}),
@@ -333,7 +569,7 @@ export async function builtFixtures(): Promise<Plugin> {
 		join(publicStyle, 'inspector-controls.html'),
 		inspectorPage.replace(
 			'</ex-document>',
-			'<ex-zoom label="Unrelated disclosure" zoom><details id="ordinary-detail"><summary>Authored extra</summary><p>Ordinary authored disclosure.</p></details></ex-zoom></ex-document>',
+			'<ex-card label="Unrelated disclosure" zoom><details id="ordinary-detail"><summary>Authored extra</summary><p>Ordinary authored disclosure.</p></details></ex-card></ex-document>',
 		),
 	);
 	const callInspectorPage = await readFile(join(publicStyle, 'execution.html'), 'utf8');
@@ -341,7 +577,7 @@ export async function builtFixtures(): Promise<Plugin> {
 		join(publicStyle, 'inspector-calls.html'),
 		callInspectorPage.replace(
 			/(<ex-call-stack\b[^>]*>[\s\S]*?<\/ex-call-stack\s*>)/,
-			'<ex-zoom label="Call reader" zoom>$1</ex-zoom>',
+			'<ex-card label="Call reader" zoom>$1</ex-card>',
 		),
 	);
 	const documentCases = [
@@ -544,14 +780,26 @@ export async function builtFixtures(): Promise<Plugin> {
 	);
 	const reviewHtml = await readFile(join(snapshot, 'review/index.html'), 'utf8');
 	await writeFile(
-		join(snapshot, 'review/boundary.html'),
+		join(snapshot, 'review/sidebar.html'),
 		reviewHtml.replace(
-			'document-id="demistify-choice-fixture"',
-			'document-id="demistify-review-boundary-fixture"',
+			'<ex-choice id="scope-question"',
+			'<ex-choice details="sidebar" id="scope-question"',
+		),
+	);
+	const boundaryHtml = reviewHtml.replace(
+		'document-id="demistify-choice-fixture"',
+		'document-id="demistify-review-boundary-fixture"',
+	);
+	await writeFile(join(snapshot, 'review/boundary.html'), boundaryHtml);
+	await writeFile(
+		join(snapshot, 'review/boundary-sidebar.html'),
+		boundaryHtml.replace(
+			'<ex-choice id="scope-question"',
+			'<ex-choice details="sidebar" id="scope-question"',
 		),
 	);
 	const searchPages = await Promise.all(
-		['index.html', 'evidence.html'].map(async (name) => ({
+		['index.html', 'evidence.html', 'reading.html'].map(async (name) => ({
 			filePath: join(snapshot, 'search', name),
 			html: await readFile(join(snapshot, 'search', name), 'utf8'),
 			markdownFiles: {},

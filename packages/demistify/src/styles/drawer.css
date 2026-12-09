@@ -3,7 +3,130 @@
 	--ex-drawer-used-width: 0px;
 }
 :root[data-drawer] {
-	--ex-drawer-used-width: min(var(--ex-drawer-width, 460px), 70vw);
+	--ex-drawer-used-width: min(var(--ex-drawer-width, 560px), 70vw);
+}
+
+:root[data-drawer='overview-details'] {
+	--ex-drawer-used-width: min(var(--ex-overview-drawer-width, 720px), 720px, 60vw);
+}
+
+ex-overview-details {
+	display: grid;
+	gap: var(--space-5);
+	min-inline-size: 0;
+}
+ex-overview-details:not([data-inspector-copy])::before {
+	content: attr(label);
+	font: 600 var(--text-lg) var(--font-display);
+}
+details > ex-overview-details + ex-overview-details {
+	margin-block-start: var(--space-5);
+}
+ex-overview-details > :is(p, footer, ul) {
+	margin: 0;
+}
+:is(ex-overview-details > p, ex-overview-details > div > p):has(
+	> strong:first-child + ex-progress[compact]:last-child
+) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	column-gap: var(--space-3);
+}
+:is(ex-overview-details > p, ex-overview-details > div > p):has(
+		> strong:first-child + ex-progress[compact]:last-child
+	)
+	> strong {
+	overflow-wrap: anywhere;
+}
+ex-overview-details > ul {
+	display: grid;
+	gap: var(--space-2);
+	padding: 0;
+	list-style: none;
+}
+ex-overview-details > ul > li:has(> ex-progress) {
+	display: grid;
+	grid-template-columns: 4.75rem minmax(0, 1fr);
+	align-items: center;
+	column-gap: var(--space-3);
+}
+ex-overview-details > ul > li > small {
+	display: block;
+	color: var(--ink-soft);
+	overflow-wrap: anywhere;
+}
+ex-overview-details > ex-mermaid > svg {
+	margin-inline: 0;
+}
+
+.ex-delivery-group {
+	display: grid;
+	gap: var(--space-4);
+	min-inline-size: 0;
+}
+.ex-delivery-group h4 {
+	margin: 0;
+	font: inherit;
+}
+.ex-delivery-group .ex-table-scroll {
+	margin: 0;
+}
+.ex-delivery-group thead th:first-child {
+	width: 7.5rem;
+	white-space: nowrap;
+}
+.ex-delivery-group tbody th[scope='row'] {
+	font: inherit;
+	text-transform: none;
+	letter-spacing: normal;
+	overflow-wrap: anywhere;
+}
+.ex-delivery-blocker {
+	display: block;
+	margin-block-start: var(--space-1);
+	color: var(--ink-soft);
+}
+.ex-delivery-group tbody th[scope='row'] a {
+	color: inherit;
+	text-decoration: none;
+}
+.ex-delivery-group tbody th[scope='row'] a:is(:hover, :focus-visible) {
+	text-decoration: underline;
+}
+
+.ex-delivery-details,
+.ex-delivery-summary,
+.ex-delivery-section {
+	display: grid;
+	gap: var(--space-2);
+	min-inline-size: 0;
+}
+.ex-delivery-details {
+	gap: var(--space-4);
+}
+.ex-delivery-summary {
+	justify-items: start;
+}
+.ex-delivery-summary > .ex-project-links {
+	margin-block-end: var(--space-2);
+}
+.ex-delivery-details :is(p, h4, footer) {
+	margin: 0;
+}
+.ex-delivery-section-heading {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+}
+.ex-delivery-section tbody th[scope='row'] {
+	font: inherit;
+	text-transform: none;
+	letter-spacing: normal;
+}
+.ex-delivery-details :is(.ex-delivery-empty, .ex-delivery-section > p) {
+	color: var(--ink-soft);
 }
 
 .ex-drawer {
@@ -15,7 +138,7 @@
 	width: var(--ex-drawer-used-width);
 	display: flex;
 	flex-direction: column;
-	background: var(--surface-content);
+	background: var(--surface-reader-sidebar);
 	color: var(--ink);
 	border: 0;
 	border-left: 1px solid var(--rule);
@@ -24,12 +147,18 @@
 .ex-drawer[hidden] {
 	display: none;
 }
+:is(.ex-drawer[data-presentation], .ex-inspect-dialog[data-mode='sidebar']) {
+	background: var(--surface-reader-sidebar);
+}
+:is(.ex-drawer, .ex-inspect-dialog[data-mode='sidebar']) > .ex-inspect-body {
+	font-size: var(--text-base);
+	padding: var(--space-5);
+}
 .ex-drawer > .ex-inspect-body {
 	flex: 1;
 	min-height: 0;
 	overflow: auto;
 	overscroll-behavior: contain;
-	padding: var(--space-5);
 }
 .ex-drawer-handle {
 	position: absolute;

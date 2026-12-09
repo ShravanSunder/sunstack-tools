@@ -21,7 +21,14 @@ enum FieldSourceWire {
     Capture {
         regex: String,
     },
+    Captures {
+        regex: String,
+        #[serde(default, deserialize_with = "present_match_source")]
+        of: Option<FieldName>,
+    },
     Inside {
+        #[serde(default, deserialize_with = "present_match_source")]
+        scope: Option<crate::SectionScope>,
         #[serde(default, deserialize_with = "present_match_source")]
         rule: Option<EvidenceRuleId>,
         #[serde(default, deserialize_with = "present_match_source")]
@@ -42,6 +49,10 @@ enum FieldSourceWire {
         kind: Option<EvidenceKindName>,
         #[serde(default)]
         text: ContextText,
+        #[serde(default, deserialize_with = "present_match_source")]
+        containing: Option<FieldName>,
+        #[serde(default, deserialize_with = "present_match_source")]
+        attach: Option<SiblingAttachment>,
     },
     Next {
         rule: EvidenceRuleId,
@@ -60,10 +71,14 @@ enum FieldSourceWire {
         exclude: Option<MatchSource>,
     },
     Document {
-        path: std::path::PathBuf,
+        path: crate::DocumentCandidates,
         rule: EvidenceRuleId,
         #[serde(default)]
         text: DocumentText,
+        #[serde(default, deserialize_with = "present_match_source")]
+        containing: Option<FieldName>,
+        #[serde(default, deserialize_with = "present_match_source")]
+        attach: Option<SiblingAttachment>,
     },
     Target {
         regex: String,
@@ -106,22 +121,53 @@ impl<'de> Deserialize<'de> for FieldSource {
             FieldSourceWire::Section { text } => Self::Section { text },
             FieldSourceWire::SectionPrefix { kind } => Self::SectionPrefix { kind },
             FieldSourceWire::Capture { regex } => Self::Capture { regex },
-            FieldSourceWire::Inside { rule, kind } => Self::Inside {
-                of: source(rule, kind)?,
+            FieldSourceWire::Captures { regex, of } => Self::Captures { regex, of },
+            FieldSourceWire::Inside { rule, kind, scope } => match scope {
+                Some(scope) => match (rule, kind) {
+                    (None, Some(kind)) => Self::ScopedInside { kind, scope },
+                    _ => {
+                        return Err(serde::de::Error::custom(
+                            "scoped inside requires kind and does not accept rule",
+                        ));
+                    }
+                },
+                None => Self::Inside {
+                    of: source(rule, kind)?,
+                },
             },
             FieldSourceWire::Enclosing { rule, kind, text } => Self::Enclosing {
                 of: source(rule, kind)?,
                 text,
             },
-            FieldSourceWire::SameFile { rule, kind, text } => Self::SameFile {
+            FieldSourceWire::SameFile {
+                rule,
+                kind,
+                text,
+                containing,
+                attach,
+            } => Self::SameFile {
                 of: source(rule, kind)?,
                 text,
+                containing,
+                attach,
             },
             FieldSourceWire::Next { rule, count } => Self::Next { rule, count },
             FieldSourceWire::Previous { rule, count } => Self::Previous { rule, count },
             FieldSourceWire::Yaml { key } => Self::Yaml { key },
             FieldSourceWire::Remainder { exclude } => Self::Remainder { exclude },
-            FieldSourceWire::Document { path, rule, text } => Self::Document { path, rule, text },
+            FieldSourceWire::Document {
+                path,
+                rule,
+                text,
+                containing,
+                attach,
+            } => Self::Document {
+                path,
+                rule,
+                text,
+                containing,
+                attach,
+            },
             FieldSourceWire::Target {
                 regex,
                 resolve,
