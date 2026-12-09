@@ -39,6 +39,7 @@ fn projected_piece(fields: BTreeMap<FieldName, FieldValue>) -> EvidencePiece {
         &piece.kind,
         &kinds[&piece.kind],
         &fields,
+        &kinds,
         6000,
     );
     piece.fields = fields;

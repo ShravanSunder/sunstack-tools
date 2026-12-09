@@ -235,7 +235,7 @@ fn human(report: &LintReport, prepare_file: Option<&Path>, max_warnings: Option<
     for result in &report.results {
         if let RulePieceEnding::Incomplete { gap: Some(gap) } = &result.ending {
             let reason = incomplete_text(
-                &crate::lint_reporting::outcome::rulebook_incomplete_reason(*gap),
+                &crate::lint_reporting::outcome::rulebook_incomplete_reason(gap.clone()),
             );
             let _ = writeln!(
                 output,

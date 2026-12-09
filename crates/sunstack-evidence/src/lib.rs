@@ -22,6 +22,7 @@ pub use conversation_evidence::transcript_mapping::{
     TranscriptAdapterMapping, TranscriptRecordMapping, TranscriptRecordSchema,
 };
 pub use document_evidence::document_selection::*;
+pub use document_evidence::document_text_projection::DocumentText;
 pub use document_evidence::frontmatter_contracts::*;
 pub use document_evidence::heading_anchor_schemes::HeadingAnchorScheme;
 pub use document_evidence::heading_levels::{HeadingLevels, InvalidHeadingLevels};

@@ -1,4 +1,4 @@
-use crate::{MatchRange, SourceSpan};
+use crate::{DocumentText, MatchRange, SourceSpan};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, num::NonZeroU32, path::PathBuf};
@@ -207,6 +207,10 @@ impl From<NeighbourCount> for u8 {
 #[serde(tag = "from", rename_all = "snake_case", deny_unknown_fields)]
 pub enum FieldSource {
     FirstLine {},
+    HtmlText {},
+    HtmlAttribute {
+        name: crate::HtmlAttributeName,
+    },
     Section {
         text: SectionText,
     },
@@ -276,6 +280,9 @@ pub enum FieldSource {
     Document {
         path: crate::DocumentCandidates,
         rule: EvidenceRuleId,
+        #[serde(default, skip_serializing_if = "DocumentText::is_raw")]
+        #[cfg_attr(feature = "typescript", specta(optional))]
+        text: DocumentText,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[schemars(with = "FieldName")]
         #[cfg_attr(feature = "typescript", specta(type = FieldName, optional))]
@@ -355,6 +362,8 @@ impl FieldSource {
     pub const fn shape(&self) -> FieldShape {
         match self {
             Self::FirstLine {}
+            | Self::HtmlText {}
+            | Self::HtmlAttribute { .. }
             | Self::Section { .. }
             | Self::SectionPrefix { .. }
             | Self::Capture { .. }

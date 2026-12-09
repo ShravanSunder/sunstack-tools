@@ -97,7 +97,9 @@ pub(crate) fn project_outcome(
                 (RulePieceEnding::Uncertain, Some(step.clone()))
             }
             RulebookResult::Incomplete { reason, step, .. } => (
-                RulePieceEnding::Incomplete { gap: Some(*reason) },
+                RulePieceEnding::Incomplete {
+                    gap: Some(reason.clone()),
+                },
                 step.clone(),
             ),
             RulebookResult::Unavailable { reason, step, .. } => (
@@ -527,6 +529,9 @@ pub(crate) fn rulebook_incomplete_reason(reason: RulebookIncompleteReason) -> In
             http_status,
         },
         RulebookIncompleteReason::InvalidRequest => IncompleteReason::InvalidRequest,
+        RulebookIncompleteReason::AdmissionRefused { diagnostics } => {
+            IncompleteReason::AdmissionRefused { diagnostics }
+        }
         RulebookIncompleteReason::InvalidResponse => IncompleteReason::InvalidResponse,
         RulebookIncompleteReason::RequestLimitReached => IncompleteReason::RequestLimitReached,
         RulebookIncompleteReason::Cancelled => IncompleteReason::NotStarted,

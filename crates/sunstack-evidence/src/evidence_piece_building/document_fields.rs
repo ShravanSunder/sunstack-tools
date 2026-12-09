@@ -6,6 +6,7 @@ impl EvidenceBuild {
         owner: &Path,
         relative: &crate::DocumentCandidates,
         rule: &crate::EvidenceRuleId,
+        projection: crate::DocumentText,
         source: &mut dyn CheckedFileSource,
     ) -> FieldValue {
         let read = || FieldValue::Unavailable {
@@ -72,8 +73,15 @@ impl EvidenceBuild {
         let ranges = file.index.by_rule.get(rule).cloned().unwrap_or_default();
         let values = ranges
             .iter()
-            .map(|range| file.text[range.start..range.end].to_owned())
-            .collect();
+            .map(|range| {
+                let raw = &file.text[range.start..range.end];
+                projection.project(raw)
+            })
+            .collect::<Result<Vec<_>, _>>();
+        let values = match values {
+            Ok(values) => values,
+            Err(reason) => return FieldValue::Unavailable { reason },
+        };
         let spans = ranges
             .iter()
             .map(|range| source_span(&file, range))

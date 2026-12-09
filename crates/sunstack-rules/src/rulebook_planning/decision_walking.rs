@@ -28,7 +28,7 @@ pub enum WorkUnavailableReason {
 }
 
 #[cfg_attr(feature = "typescript", derive(specta::Type))]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum RulebookIncompleteReason {
     ChoiceOptionsExceeded {
@@ -44,6 +44,9 @@ pub enum RulebookIncompleteReason {
         http_status: Option<u16>,
     },
     InvalidRequest,
+    AdmissionRefused {
+        diagnostics: sunstack_decisions::DiagnosticList,
+    },
     InvalidResponse,
     RequestLimitReached,
     Cancelled,

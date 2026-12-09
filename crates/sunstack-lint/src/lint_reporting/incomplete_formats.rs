@@ -46,6 +46,14 @@ pub(crate) fn incomplete_text(reason: &IncompleteReason) -> String {
             };
         }
         IncompleteReason::InvalidRequest => "invalid request",
+        IncompleteReason::AdmissionRefused { diagnostics } => {
+            return diagnostics
+                .items
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join("; ");
+        }
         IncompleteReason::InvalidResponse => "invalid response",
         IncompleteReason::RequestLimitReached => "request limit reached",
         IncompleteReason::EvidenceUnavailable => "evidence unavailable",
@@ -99,6 +107,11 @@ pub(crate) fn selection_incomplete_text(entry: &SelectionEntry) -> Option<String
         SelectionIncompleteReason::EvidenceTooLarge => IncompleteReason::EvidenceTooLarge,
         SelectionIncompleteReason::RequestTooLarge { .. } => IncompleteReason::RequestTooLarge,
         SelectionIncompleteReason::InvalidRequest => IncompleteReason::InvalidRequest,
+        SelectionIncompleteReason::AdmissionRefused { diagnostics } => {
+            IncompleteReason::AdmissionRefused {
+                diagnostics: diagnostics.clone(),
+            }
+        }
         SelectionIncompleteReason::ProviderFailure {
             failure_class,
             http_status,

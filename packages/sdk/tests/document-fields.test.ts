@@ -191,3 +191,130 @@ await test('document candidate configuration round trips preserve order and reje
 		repository.remove();
 	}
 });
+
+await test('decoded fields and exact record membership cross the typed SDK and saved codec', async () => {
+	const repository = ownedDirectory('decoded-document-membership');
+	try {
+		const excerpt = 'Read <Widget> &lt; exactly.';
+		writeFiles(repository.path, {
+			'page.html': '<p data-source="one&amp;two">Read &lt;Widget&gt; &amp;lt; exactly.</p>',
+			'source.jsonl': `${JSON.stringify({ text: `prefix ${excerpt} suffix` })}\n`,
+		});
+		const config = {
+			...configuration(repository.path, 'source.jsonl'),
+			check: { files: ['page.html'] },
+			evidence: {
+				kind: 'inline',
+				matchers: {
+					excerpt: { language: 'Html', rule: { kind: 'element', regex: '^<p' } },
+					record: {
+						language: 'Json',
+						rule: {
+							kind: 'string',
+							inside: {
+								kind: 'pair',
+								field: 'value',
+								has: { field: 'key', regex: '^"text"$' },
+							},
+						},
+					},
+				},
+				kinds: {
+					requirement: {
+						rule: 'excerpt',
+						fields: {
+							excerpt: { from: 'html_text' },
+							attribute: { from: 'html_attribute', name: 'data-source' },
+							coverage: {
+								from: 'document',
+								path: ['missing.jsonl', 'source.jsonl'],
+								rule: 'record',
+								text: 'json_string',
+							},
+						},
+					},
+				},
+			},
+			rulebooks: [
+				{
+					kind: 'inline',
+					id: 'exact-membership',
+					markdown: 'An excerpt occurs within one source record. <!-- K001 -->\n',
+					entries: {
+						K001: {
+							name: 'exact-membership',
+							evidence: 'requirement',
+							severity: 'error',
+							decision: {
+								start: 'words',
+								steps: {
+									words: {
+										mechanical_check: {
+											tool: 'word_count',
+											field: 'excerpt',
+											bound: { at_least: 4n },
+										},
+										yes: 'present',
+										no: { finding: 'Decoded literal text was interpreted as markup.' },
+									},
+									present: {
+										mechanical_check: {
+											tool: 'exact_contains_field',
+											field: 'coverage',
+											needle: 'excerpt',
+										},
+										yes: 'pass',
+										no: { finding: 'No exact record.' },
+									},
+								},
+							},
+						},
+					},
+				},
+			],
+		} satisfies Configuration;
+		const options = { root: repository.path, scope: { kind: 'all' as const } };
+		assert.equal((await check(config)).kind, 'valid');
+		const encoded = serialize({ kind: 'configuration', value: config });
+		if (encoded.kind !== 'serialized') throw new Error('configuration not serialized');
+		const decoded = await deserialize(encoded.json);
+		if (decoded.kind !== 'decoded' || decoded.value.kind !== 'configuration')
+			throw new Error('configuration not decoded');
+		const evidence = decoded.value.value.evidence;
+		if (evidence.kind !== 'inline') throw new Error('inline evidence lost');
+		assert.deepEqual(
+			evidence.kinds['requirement']?.fields,
+			config.evidence.kinds.requirement.fields,
+		);
+		await roundTrip(decoded.value);
+		const observed = await inspect(config, options);
+		assert.equal(observed.kind, 'inspected');
+		if (observed.kind !== 'inspected') throw new Error('decoded inspection failed');
+		const fields = observed.report.pieces[0]?.fields;
+		assert.equal(fields?.['excerpt']?.state, 'text');
+		assert.partialDeepStrictEqual(fields?.['excerpt'], { value: excerpt });
+		assert.partialDeepStrictEqual(fields?.['attribute'], { value: 'one&two' });
+		assert.partialDeepStrictEqual(fields?.['coverage'], {
+			state: 'document',
+			path: 'source.jsonl',
+			values: [`prefix ${excerpt} suffix`],
+		});
+		await roundTrip({ kind: 'inspection_outcome', value: observed });
+		const passed = await run(config, options);
+		assert.equal(passed.kind, 'completed');
+		if (passed.kind !== 'completed') throw new Error('exact membership failed');
+		assert.equal(passed.report.results[0]?.outcome, 'pass');
+		assert.equal(passed.report.usage.model_requests, 0);
+		await roundTrip({ kind: 'run_outcome', value: passed });
+		writeFiles(repository.path, {
+			'source.jsonl': `${JSON.stringify({ text: 'Read <Widget>' })}\n${JSON.stringify({ text: ' &lt; exactly.' })}\n`,
+		});
+		const separated = await run(config, options);
+		assert.equal(separated.kind, 'completed');
+		if (separated.kind !== 'completed') throw new Error('negative membership failed');
+		assert.equal(separated.report.results[0]?.outcome, 'finding');
+		assert.equal(separated.report.usage.model_requests, 0);
+	} finally {
+		repository.remove();
+	}
+});

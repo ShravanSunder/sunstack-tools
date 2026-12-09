@@ -85,6 +85,50 @@ fn dispatch_settings() -> crate::RulebookRunSettings {
     }
 }
 
+#[tokio::test]
+async fn selection_execution_keeps_native_attempt_validation_diagnostics() {
+    // Arrange a request that passes selection accounting but fails real attempt admission.
+    let item = candidate(text_fields("body", "source".into()), 500, 0);
+    let context = shared(text_fields("outline", "context".into()), 500);
+    let file = item.location.file.clone();
+    let input = SelectionInput {
+        selection: selection(),
+        candidates: vec![item],
+        shared: vec![context],
+        files: BTreeSet::from([file]),
+    };
+    let mut settings = dispatch_settings();
+    settings.attempts.attempt_timeout_ms = 0;
+    let backend = Arc::new(
+        JevOpenRouterBackend::new(settings.backend.clone(), "SYNTHETIC_UNUSED_KEY").unwrap(),
+    );
+    let mut dispatcher = ModelRequestDispatch::new(
+        settings,
+        crate::ModelDispatchPolicy::Execution { backend },
+        CancellationToken::new(),
+    );
+
+    let outcomes = select_candidates(&input, &mut dispatcher).await;
+
+    let diagnostics = match &dispatcher.records[0].outcome {
+        DecisionRunOutcome::InvalidRequest { diagnostics } => Some(diagnostics),
+        _ => None,
+    }
+    .unwrap();
+    assert_eq!(
+        diagnostics.items[0].code,
+        sunstack_decisions::DecisionDiagnosticCode::InvalidConfiguration
+    );
+    let retained = match outcomes.values().next().unwrap() {
+        SelectionOutcome::Incomplete {
+            reason: SelectionIncompleteReason::AdmissionRefused { diagnostics },
+        } => Some(diagnostics),
+        _ => None,
+    }
+    .unwrap();
+    assert_eq!(retained, diagnostics);
+}
+
 #[test]
 fn selection_cut_fields_name_exact_candidate_and_shared_cuts_without_rewriting_text() {
     let mut raw = text_fields("body", "body ".repeat(500));
@@ -226,12 +270,25 @@ fn selection_cut_fields_count_toward_the_existing_exact_request_size_limit() {
     );
 
     assert!(dispatcher.assess_selection(&legacy).is_ok());
-    assert!(matches!(
-        dispatcher.assess_selection(&current),
-        Err(SelectionIncompleteReason::RequestTooLarge {
-            limit: crate::RequestLimit::RequestMaxChars
-        })
-    ));
+    let refusal = serde_json::to_value(dispatcher.assess_selection(&current).unwrap_err()).unwrap();
+    assert_eq!(
+        refusal["diagnostics"]["items"][0]["code"],
+        "request_too_large"
+    );
+    assert_eq!(
+        refusal["diagnostics"]["items"][0]["admission"]["dimension"],
+        "request_chars"
+    );
+    assert_eq!(
+        refusal["diagnostics"]["items"][0]["admission"]["cap"],
+        old_size
+    );
+    assert!(
+        refusal["diagnostics"]["items"][0]["admission"]["measurement"]["observed"]
+            .as_u64()
+            .unwrap()
+            > old_size as u64
+    );
 }
 
 #[tokio::test]

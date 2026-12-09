@@ -172,10 +172,10 @@ async fn send_group(
         }
         Err(refusal) => {
             let reason = match refusal {
+                DispatchRefusal::AdmissionRefused { diagnostics } => {
+                    SelectionIncompleteReason::AdmissionRefused { diagnostics }
+                }
                 DispatchRefusal::Cancelled => SelectionIncompleteReason::Cancelled,
-                DispatchRefusal::RequestTooLarge => SelectionIncompleteReason::RequestTooLarge {
-                    limit: crate::RequestLimit::RequestMaxChars,
-                },
                 DispatchRefusal::RequestLimitReached => {
                     SelectionIncompleteReason::RequestLimitReached
                 }
@@ -338,8 +338,10 @@ fn outcome_for(
             }
         }
         DecisionRunOutcome::Cancelled { .. } => incomplete(SelectionIncompleteReason::Cancelled),
-        DecisionRunOutcome::InvalidRequest { .. } => {
-            incomplete(SelectionIncompleteReason::InvalidRequest)
+        DecisionRunOutcome::InvalidRequest { diagnostics } => {
+            incomplete(SelectionIncompleteReason::AdmissionRefused {
+                diagnostics: diagnostics.clone(),
+            })
         }
         DecisionRunOutcome::InvalidResponse { .. } => {
             incomplete(SelectionIncompleteReason::InvalidResponse)

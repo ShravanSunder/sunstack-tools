@@ -13,6 +13,26 @@ export type Activation =
 	| { kind: 'error' }
 	| { kind: 'warn_above_band'; band: number };
 
+export type AdmissionDiagnosticDetail =
+	| { kind: 'limit'; dimension: AdmissionDimension; measurement: AdmissionMeasurement; cap: bigint }
+	| { kind: 'accounting'; accounting: TokenAccounting; policy: AccountingPolicy; cap: bigint };
+
+export type AdmissionDimension =
+	| 'request_chars'
+	| 'request_bytes'
+	| 'question_count'
+	| 'input_tokens';
+
+export type AdmissionMeasurement =
+	| { basis: 'exact'; observed: bigint }
+	| { basis: 'estimated'; observed: bigint }
+	| {
+			basis: 'overflow';
+			input_tokens: bigint;
+			safety_margin_tokens: bigint;
+			accounting: AccountingBasis;
+	  };
+
 export type AfterDispatchReason = 'native_call_failed' | 'native_reply_invalid';
 
 export type AmbiguousReason = 'consecutive_user_messages' | 'unresolved_branch';
@@ -397,6 +417,7 @@ export type DecisionDiagnostic = {
 	location: DecisionDiagnosticLocation;
 	guidance: string;
 	retry_advice: RetryAdvice;
+	admission?: AdmissionDiagnosticDetail | null;
 };
 
 export type DecisionDiagnosticCode =
@@ -457,6 +478,7 @@ export type DecisionMechanicalTool =
 	| { tool: 'file_exists'; field: FieldName }
 	| { tool: 'anchor_exists'; field: FieldName }
 	| { tool: 'contains_field'; field: FieldName; needle: FieldName }
+	| { tool: 'exact_contains_field'; field: FieldName; needle: FieldName }
 	| { tool: 'complete'; field: FieldName }
 	| { tool: 'word_count'; field: MeasureFields; bound: CountBound }
 	| { tool: 'piece_count'; field: MeasureFields; bound: CountBound };
@@ -644,6 +666,8 @@ export type DocumentInvalidReason =
 	| 'invalid_document'
 	| 'invalid_value'
 	| 'unsupported_number';
+
+export type DocumentText = 'raw' | 'html_text' | 'json_string';
 
 export type EffectiveLimits = {
 	max_locate_lines: number;
@@ -1327,6 +1351,42 @@ export type FieldSource =
 			exclude?: never;
 			key?: never;
 			kind?: never;
+			name?: never;
+			of?: never;
+			opening_chars?: never;
+			path?: never;
+			regex?: never;
+			resolve?: never;
+			rule?: never;
+			scope?: never;
+			text?: never;
+	  })
+	| ({ from: 'html_text' } & {
+			as_kind?: never;
+			attach?: never;
+			containing?: never;
+			count?: never;
+			exclude?: never;
+			key?: never;
+			kind?: never;
+			name?: never;
+			of?: never;
+			opening_chars?: never;
+			path?: never;
+			regex?: never;
+			resolve?: never;
+			rule?: never;
+			scope?: never;
+			text?: never;
+	  })
+	| ({ from: 'html_attribute'; name: HtmlAttributeName } & {
+			as_kind?: never;
+			attach?: never;
+			containing?: never;
+			count?: never;
+			exclude?: never;
+			key?: never;
+			kind?: never;
 			of?: never;
 			opening_chars?: never;
 			path?: never;
@@ -1344,6 +1404,7 @@ export type FieldSource =
 			exclude?: never;
 			key?: never;
 			kind?: never;
+			name?: never;
 			of?: never;
 			opening_chars?: never;
 			path?: never;
@@ -1359,6 +1420,7 @@ export type FieldSource =
 			count?: never;
 			exclude?: never;
 			key?: never;
+			name?: never;
 			of?: never;
 			opening_chars?: never;
 			path?: never;
@@ -1376,6 +1438,7 @@ export type FieldSource =
 			exclude?: never;
 			key?: never;
 			kind?: never;
+			name?: never;
 			of?: never;
 			opening_chars?: never;
 			path?: never;
@@ -1392,6 +1455,7 @@ export type FieldSource =
 			exclude?: never;
 			key?: never;
 			kind?: never;
+			name?: never;
 			opening_chars?: never;
 			path?: never;
 			resolve?: never;
@@ -1411,6 +1475,7 @@ export type FieldSource =
 			count?: never;
 			exclude?: never;
 			key?: never;
+			name?: never;
 			of?: never;
 			opening_chars?: never;
 			path?: never;
@@ -1438,6 +1503,7 @@ export type FieldSource =
 			exclude?: never;
 			key?: never;
 			kind?: never;
+			name?: never;
 			of?: never;
 			opening_chars?: never;
 			path?: never;
@@ -1453,6 +1519,7 @@ export type FieldSource =
 			exclude?: never;
 			key?: never;
 			kind?: never;
+			name?: never;
 			of?: never;
 			opening_chars?: never;
 			path?: never;
@@ -1468,6 +1535,7 @@ export type FieldSource =
 			count?: never;
 			exclude?: never;
 			kind?: never;
+			name?: never;
 			of?: never;
 			opening_chars?: never;
 			path?: never;
@@ -1484,6 +1552,7 @@ export type FieldSource =
 			count?: never;
 			key?: never;
 			kind?: never;
+			name?: never;
 			of?: never;
 			opening_chars?: never;
 			path?: never;
@@ -1497,6 +1566,7 @@ export type FieldSource =
 			from: 'document';
 			path: DocumentCandidates;
 			rule: EvidenceRuleId;
+			text?: DocumentText;
 			containing?: FieldName;
 			attach?: SiblingAttachment;
 	  } & {
@@ -1505,12 +1575,12 @@ export type FieldSource =
 			exclude?: never;
 			key?: never;
 			kind?: never;
+			name?: never;
 			of?: never;
 			opening_chars?: never;
 			regex?: never;
 			resolve?: never;
 			scope?: never;
-			text?: never;
 	  })
 	| ({
 			from: 'target';
@@ -1525,6 +1595,7 @@ export type FieldSource =
 			count?: never;
 			key?: never;
 			kind?: never;
+			name?: never;
 			of?: never;
 			path?: never;
 			rule?: never;
@@ -1756,6 +1827,7 @@ export type IncompleteReason =
 	| { kind: 'coverage_none' }
 	| { kind: 'provider_failure'; failure_class: ProviderFailureClass; http_status?: number | null }
 	| { kind: 'invalid_request' }
+	| { kind: 'admission_refused'; diagnostics: DiagnosticList }
 	| { kind: 'invalid_response' }
 	| { kind: 'request_limit_reached' }
 	| { kind: 'evidence_unavailable' }
@@ -2938,7 +3010,7 @@ export type RulebookIncompleteReason =
 				options: bigint;
 				limit: bigint;
 			};
-	  } & { provider_failure?: never })
+	  } & { admission_refused?: never; provider_failure?: never })
 	| 'evidence_unavailable'
 	| 'evidence_too_large'
 	| 'request_too_large'
@@ -2947,8 +3019,13 @@ export type RulebookIncompleteReason =
 				failure_class: ProviderFailureClass;
 				http_status?: number | null;
 			};
-	  } & { choice_options_exceeded?: never })
+	  } & { admission_refused?: never; choice_options_exceeded?: never })
 	| 'invalid_request'
+	| ({
+			admission_refused: {
+				diagnostics: DiagnosticList;
+			};
+	  } & { choice_options_exceeded?: never; provider_failure?: never })
 	| 'invalid_response'
 	| 'request_limit_reached'
 	| 'cancelled';
@@ -3220,6 +3297,7 @@ export type SelectionIncompleteReason =
 	| { kind: 'evidence_too_large' }
 	| { kind: 'request_too_large'; limit: RequestLimit }
 	| { kind: 'invalid_request' }
+	| { kind: 'admission_refused'; diagnostics: DiagnosticList }
 	| { kind: 'provider_failure'; failure_class: ProviderFailureClass; http_status?: number | null }
 	| { kind: 'invalid_response' }
 	| { kind: 'request_limit_reached' }
@@ -3472,6 +3550,11 @@ export type TargetLocation =
 export type TimeWindow =
 	| { kind: 'lookback'; seconds: bigint }
 	| { kind: 'absolute'; since_utc: string; until_utc: string };
+
+export type TokenAccounting =
+	| { kind: 'exact'; input_tokens: bigint; provider_ceiling: ProviderContextCeiling }
+	| { kind: 'estimated'; input_tokens: bigint; provider_ceiling: ProviderContextCeiling }
+	| { kind: 'unavailable' };
 
 export type ToolCategory =
 	| 'read_file'

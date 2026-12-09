@@ -42,6 +42,7 @@ fn unavailable_selection_preserves_independent_html_projection_and_budget_cuts()
         &kind,
         &definition,
         &fields,
+        &BTreeMap::new(),
         230,
     ))
     .unwrap();
@@ -93,7 +94,7 @@ fn wholly_blocked_fields_keep_unavailable_distinct_from_pending() {
 
         // Act and assert the terminal marker, including unavailable-over-pending priority.
         assert_eq!(
-            project_kind_model_view(&project, &kind, &definition, &fields, 230),
+            project_kind_model_view(&project, &kind, &definition, &fields, &BTreeMap::new(), 230),
             expected
         );
     }

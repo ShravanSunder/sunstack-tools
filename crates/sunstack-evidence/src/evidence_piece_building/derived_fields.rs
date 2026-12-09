@@ -201,6 +201,21 @@ pub(super) fn apply_derived_fields(
                 _ => {}
             }
         }
+        if let FieldSource::Document { text, .. } = &definition.fields[name]
+            && !text.is_raw()
+        {
+            let projected = match &mut filtered {
+                FieldValue::Texts { values, .. } | FieldValue::Document { values, .. } => values
+                    .iter()
+                    .map(|value| text.project(value))
+                    .collect::<Result<Vec<_>, _>>()
+                    .map(|projected| *values = projected),
+                _ => Ok(()),
+            };
+            if let Err(reason) = projected {
+                filtered = FieldValue::Unavailable { reason };
+            }
+        }
         fields.insert(name.clone(), filtered);
     }
 }

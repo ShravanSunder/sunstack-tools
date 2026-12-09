@@ -76,7 +76,8 @@ fn native_and_ast_html_kinds_project_before_budgeting_and_preserve_raw_fields() 
             evidence_kind_language(&project, &kind, &definition),
             Some(EvidenceLanguage::Html)
         );
-        let view = project_kind_model_view(&project, &kind, &definition, &fields, 80);
+        let view =
+            project_kind_model_view(&project, &kind, &definition, &fields, &BTreeMap::new(), 80);
         let value = serde_json::to_value(view).unwrap();
         assert_eq!(value["state"], "bounded");
         assert_eq!(
@@ -98,7 +99,14 @@ fn non_html_and_unknown_kinds_preserve_literal_markup() {
         let definition =
             serde_json::from_value(json!({"rule":rule,"fields":{"body":{"from":"first_line"}}}))
                 .unwrap();
-        let view = project_kind_model_view(&project, &kind, &definition, &fields, 1000);
+        let view = project_kind_model_view(
+            &project,
+            &kind,
+            &definition,
+            &fields,
+            &BTreeMap::new(),
+            1000,
+        );
         assert_eq!(
             serde_json::to_value(view).unwrap()["fields"]["body"],
             raw,
@@ -155,6 +163,7 @@ fn referenced_document_languages_and_target_paths_own_their_projection() {
         &kind,
         &definition,
         &fields,
+        &BTreeMap::new(),
         1000,
     ))
     .unwrap();
@@ -193,7 +202,7 @@ fn pending_fields_stay_pending_and_projected_budget_cuts_name_the_field() {
         },
     )]);
     assert_eq!(
-        project_kind_model_view(&project, &kind, &definition, &fields, 200),
+        project_kind_model_view(&project, &kind, &definition, &fields, &BTreeMap::new(), 200),
         ModelView::SelectionPending
     );
     let raw = format!("<p>{}</p>", "x".repeat(400));
@@ -203,6 +212,7 @@ fn pending_fields_stay_pending_and_projected_budget_cuts_name_the_field() {
         &kind,
         &definition,
         &fields,
+        &BTreeMap::new(),
         200,
     ))
     .unwrap();
@@ -223,7 +233,14 @@ fn html_asking_view(raw: &str) -> serde_json::Value {
     .unwrap();
     let fields = BTreeMap::from([(field_name("body"), text_field(raw))]);
     let original = fields.clone();
-    let view = project_kind_model_view(&project, &kind, &definition, &fields, 1000);
+    let view = project_kind_model_view(
+        &project,
+        &kind,
+        &definition,
+        &fields,
+        &BTreeMap::new(),
+        1000,
+    );
     assert_eq!(
         fields, original,
         "asking recovery must preserve raw fields and spans"
@@ -285,6 +302,7 @@ fn asking_cuts_nested_target_and_list_fields_without_mutating_raw_evidence() {
         &kind,
         &definition,
         &fields,
+        &BTreeMap::new(),
         1000,
     ))
     .unwrap();
@@ -335,6 +353,7 @@ fn asking_cuts_a_target_with_only_an_unterminated_opening() {
         &kind,
         &definition,
         &fields,
+        &BTreeMap::new(),
         1000,
     ))
     .unwrap();

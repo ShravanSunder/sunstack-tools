@@ -24,6 +24,11 @@ impl crate::FieldMeasurementSettings {
             .fields
             .iter()
             .filter_map(|(field, source)| {
+                if matches!(source, FieldSource::HtmlText {} | FieldSource::HtmlAttribute { .. })
+                    || matches!(source, FieldSource::Document { text, .. } if *text != sunstack_evidence::DocumentText::Raw)
+                {
+                    return Some((field.clone(), crate::MeasuredTextFormat::PlainText));
+                }
                 let language = match source {
                     FieldSource::Document { rule, .. }
                     | FieldSource::Next { rule, .. }
@@ -42,6 +47,8 @@ impl crate::FieldMeasurementSettings {
                     | FieldSource::Remainder { .. } => own_language,
                     // These are already plain strings, not source markup; preserve existing measurement.
                     FieldSource::Captures { .. }
+                    | FieldSource::HtmlText {}
+                    | FieldSource::HtmlAttribute { .. }
                     | FieldSource::Yaml { .. }
                     | FieldSource::Target { .. } => None,
                 };

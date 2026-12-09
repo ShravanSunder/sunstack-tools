@@ -3,6 +3,70 @@ use super::*;
 use serde_json::json;
 
 #[test]
+fn decoded_documents_preserve_raw_filtering_attachment_and_dependent_captures() {
+    // Arrange a raw-only reference and an attached block whose decoded text is observable.
+    let root = tempfile::tempdir().unwrap();
+    std::fs::create_dir(root.path().join("rules")).unwrap();
+    std::fs::write(root.path().join("sgconfig.yml"), "ruleDirs: [rules]\n").unwrap();
+    std::fs::write(root.path().join("rules/rows.yml"), "id: subject\nlanguage: Html\nrule: {kind: element, regex: '^<h1'}\n---\nid: rows\nlanguage: Html\nrule: {kind: element, regex: '^<p'}\n---\nid: boundary\nlanguage: Html\nrule: {kind: element, regex: '^<aside'}\n").unwrap();
+    std::fs::write(root.path().join("owner.html"), "<h1>U1</h1>").unwrap();
+    let raw = "<p data-ref='U1'>Read &lt;Widget&gt;</p>\n<pre>keep &amp;lt;</pre>\n<aside>Stop</aside>\n<p data-ref='U10'>Wrong</p>";
+    std::fs::write(root.path().join("records.html"), raw).unwrap();
+    let project = crate::load_evidence_project(
+        &root.path().join("sgconfig.yml"),
+        &[],
+        None,
+        &Default::default(),
+    )
+    .unwrap();
+    let kinds = serde_json::from_value(json!({"subject":{"rule":"subject","fields":{
+        "key":{"from":"capture","regex":"(U1)"},
+        "decoded":{"from":"document","path":["missing.html","records.html"],"rule":"rows","containing":"key","text":"html_text","attach":{"until":"boundary","max_siblings":1}},
+        "words":{"from":"captures","of":"decoded","regex":"(Widget)"}
+    }}})).unwrap();
+    let mut source = crate::FilesystemCheckedSource::new(root.path()).unwrap();
+
+    // Act through the real field dependency order, candidate resolver and sibling attachment.
+    let catalog = crate::build_pieces(
+        &project,
+        &kinds,
+        &["owner.html".into()],
+        &mut source,
+        PieceBuildLimits {
+            max_files: 10,
+            max_file_bytes: 10000,
+            max_total_bytes: 100000,
+            max_matches: 100,
+            evidence_max_chars: 6000,
+        },
+    );
+
+    // Assert exact decoded characters and raw provenance, with the dependent field observing decoding.
+    assert!(catalog.failures.is_empty(), "{:?}", catalog.failures);
+    let fields = &catalog.pieces[0].fields;
+    let FieldValue::Document {
+        path,
+        values,
+        spans,
+        cut,
+    } = &fields[&FieldName::new("decoded").unwrap()]
+    else {
+        panic!("{fields:?}")
+    };
+    assert_eq!(path, &PathBuf::from("records.html"));
+    assert_eq!(values, &["Read <Widget>\nkeep &lt;"]);
+    assert!(!cut);
+    assert_eq!(
+        &raw[spans[0].byte_start..spans[0].byte_end],
+        "<p data-ref='U1'>Read &lt;Widget&gt;</p>\n<pre>keep &amp;lt;</pre>"
+    );
+    let FieldValue::Texts { values, .. } = &fields[&FieldName::new("words").unwrap()] else {
+        panic!("{fields:?}")
+    };
+    assert_eq!(values, &["Widget"]);
+}
+
+#[test]
 fn containing_fields_filter_same_file_and_document_matches_by_subject_token() {
     let root = tempfile::tempdir().unwrap();
     std::fs::create_dir(root.path().join("rules")).unwrap();

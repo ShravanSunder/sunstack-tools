@@ -10,8 +10,25 @@ impl EvidenceBuild {
         let definition = self.kinds[kind].clone();
         for piece in &mut pieces {
             for (field, field_source) in &definition.fields {
-                if let FieldSource::Document { path, rule, .. } = field_source {
-                    let value = self.document_field(&piece.location.file, path, rule, source);
+                if let FieldSource::Document {
+                    path,
+                    rule,
+                    text,
+                    containing,
+                    attach,
+                } = field_source
+                {
+                    let value = self.document_field(
+                        &piece.location.file,
+                        path,
+                        rule,
+                        if containing.is_some() || attach.is_some() {
+                            crate::DocumentText::Raw
+                        } else {
+                            *text
+                        },
+                        source,
+                    );
                     piece.fields.insert(field.clone(), value);
                     continue;
                 }

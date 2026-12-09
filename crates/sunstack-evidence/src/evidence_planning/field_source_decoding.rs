@@ -1,4 +1,5 @@
 use super::evidence_kind_contracts::*;
+use crate::DocumentText;
 use serde::Deserialize;
 
 // Decode the closed field envelope before resolving its exclusive rule/kind source.
@@ -7,6 +8,10 @@ use serde::Deserialize;
 #[serde(tag = "from", rename_all = "snake_case", deny_unknown_fields)]
 enum FieldSourceWire {
     FirstLine {},
+    HtmlText {},
+    HtmlAttribute {
+        name: crate::HtmlAttributeName,
+    },
     Section {
         text: SectionText,
     },
@@ -68,6 +73,8 @@ enum FieldSourceWire {
     Document {
         path: crate::DocumentCandidates,
         rule: EvidenceRuleId,
+        #[serde(default)]
+        text: DocumentText,
         #[serde(default, deserialize_with = "present_match_source")]
         containing: Option<FieldName>,
         #[serde(default, deserialize_with = "present_match_source")]
@@ -109,6 +116,8 @@ impl<'de> Deserialize<'de> for FieldSource {
         };
         Ok(match FieldSourceWire::deserialize(deserializer)? {
             FieldSourceWire::FirstLine {} => Self::FirstLine {},
+            FieldSourceWire::HtmlText {} => Self::HtmlText {},
+            FieldSourceWire::HtmlAttribute { name } => Self::HtmlAttribute { name },
             FieldSourceWire::Section { text } => Self::Section { text },
             FieldSourceWire::SectionPrefix { kind } => Self::SectionPrefix { kind },
             FieldSourceWire::Capture { regex } => Self::Capture { regex },
@@ -149,11 +158,13 @@ impl<'de> Deserialize<'de> for FieldSource {
             FieldSourceWire::Document {
                 path,
                 rule,
+                text,
                 containing,
                 attach,
             } => Self::Document {
                 path,
                 rule,
+                text,
                 containing,
                 attach,
             },

@@ -25,6 +25,7 @@ pub fn project_kind_model_view(
     kind: &EvidenceKindName,
     definition: &EvidenceKindDefinition,
     fields: &BTreeMap<FieldName, FieldValue>,
+    kinds: &BTreeMap<EvidenceKindName, EvidenceKindDefinition>,
     max_chars: usize,
 ) -> ModelView {
     if fields.values().any(FieldValue::is_selection_unavailable) {
@@ -45,26 +46,11 @@ pub fn project_kind_model_view(
     let projected = fields
         .iter()
         .map(|(name, value)| {
-            let project_html = match definition.fields.get(name) {
-                Some(
-                    FieldSource::Section {
-                        text: crate::SectionText::Heading,
-                    }
-                    | FieldSource::Enclosing {
-                        text: crate::ContextText::Heading,
-                        ..
-                    },
-                ) => false,
-                Some(FieldSource::Document { rule, .. }) => {
-                    project.language_for_rule(rule) == Some(EvidenceLanguage::Html)
-                }
-                Some(FieldSource::Target { .. }) => true,
-                Some(FieldSource::ScopedInside { .. } | FieldSource::Captures { .. }) => false,
-                _ => html,
-            };
+            let source = definition.fields.get(name);
+            let project_html = field_projects_html(project, html, source);
             let mut incomplete = false;
             let value = if project_html {
-                html_field_value(value, &mut incomplete, &project.document_settings.html)
+                html_field_value(value, &mut incomplete, project, source, kinds)
             } else {
                 value.clone()
             };
@@ -82,11 +68,44 @@ pub fn project_kind_model_view(
     view
 }
 
+fn field_projects_html(
+    project: &EvidenceProject,
+    html: bool,
+    source: Option<&FieldSource>,
+) -> bool {
+    match source {
+        Some(
+            FieldSource::HtmlText {}
+            | FieldSource::HtmlAttribute { .. }
+            | FieldSource::Document {
+                text: crate::DocumentText::HtmlText | crate::DocumentText::JsonString,
+                ..
+            }
+            | FieldSource::Section {
+                text: crate::SectionText::Heading,
+            }
+            | FieldSource::Enclosing {
+                text: crate::ContextText::Heading,
+                ..
+            },
+        ) => false,
+        Some(FieldSource::Document { rule, .. }) => {
+            project.language_for_rule(rule) == Some(EvidenceLanguage::Html)
+        }
+        Some(FieldSource::Target { .. }) => true,
+        Some(FieldSource::ScopedInside { .. } | FieldSource::Captures { .. }) => false,
+        _ => html,
+    }
+}
+
 fn html_field_value(
     value: &FieldValue,
     incomplete: &mut bool,
-    settings: &crate::HtmlEvidenceSettings,
+    project: &EvidenceProject,
+    source: Option<&FieldSource>,
+    kinds: &BTreeMap<EvidenceKindName, EvidenceKindDefinition>,
 ) -> FieldValue {
+    let settings = &project.document_settings.html;
     use crate::document_evidence::html_content::is_html_path;
     match value {
         FieldValue::Text { value, spans } => FieldValue::Text {
@@ -129,7 +148,32 @@ fn html_field_value(
                             fields
                                 .iter()
                                 .map(|(name, value)| {
-                                    (name.clone(), html_field_value(value, incomplete, settings))
+                                    let definition = match source {
+                                        Some(FieldSource::Target {
+                                            as_kind: Some(kind),
+                                            ..
+                                        }) => kinds.get(kind).map(|definition| (kind, definition)),
+                                        _ => None,
+                                    };
+                                    let nested_source = definition
+                                        .and_then(|(_, definition)| definition.fields.get(name));
+                                    let html = definition.is_none_or(|(kind, definition)| {
+                                        evidence_kind_language(project, kind, definition)
+                                            == Some(EvidenceLanguage::Html)
+                                    });
+                                    let projected =
+                                        if field_projects_html(project, html, nested_source) {
+                                            html_field_value(
+                                                value,
+                                                incomplete,
+                                                project,
+                                                nested_source,
+                                                kinds,
+                                            )
+                                        } else {
+                                            value.clone()
+                                        };
+                                    (name.clone(), projected)
                                 })
                                 .collect()
                         });

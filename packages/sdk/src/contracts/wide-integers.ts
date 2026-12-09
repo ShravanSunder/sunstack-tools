@@ -26,6 +26,66 @@ export const wideIntegerDefinitions = {
 			],
 		},
 	},
+	AdmissionDiagnosticDetail: {
+		generics: [],
+		shape: {
+			union: [
+				{
+					object: {
+						cap: 'bigint',
+						dimension: {
+							arguments: {},
+							ref: 'AdmissionDimension',
+						},
+						measurement: {
+							arguments: {},
+							ref: 'AdmissionMeasurement',
+						},
+					},
+				},
+				{
+					object: {
+						accounting: {
+							arguments: {},
+							ref: 'TokenAccounting',
+						},
+						cap: 'bigint',
+						policy: {
+							arguments: {},
+							ref: 'AccountingPolicy',
+						},
+					},
+				},
+			],
+		},
+	},
+	AdmissionMeasurement: {
+		generics: [],
+		shape: {
+			union: [
+				{
+					object: {
+						observed: 'bigint',
+					},
+				},
+				{
+					object: {
+						observed: 'bigint',
+					},
+				},
+				{
+					object: {
+						accounting: {
+							arguments: {},
+							ref: 'AccountingBasis',
+						},
+						input_tokens: 'bigint',
+						safety_margin_tokens: 'bigint',
+					},
+				},
+			],
+		},
+	},
 	ApplicabilityOutcome: {
 		generics: [],
 		shape: {
@@ -1116,6 +1176,10 @@ export const wideIntegerDefinitions = {
 		generics: [],
 		shape: {
 			object: {
+				admission: {
+					arguments: {},
+					ref: 'AdmissionDiagnosticDetail',
+				},
 				code: {
 					arguments: {},
 					ref: 'DecisionDiagnosticCode',
@@ -1244,6 +1308,18 @@ export const wideIntegerDefinitions = {
 				{
 					object: {
 						field: {
+							arguments: {},
+							ref: 'FieldName',
+						},
+					},
+				},
+				{
+					object: {
+						field: {
+							arguments: {},
+							ref: 'FieldName',
+						},
+						needle: {
 							arguments: {},
 							ref: 'FieldName',
 						},
@@ -2704,6 +2780,14 @@ export const wideIntegerDefinitions = {
 			union: [
 				{
 					object: {
+						name: {
+							arguments: {},
+							ref: 'HtmlAttributeName',
+						},
+					},
+				},
+				{
+					object: {
 						text: {
 							arguments: {},
 							ref: 'SectionText',
@@ -2835,6 +2919,10 @@ export const wideIntegerDefinitions = {
 						rule: {
 							arguments: {},
 							ref: 'EvidenceRuleId',
+						},
+						text: {
+							arguments: {},
+							ref: 'DocumentText',
 						},
 					},
 				},
@@ -3500,6 +3588,14 @@ export const wideIntegerDefinitions = {
 						failure_class: {
 							arguments: {},
 							ref: 'ProviderFailureClass',
+						},
+					},
+				},
+				{
+					object: {
+						diagnostics: {
+							arguments: {},
+							ref: 'DiagnosticList',
 						},
 					},
 				},
@@ -7050,6 +7146,18 @@ export const wideIntegerDefinitions = {
 						},
 					},
 				},
+				{
+					object: {
+						admission_refused: {
+							object: {
+								diagnostics: {
+									arguments: {},
+									ref: 'DiagnosticList',
+								},
+							},
+						},
+					},
+				},
 			],
 		},
 	},
@@ -8023,6 +8131,14 @@ export const wideIntegerDefinitions = {
 				},
 				{
 					object: {
+						diagnostics: {
+							arguments: {},
+							ref: 'DiagnosticList',
+						},
+					},
+				},
+				{
+					object: {
 						failure_class: {
 							arguments: {},
 							ref: 'ProviderFailureClass',
@@ -8684,6 +8800,31 @@ export const wideIntegerDefinitions = {
 				{
 					object: {
 						seconds: 'bigint',
+					},
+				},
+			],
+		},
+	},
+	TokenAccounting: {
+		generics: [],
+		shape: {
+			union: [
+				{
+					object: {
+						input_tokens: 'bigint',
+						provider_ceiling: {
+							arguments: {},
+							ref: 'ProviderContextCeiling',
+						},
+					},
+				},
+				{
+					object: {
+						input_tokens: 'bigint',
+						provider_ceiling: {
+							arguments: {},
+							ref: 'ProviderContextCeiling',
+						},
 					},
 				},
 			],

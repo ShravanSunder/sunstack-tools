@@ -1,9 +1,11 @@
 pub mod document_selection;
+pub(crate) mod document_text_projection;
 pub(crate) mod embedded_markdown;
 pub mod frontmatter_contracts;
 pub mod heading_anchor_schemes;
 pub mod heading_levels;
 pub(crate) mod html_content;
+pub(crate) mod html_decoded_text;
 pub(crate) mod html_outline;
 pub mod html_selection_contracts;
 pub mod markdown_contracts;

@@ -126,6 +126,10 @@ pub enum DecisionMechanicalTool {
         field: FieldName,
         needle: FieldName,
     },
+    ExactContainsField {
+        field: FieldName,
+        needle: FieldName,
+    },
     Complete {
         field: FieldName,
     },

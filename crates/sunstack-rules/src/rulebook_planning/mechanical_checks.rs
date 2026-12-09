@@ -28,6 +28,7 @@ pub(super) fn mechanical_check(
         | DecisionMechanicalTool::FileExists { field }
         | DecisionMechanicalTool::AnchorExists { field }
         | DecisionMechanicalTool::ContainsField { field, .. }
+        | DecisionMechanicalTool::ExactContainsField { field, .. }
         | DecisionMechanicalTool::Complete { field } => field,
         DecisionMechanicalTool::WordCount { field, bound } => {
             return super::field_measurement::FieldMeasure::Words
@@ -46,6 +47,15 @@ pub(super) fn mechanical_check(
         return Err(field.clone());
     }
     let value = piece.fields.get(field);
+    if let DecisionMechanicalTool::ExactContainsField { needle, .. } = tool {
+        for required in [field, needle] {
+            if !matches!(&piece.model_view, ModelView::Bounded { cut, .. } if !cut.contains(required))
+                || piece.fields.get(required).is_some_and(FieldValue::is_cut)
+            {
+                return Err(required.clone());
+            }
+        }
+    }
     if matches!(value, Some(FieldValue::MissingDocument { .. })) {
         return if matches!(tool, DecisionMechanicalTool::Complete { .. }) {
             Ok(false)
@@ -58,7 +68,9 @@ pub(super) fn mechanical_check(
     }
     if matches!(
         tool,
-        DecisionMechanicalTool::AnchorExists { .. } | DecisionMechanicalTool::ContainsField { .. }
+        DecisionMechanicalTool::AnchorExists { .. }
+            | DecisionMechanicalTool::ContainsField { .. }
+            | DecisionMechanicalTool::ExactContainsField { .. }
     ) && matches!(value, None | Some(FieldValue::Absent))
     {
         return Err(field.clone());
@@ -87,6 +99,13 @@ pub(super) fn mechanical_check(
             texts
                 .iter()
                 .any(|text| contains_whole_token(text, needle_value))
+        }
+        DecisionMechanicalTool::ExactContainsField { needle, .. } => {
+            let needle_value = match piece.fields.get(needle) {
+                Some(FieldValue::Text { value, .. }) if !value.is_empty() => value,
+                _ => return Err(needle.clone()),
+            };
+            texts.iter().any(|text| text.contains(needle_value))
         }
         DecisionMechanicalTool::AnchorExists { .. } => {
             let Some(FieldValue::Targets { values }) = value else {
