@@ -24,6 +24,7 @@ tokio = { version = "1", features = ["time", "sync", "macros", "rt"] }
 tokio-util = { version = "0.7", features = ["rt"] }
 
 [dev-dependencies]
+hegeltest = "=0.54.5"
 sunstack-decisions = { path = ".", features = ["test-support"] }
 proptest = "1"
 tokio = { version = "1", features = ["net", "io-util", "rt-multi-thread", "test-util"] }

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Decode numeric HTML references even when the parser splits an entity across
+  adjacent text nodes. Keep tags and comments as decoding boundaries.
+- Exercise admission, text projection and token matching with Hegel properties;
+  retain real CLI/SDK boundary regressions and refresh their verification routes.
 - Preserve native request-admission diagnostics through preparation, saved
   requests, incomplete results, cases, summaries and `lint show`. Budget failures
   retain dimension, observed count, cap and accounting basis, with explicit
