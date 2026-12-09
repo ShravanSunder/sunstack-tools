@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.26.0
+
+Release date: 2026-12-09.
 
 - Decode numeric HTML references even when the parser splits an entity across
   adjacent text nodes. Keep tags and comments as decoding boundaries.
