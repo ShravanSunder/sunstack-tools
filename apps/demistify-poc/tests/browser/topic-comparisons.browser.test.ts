@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
-import { browserScreenshotPath } from './browser-evidence.ts';
+import { browserScreenshotPath, writeBrowserEvidence } from './browser-evidence.ts';
 import { fixtureLocator, openFixture, requiredElement } from './fixture-page.ts';
 
 afterEach(async (): Promise<void> => {
@@ -17,6 +17,13 @@ function texts(root: ParentNode, selector: string): string[] {
 	return [...root.querySelectorAll(selector)].map((element): string =>
 		(element.textContent ?? '').trim(),
 	);
+}
+
+/** A rectangle's position and size, for evidence JSON. */
+function rectFields(
+	rect: DOMRectReadOnly,
+): Readonly<Record<'left' | 'top' | 'width' | 'height', number>> {
+	return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
 }
 
 function cell(fixture: Document, alternative: string, topic: string): Element {
@@ -391,13 +398,58 @@ test('an invalid topic comparison under choose shows every alternative and repor
 	])
 		// oxlint-disable-next-line no-await-in-loop -- one visibility check per authored body.
 		await expect.element(frame.getByText(body, { exact: true })).toBeVisible();
-	// Loose owner text is rejected but remains readable where it was authored.
-	expect(
-		[...owner.childNodes].some(
-			(node): boolean => (node.textContent ?? '').trim() === 'Loose owner note stays readable.',
+	// Loose owner text is rejected but stays readable where it was authored. It is a bare text node in
+	// the owner, so its rendered range, not an element locator, is what proves it is painted.
+	const looseText = [...owner.childNodes].find(
+		(node): boolean => (node.textContent ?? '').trim() === 'Loose owner note stays readable.',
+	);
+	if (!looseText) throw new Error('Loose owner text was moved or removed.');
+	const view = fixture.defaultView;
+	if (!view) throw new Error('Fixture document has no window.');
+	const looseRange = fixture.createRange();
+	looseRange.selectNodeContents(looseText);
+	// Centre the text line itself in the viewport, clear of the sticky toolbar and the issue panel.
+	view.scrollBy({
+		top: looseRange.getBoundingClientRect().top - view.innerHeight / 2,
+		behavior: 'instant',
+	});
+	const looseBounds = looseRange.getBoundingClientRect();
+	const ownerBounds = owner.getBoundingClientRect();
+	const centreX = looseBounds.left + looseBounds.width / 2;
+	const centreY = looseBounds.top + looseBounds.height / 2;
+	const painted = fixture.elementFromPoint(centreX, centreY);
+	const ancestorStyles: string[] = [];
+	for (let element: Element | null = owner; element; element = element.parentElement) {
+		const style = view.getComputedStyle(element);
+		ancestorStyles.push(
+			`${element.localName}#${element.id}: display=${style.display} visibility=${style.visibility} opacity=${style.opacity} overflow=${style.overflow} font-size=${style.fontSize} color=${style.color}`,
+		);
+	}
+	await writeBrowserEvidence(
+		'topics-loose-owner-text.json',
+		JSON.stringify(
+			{
+				looseBounds: rectFields(looseBounds),
+				ownerBounds: rectFields(ownerBounds),
+				paintedAtCentre: painted ? `${painted.localName}#${painted.id}` : null,
+				ownerVisible: owner.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+				ancestorStyles,
+			},
+			null,
+			'\t',
 		),
-	).toBe(true);
-	await expect.element(frame.getByText('Loose owner note stays readable.')).toBeVisible();
+	);
+	await page.screenshot({
+		element: fixtureLocator(frame, owner),
+		path: browserScreenshotPath('topics-loose-owner-text.png'),
+	});
+	expect(looseBounds.width).toBeGreaterThan(0);
+	expect(looseBounds.height).toBeGreaterThan(0);
+	expect(looseBounds.left).toBeGreaterThanOrEqual(ownerBounds.left - 1);
+	expect(looseBounds.right).toBeLessThanOrEqual(ownerBounds.right + 1);
+	expect(owner.checkVisibility({ opacityProperty: true, visibilityProperty: true })).toBe(true);
+	// Nothing covers the text: the owner itself is the topmost element under its centre.
+	expect(painted).toBe(owner);
 	expect(owner.classList.contains('ex-issue-target')).toBe(true);
 	// Two unnamed alternatives with the same problem keep separate reports and targets.
 	const missingExpiry = 'Missing topic body for "expiry"';
