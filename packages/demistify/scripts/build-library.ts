@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import subsetFont from 'subset-font';
 import { build } from 'vite';
 
+import { compareTopicsJsonSchema } from '../src/core/comparison-topics.ts';
 import { readerEntityVisuals } from '../src/core/icons.ts';
 import {
 	linkedFontStyles,
@@ -183,6 +184,15 @@ await writeFile(
 await writeFile(
 	resolve(outputDirectory, 'html-custom-data.json'),
 	json({ version: 1.1, tags: customData }),
+);
+// The topic list of <ex-compare view="topics">, generated from the schema the runtime and CLI use.
+await writeFile(
+	resolve(outputDirectory, 'compare-topics.schema.json'),
+	json({
+		$id: 'https://demistify.getagentstudio.dev/v1/compare-topics.schema.json',
+		title: 'Demistify comparison topics',
+		...compareTopicsJsonSchema(),
+	}),
 );
 process.stdout.write(
 	'Built drop-in Demistify runtime, lazy renderer chunks, theme, linked fonts, subset icons and editor data.\n',

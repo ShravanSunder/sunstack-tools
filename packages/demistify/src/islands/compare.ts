@@ -1,21 +1,54 @@
+import { topicAlternativeIconWarning } from '../core/comparison-topics.ts';
+import { reportIssue } from '../core/issues.ts';
+import { checkAttributes } from '../vocabulary.ts';
+import {
+	isTopicSource,
+	readTopicComparison,
+	reportTopicProblems,
+	TopicComparisonView,
+} from './comparison-topics.ts';
 import { ComparisonViews } from './comparison-views.ts';
 import { installIslandInspector } from './inspector.ts';
 
+function attributesOf(element: Element): ReadonlyMap<string, string> {
+	return new Map(
+		Array.from(element.attributes).map((attribute): [string, string] => [
+			attribute.name,
+			attribute.value,
+		]),
+	);
+}
+
 /**
- * Named alternatives use shared topic rows or authored content tabs. The image-only `slider`
- * overlays two same-size pictures with a native range reveal. A child's `label` names its view.
+ * Named alternatives use shared topic rows, aligned columns or authored content tabs. The
+ * image-only `slider` overlays two same-size pictures with a native range reveal. A child's
+ * `label` names its view.
  */
 export class CompareIsland extends HTMLElement {
 	private sliderBound = false;
-	private comparison: ComparisonViews | undefined;
+	private comparison: ComparisonViews | TopicComparisonView | undefined;
 	connectedCallback(): void {
 		if (this.hasAttribute('data-inspector-content')) return;
 		this.classList.add('ex-compare');
-		if (!this.hasAttribute('slider')) {
+		// Inspection copies repeat the original's markup; only the original reports its issues.
+		const original = !this.closest('[data-inspector-copy]');
+		const topics = this.getAttribute('view') === 'topics';
+		if (topics && !this.comparison) {
+			if (original) this.reportAttributeProblems();
+			const reading = readTopicComparison(this);
+			if (reading.result.kind === 'valid') {
+				this.comparison = new TopicComparisonView(this, reading, reading.result);
+				this.setAttribute('prepared', '');
+			} else if (original) reportTopicProblems(this, reading, reading.result.problems);
+		}
+		// Invalid topics keep every supplied body readable in the ordinary columns view.
+		if (topics || !this.hasAttribute('slider')) {
 			if (!this.comparison) {
 				const sides = Array.from(this.children).filter(
 					(child): child is HTMLElement =>
-						child instanceof HTMLElement && !child.classList.contains('ex-inspect-controls'),
+						child instanceof HTMLElement &&
+						!child.classList.contains('ex-inspect-controls') &&
+						!isTopicSource(child),
 				);
 				for (const side of sides)
 					if (side.localName === 'img') {
@@ -26,7 +59,12 @@ export class CompareIsland extends HTMLElement {
 						frame.append(side);
 						sides[sides.indexOf(side)] = frame;
 					}
-				this.comparison = new ComparisonViews(this, sides);
+				// An invalid topic comparison shows every alternative, whatever its choose or selected says.
+				this.comparison = new ComparisonViews(
+					this,
+					sides,
+					topics ? 'every-alternative-in-columns' : 'authored',
+				);
 				this.setAttribute('prepared', '');
 			}
 			this.comparison.connect();
@@ -89,5 +127,18 @@ export class CompareIsland extends HTMLElement {
 		range.addEventListener('input', update);
 		update();
 		this.append(range);
+	}
+
+	/** The shared vocabulary checks a topic comparison and its alternatives, as the CLI does. */
+	private reportAttributeProblems(): void {
+		for (const problem of checkAttributes('ex-compare', attributesOf(this), undefined))
+			reportIssue(this, problem.message);
+		for (const child of this.children) {
+			if (isTopicSource(child) || child.classList.contains('ex-inspect-controls')) continue;
+			for (const problem of checkAttributes(child.localName, attributesOf(child), 'ex-compare'))
+				reportIssue(child, problem.message);
+			if (child.localName === 'section' && child.hasAttribute('icon'))
+				reportIssue(child, topicAlternativeIconWarning);
+		}
 	}
 }

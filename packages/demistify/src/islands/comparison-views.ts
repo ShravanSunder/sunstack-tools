@@ -4,6 +4,12 @@ import { reportIssue } from '../core/issues.ts';
 import { ComparisonChoice, type ComparisonOption } from './comparison-choice.ts';
 import { copyInspectionContent, registerInspectionCopy } from './inspection-copy.ts';
 
+/**
+ * `authored` follows the owner's view, choose and selected. `every-alternative-in-columns` is the
+ * readable fallback for an invalid topic comparison: ordinary columns with every alternative shown.
+ */
+export type ComparisonLayout = 'authored' | 'every-alternative-in-columns';
+
 /** One live copy of each option; CSS Grid owns its row and column placement. */
 export class ComparisonViews {
 	private readonly viewport = document.createElement('div');
@@ -17,13 +23,26 @@ export class ComparisonViews {
 	private selected: number[];
 	private events: AbortController | undefined;
 	private readonly resize: ResizeObserver;
+	/**
+	 * The fallback's authored direct nodes in order: options plus the inert content around them, such
+	 * as the topic script, text and comments. Held by reference, so temporary reparenting loses none.
+	 */
+	private readonly authoredNodes: readonly Node[];
 
 	constructor(
 		private readonly owner: HTMLElement,
 		sides: readonly HTMLElement[],
+		private readonly layout: ComparisonLayout = 'authored',
 	) {
-		this.view = owner.getAttribute('view') === 'tabs' ? 'tabs' : 'columns';
-		this.paired = owner.hasAttribute('choose') && this.view === 'columns';
+		const authored = layout === 'authored';
+		this.authoredNodes = authored
+			? sides
+			: Array.from(owner.childNodes).filter(
+					(node): boolean =>
+						!(node instanceof Element && node.classList.contains('ex-inspect-controls')),
+				);
+		this.view = authored && owner.getAttribute('view') === 'tabs' ? 'tabs' : 'columns';
+		this.paired = authored && owner.hasAttribute('choose') && this.view === 'columns';
 		this.options = sides.map((element, index): ComparisonOption => {
 			element.id ||= `ex-comparison-option-${crypto.randomUUID()}`;
 			element.classList.add('ex-comparison-option');
@@ -38,8 +57,10 @@ export class ComparisonViews {
 		});
 		if (this.options.length < 2)
 			reportIssue(owner, 'A comparison needs at least two alternatives.');
-		const authored = (owner.getAttribute('selected') ?? '').split(/\s+/).filter(Boolean);
-		const initial = authored.map((id): number =>
+		const selectedIds = authored
+			? (owner.getAttribute('selected') ?? '').split(/\s+/).filter(Boolean)
+			: [];
+		const initial = selectedIds.map((id): number =>
 			this.options.findIndex((option): boolean => option.element.id === id),
 		);
 		if (initial.includes(-1))
@@ -240,11 +261,19 @@ export class ComparisonViews {
 			for (const gap of side.querySelectorAll(':scope > .ex-comparison-gap')) gap.remove();
 			return side;
 		});
-		copy.setAttribute(
-			'selected',
-			this.selected.map((index): string => sides[index]?.id ?? '').join(' '),
+		// Options become their independent copies; the authored content around them is cloned in place.
+		const copiedNodes = this.authoredNodes.map(
+			(node): Node =>
+				sides[this.options.findIndex((option): boolean => option.element === node)] ??
+				node.cloneNode(true),
 		);
-		copy.append(...sides);
+		// The fallback copy keeps the owner's authored attributes; it falls back the same way.
+		if (this.layout === 'authored')
+			copy.setAttribute(
+				'selected',
+				this.selected.map((index): string => sides[index]?.id ?? '').join(' '),
+			);
+		copy.append(...copiedNodes);
 		return copy;
 	}
 }

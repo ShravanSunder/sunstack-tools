@@ -1089,6 +1089,11 @@ ex-tree.ex-tree-icons .ex-tree-actions {
 	line-height: 1;
 	transition: transform var(--motion-fast) var(--ease-out);
 }
+/* Phosphor's caret-right ink sits 32/1024 em right of its advance centre; rotating it open would
+   carry that offset downward. Centre the ink inside the icon box so both states rotate about it. */
+.ex-tree-node > .ex-tree-disclosure > .ph-caret-right::before {
+	transform: translateX(-0.03125em);
+}
 .ex-tree-disclosure[aria-expanded='true'] .ph {
 	transform: rotate(90deg);
 }

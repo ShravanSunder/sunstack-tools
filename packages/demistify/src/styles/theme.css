@@ -7,6 +7,7 @@
 	--surface-reader-search: var(--surface-content);
 	--surface-directory-menu: var(--surface-reader-search);
 	--surface-directory-chip: var(--surface-directory-menu);
+	--surface-comparison-head: var(--surface-reader-search);
 	--surface-directory-selected: var(--keep-bg);
 	--rule-directory-chip: #7d8693;
 	--surface-reader-link: var(--surface-reader-control);

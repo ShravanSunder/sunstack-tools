@@ -4,7 +4,9 @@ interface AuthoringIssue {
 }
 
 const reportedIssues: AuthoringIssue[] = [];
-const reportedKeys = new Set<string>();
+/** Messages already reported for each actual element, so two unnamed elements stay distinct. */
+const reportedElementMessages = new WeakMap<Element, Set<string>>();
+const reportedPageMessages = new Set<string>();
 let panel: HTMLElement | undefined;
 let renderFrame: number | undefined;
 
@@ -45,14 +47,26 @@ function authorCheckRequested(): boolean {
 	return new URLSearchParams(location.search).has('ex-check');
 }
 
+/** True the first time this element (or the page) reports this message. */
+function firstReport(element: Element | undefined, message: string): boolean {
+	let messages = reportedPageMessages;
+	if (element) {
+		messages = reportedElementMessages.get(element) ?? new Set<string>();
+		reportedElementMessages.set(element, messages);
+	}
+	if (messages.has(message)) return false;
+	messages.add(message);
+	return true;
+}
+
 /**
- * Records an authoring problem once. Agents read the console warning and the issue count on the
- * root element; readers see neither unless the page was opened with `?ex-check`.
+ * Records an authoring problem once per element and message, including a reconnected element.
+ * Agents read the console warning and the issue count on the root element; readers see neither
+ * unless the page was opened with `?ex-check`. Issues include authoring warnings; only the CLI
+ * separates errors from warnings.
  */
 export function reportIssue(element: Element | undefined, message: string): void {
-	const key = `${describeElement(element)}|${message}`;
-	if (reportedKeys.has(key)) return;
-	reportedKeys.add(key);
+	if (!firstReport(element, message)) return;
 	reportedIssues.push({ element, message });
 	element?.classList.add('ex-issue-target');
 	document.documentElement.dataset['exIssues'] = String(reportedIssues.length);

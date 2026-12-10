@@ -47,7 +47,7 @@
 	margin-top: 0;
 }
 /* A topic heading names the row; it reads as a label beside the alternative's own content. */
-.ex-comparison-option > [data-compare-row] > :is(h3, h4):first-child {
+.ex-comparison-option > [data-compare-row]:not(.ex-comparison-cell) > :is(h3, h4):first-child {
 	margin-bottom: var(--space-2);
 	color: var(--ink-soft);
 	font: 600 var(--text-sm)/1.3 var(--font-display);
@@ -123,4 +123,87 @@
 /* Keep the floating rail above the first choice, including its 12px header inset. */
 .ex-comparison > .ex-inspect-controls:not(.ex-inspect-more) {
 	top: calc(-1 * var(--space-4));
+}
+
+/*
+ * Topic comparisons: one shared label track above each data track. Every alternative stays one
+ * column whose subgrid places its own keyed bodies on the data tracks, so bodies never move.
+ */
+.ex-comparison-viewport:has(> [data-view='topics']) {
+	max-inline-size: 100%;
+	overflow-x: auto;
+}
+.ex-comparison-canvas[data-view='topics'] {
+	/* The narrowest readable topic column; narrower pages scroll sideways rather than crushing it. */
+	--comparison-topic-column-min: calc(var(--space-16) * 4);
+	grid-template-rows: auto repeat(var(--comparison-topics), auto auto);
+	gap: var(--space-2);
+	min-inline-size: calc(
+		var(--comparison-columns) * var(--comparison-topic-column-min) +
+			(var(--comparison-columns) - 1) * var(--space-2)
+	);
+}
+.ex-comparison-canvas[data-view='topics'] > .ex-comparison-header {
+	position: static;
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	padding: var(--space-4);
+	border: 1px solid transparent;
+	border-radius: var(--radius-md);
+	background: var(--surface-comparison-head);
+	overflow-wrap: anywhere;
+}
+.ex-comparison-canvas[data-view='topics'] > .ex-comparison-header > ex-badge {
+	flex: none;
+}
+.ex-comparison-canvas[data-view='topics'] > .ex-comparison-header > strong {
+	min-width: 0;
+	font: 600 var(--text-xl)/1.4 var(--font-display);
+}
+.ex-comparison-canvas[data-view='topics'] > .ex-comparison-option {
+	display: grid;
+	grid-row: 2 / span var(--comparison-topic-tracks);
+	grid-template-rows: subgrid;
+}
+.ex-comparison-option > .ex-comparison-cell {
+	min-width: 0;
+	grid-row: var(--comparison-topic-row);
+	padding: var(--space-4);
+	border: 1px solid var(--rule);
+	border-radius: var(--radius-md);
+	background: var(--surface-page);
+	overflow-wrap: anywhere;
+}
+.ex-comparison-option > .ex-comparison-cell > :last-child {
+	margin-bottom: 0;
+}
+/* A narrow cell's first diagram hint leaves room for the Markdown source button above it. */
+.ex-comparison-cell
+	ex-markdown:has(> .ex-inspect-controls [data-markdown-source])
+	> ex-mermaid:first-child
+	> .ex-diagram-scroll-hint {
+	max-inline-size: calc(100% - var(--space-8));
+}
+.ex-comparison-topic {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	grid-column: 1 / -1;
+	grid-row: var(--comparison-topic-row);
+	min-width: 0;
+	padding: var(--space-4) 0 var(--space-1);
+	color: var(--ink-soft);
+	font: 600 var(--text-base)/1.4 var(--font-display);
+}
+.ex-comparison-topic > .ph {
+	flex: none;
+	color: inherit;
+	font-size: var(--text-lg);
+}
+@media (max-width: 720px) {
+	.ex-comparison-canvas[data-view='topics'] > .ex-comparison-header,
+	.ex-comparison-option > .ex-comparison-cell {
+		padding: var(--space-3) var(--space-1);
+	}
 }

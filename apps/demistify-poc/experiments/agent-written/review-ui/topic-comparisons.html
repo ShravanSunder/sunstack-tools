@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Topic comparisons</title>
+		<link rel="stylesheet" href="/experiments/islands/theme.css" />
+		<script type="module" src="/experiments/islands/runtime.js"></script>
+	</head>
+	<body>
+		<ex-document>
+			<h1>Topic comparisons</h1>
+			<p>
+				Synthetic design alternatives. Each alternative supplies one rich body per shared topic;
+				the topic list owns order, labels and icons.
+			</p>
+			<h2>Where session lookup lives</h2>
+			<ex-compare id="lookup-owner" label="Session lookup ownership" view="topics" data-width="canvas">
+				<script type="application/json" data-compare-topics>
+					[
+						{ "id": "change", "label": "Change to the model", "icon": "git-branch" },
+						{ "id": "gains", "label": "Gains", "icon": "chart-line" },
+						{ "id": "costs", "label": "Costs and who pays", "icon": "scales" },
+						{ "id": "falsifier", "label": "Load-bearing assumption and falsifier", "icon": "test-tube" }
+					]
+				</script>
+				<section id="transport-owned" label="Transport keeps the lookup">
+					<section data-compare-row="change">
+						<ex-markdown id="transport-change"><script type="text/markdown">
+```mermaid
+flowchart TD
+  Client["Client"] --> Transport["Transport<br/>owns lookup"]
+  Transport --> Session["Session"]
+```
+
+Keep the lookup table inside each `Transport`. A disconnect removes the table entry together with the socket, and a reconnect creates a fresh entry for the replacement connection.
+</script></ex-markdown>
+					</section>
+					<section data-compare-row="gains">
+						<p>
+							No new component. Every lookup stays next to the socket that uses it, so the
+							existing tests for connection setup continue to describe the whole behavior.
+						</p>
+					</section>
+					<section data-compare-row="costs">
+						<p>
+							A reconnect cannot find the running session, so clients pay with a full restart of
+							their work. Support pays the cost of explaining lost progress.
+						</p>
+						<label>Reviewer note <input id="transport-note" value="Restart cost unmeasured" /></label>
+					</section>
+					<section data-compare-row="falsifier">
+						<p>
+							Reconnects are rare enough to ignore. Cheapest falsifier: count reconnects per
+							session in one day of connection logs.
+						</p>
+					</section>
+				</section>
+				<section id="registry-owned" label="Registry keeps the lookup" tag="B">
+					<section data-compare-row="falsifier">
+						<details id="registry-proof">
+							<summary>Proposed observation</summary>
+							<p id="registry-proof-detail">
+								Sessions outlive their transports. Cheapest falsifier: disconnect a client
+								mid-task and confirm the same session identity answers the reconnect.
+							</p>
+						</details>
+					</section>
+					<section data-compare-row="change">
+						<ex-markdown id="registry-change"><script type="text/markdown">
+```mermaid
+flowchart TD
+  Client["Client"] --> Transport["Transport"]
+  Transport --> Registry["Registry<br/>owns lookup"]
+  Registry --> Session["Session"]
+```
+
+Move the lookup into a `Registry` that outlives any single transport. A disconnect closes only the socket; the session stays addressable until it expires explicitly.
+</script></ex-markdown>
+					</section>
+					<section data-compare-row="gains">
+						<ex-code id="registry-code" title="Disconnect" lang="typescript"><script type="text/plain">transport.close();
+// The registry entry remains until expiry.
+registry.touch(sessionId);</script></ex-code>
+					</section>
+					<section data-compare-row="costs">
+						<p>
+							One more component with its own expiry rule. The session owner pays for choosing
+							and testing that expiry, and operators watch one more table size.
+						</p>
+					</section>
+				</section>
+			</ex-compare>
+
+			<h2>How webhook delivery retries</h2>
+			<ex-compare id="retry-policy" label="Webhook retry policy" view="topics" data-width="canvas">
+				<script type="application/json" data-compare-topics>
+					[
+						{ "id": "change", "label": "Change to the model", "icon": "git-branch" },
+						{ "id": "gains", "label": "Gains", "icon": "chart-line" },
+						{ "id": "costs", "label": "Costs and who pays", "icon": "scales" },
+						{ "id": "falsifier", "label": "Load-bearing assumption and falsifier" }
+					]
+				</script>
+				<section id="fixed-retry" label="Fixed schedule" tag="R1">
+					<section data-compare-row="change">
+						<ex-markdown><script type="text/markdown">
+```mermaid
+flowchart TD
+  Send["Send"] --> Fail{"Failed?"}
+  Fail -->|yes| Wait["Wait 60 s"]
+  Wait --> Send
+```
+
+Retry every failed delivery after a fixed sixty-second wait, at most five times, then mark it failed for the sender to replay manually.
+</script></ex-markdown>
+					</section>
+					<section data-compare-row="gains">
+						<p>Predictable load and the smallest change to the existing worker.</p>
+					</section>
+					<section data-compare-row="costs">
+						<p>
+							A receiver that is down for ten minutes loses every delivery in that window; senders
+							pay with manual replays.
+						</p>
+					</section>
+					<section data-compare-row="falsifier">
+						<p>
+							Receiver outages are shorter than five minutes. Cheapest falsifier: read the
+							longest consecutive failure runs in last month's delivery log.
+						</p>
+					</section>
+				</section>
+				<section id="backoff-retry" label="Exponential backoff" tag="R2">
+					<section data-compare-row="change">
+						<ex-markdown><script type="text/markdown">
+```mermaid
+flowchart TD
+  Send["Send"] --> Fail{"Failed?"}
+  Fail -->|yes| Wait["Wait 2^n s<br/>with jitter"]
+  Wait --> Send
+```
+
+Double the wait after each failure, with jitter, for up to a day. The worker stores the next attempt time with each delivery.
+</script></ex-markdown>
+					</section>
+					<section data-compare-row="gains">
+						<p>Survives long receiver outages without a burst of retries when they recover.</p>
+					</section>
+					<section data-compare-row="costs">
+						<p>
+							Deliveries can arrive hours late. Receivers that assume ordering pay with
+							reconciliation work.
+						</p>
+					</section>
+					<section data-compare-row="falsifier">
+						<p>
+							Receivers tolerate late delivery. Cheapest falsifier: ask the three largest
+							receivers whether they reject events older than one hour.
+						</p>
+					</section>
+				</section>
+				<section id="queue-retry" label="Dead-letter queue" tag="R3">
+					<section data-compare-row="change">
+						<ex-markdown><script type="text/markdown">
+```mermaid
+flowchart TD
+  Send["Send"] --> Fail{"Failed?"}
+  Fail -->|yes| Queue["Dead-letter queue"]
+  Queue --> Replay["Replay on request"]
+```
+
+Retry once immediately, then park the delivery in a dead-letter queue that the receiver can drain when it is ready.
+</script></ex-markdown>
+					</section>
+					<section data-compare-row="gains">
+						<ex-tabs id="queue-views" label="Queue views">
+							<section label="Receiver"><p>The receiver controls the replay rate.</p></section>
+							<section label="Sender"><p>Senders never replay by hand.</p></section>
+						</ex-tabs>
+					</section>
+					<section data-compare-row="costs">
+						<h3 id="replay-control">Replay endpoint</h3>
+						<p>
+							A new queue to operate, and a replay endpoint every receiver must learn to call.
+							The platform team pays for both.
+						</p>
+					</section>
+					<section data-compare-row="falsifier">
+						<p>
+							Receivers will drain their queue. Cheapest falsifier: prototype the replay
+							endpoint with one receiver and measure how long parked deliveries wait.
+						</p>
+					</section>
+				</section>
+			</ex-compare>
+		</ex-document>
+	</body>
+</html>
