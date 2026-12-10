@@ -343,6 +343,122 @@ test('tree multiline text stays beside its first-line icon and preserves inline 
 		.toBeVisible();
 });
 
+/**
+ * Horizontal distance of the caret glyph's ink centre from its icon box centre, in CSS px: the loaded
+ * icon font's ink bounds against its advance, plus the glyph's local transform. The icon rotates
+ * about its own centre, so an ink offset here moves the open (down) caret low.
+ */
+function caretInkOffsetX(icon: Element): number {
+	const view = fixtureWindow(icon.ownerDocument);
+	const glyphStyle = view.getComputedStyle(icon, '::before');
+	const context = icon.ownerDocument.createElement('canvas').getContext('2d');
+	if (!context) throw new Error('Missing glyph measurement context.');
+	context.font = `${glyphStyle.fontSize} ${glyphStyle.fontFamily}`;
+	const glyph = context.measureText(glyphStyle.content.replaceAll('"', ''));
+	const glyphShift = new view.DOMMatrixReadOnly(
+		glyphStyle.transform === 'none' ? undefined : glyphStyle.transform,
+	);
+	return (
+		(glyph.actualBoundingBoxRight - glyph.actualBoundingBoxLeft - glyph.width) / 2 + glyphShift.e
+	);
+}
+
+/** The caret's ink and its icon box both sit on the disclosure circle's centre. */
+function expectCaretCentred(disclosure: Element, state: string): void {
+	const icon = requiredElement(disclosure, '.ph');
+	const button = disclosure.getBoundingClientRect();
+	const box = icon.getBoundingClientRect();
+	expect.soft(button.width, `${state} circle width`).toBeCloseTo(16, 1);
+	expect
+		.soft(Math.abs(box.x + box.width / 2 - (button.x + button.width / 2)), `${state} icon box x`)
+		.toBeLessThanOrEqual(0.1);
+	expect
+		.soft(Math.abs(box.y + box.height / 2 - (button.y + button.height / 2)), `${state} icon box y`)
+		.toBeLessThanOrEqual(0.1);
+	expect.soft(Math.abs(caretInkOffsetX(icon)), `${state} caret ink x`).toBeLessThanOrEqual(0.1);
+}
+
+/**
+ * Checks one branch caret open, collapses it with a pointer and reopens it from the keyboard,
+ * checking centring, the announced state and child visibility at each step.
+ */
+async function exerciseBranchDisclosure(
+	fixture: Document,
+	frame: ReturnType<typeof page.frameLocator>,
+	branch: { readonly name: string; readonly label: string; readonly child: string },
+	evidenceSuffix: string,
+): Promise<void> {
+	const tree = requiredElement(fixture, '#tight-labels');
+	const label = Array.from(tree.querySelectorAll('.ex-tree-label')).find((element): boolean =>
+		(element.textContent ?? '').trim().startsWith(branch.label),
+	);
+	const row = label?.closest('.ex-tree-node');
+	if (!row) throw new Error(`Missing ${branch.name} tree branch.`);
+	const disclosure = requiredElement(row, '.ex-tree-disclosure');
+	if (!(disclosure instanceof fixtureWindow(fixture).HTMLElement))
+		throw new Error('Tree disclosure is not an HTML element.');
+	const child = frame.getByText(branch.child, { exact: false });
+	expect(disclosure.getAttribute('aria-expanded')).toBe('true');
+	await expect.element(child).toBeVisible();
+	expectCaretCentred(disclosure, `${branch.name} expanded`);
+
+	await fixtureLocator(frame, disclosure).click();
+	expect(disclosure.getAttribute('aria-expanded')).toBe('false');
+	await expect.element(child).not.toBeVisible();
+	const icon = requiredElement(disclosure, '.ph');
+	await expect.poll((): number => icon.getAnimations().length).toBe(0);
+	expectCaretCentred(disclosure, `${branch.name} collapsed`);
+	await page.screenshot({
+		element: fixtureLocator(frame, tree),
+		path: browserScreenshotPath(`tree-caret-${branch.name}-collapsed-${evidenceSuffix}.png`),
+	});
+
+	disclosure.focus();
+	await userEvent.keyboard('{Enter}');
+	expect(disclosure.getAttribute('aria-expanded')).toBe('true');
+	await expect.element(child).toBeVisible();
+	await expect.poll((): number => icon.getAnimations().length).toBe(0);
+}
+
+test.each([1600, 390].flatMap((width) => ['dark', 'light'].map((theme) => ({ width, theme }))))(
+	'tree disclosure carets stay centred in their circle when collapsed and reopened at $width $theme',
+	async ({ width, theme }): Promise<void> => {
+		await page.viewport(width, 1000);
+		const { document: fixture, frame } = await openFixture('layout');
+		fixture.documentElement.dataset['theme'] = theme;
+		const tree = requiredElement(fixture, '#tight-labels');
+		await expect.poll((): number => tree.querySelectorAll('.ex-tree-disclosure').length).toBe(3);
+		tree.scrollIntoView({ block: 'center' });
+		const evidenceSuffix = `${width}-${theme}`;
+		await exerciseBranchDisclosure(
+			fixture,
+			frame,
+			{ name: 'plain', label: 'A deliberately long label', child: 'A nested child has' },
+			evidenceSuffix,
+		);
+		await exerciseBranchDisclosure(
+			fixture,
+			frame,
+			{ name: 'requirement', label: 'Keep', child: 'A requirement child keeps' },
+			evidenceSuffix,
+		);
+		await page.screenshot({
+			element: fixtureLocator(frame, tree),
+			path: browserScreenshotPath(`tree-caret-expanded-${evidenceSuffix}.png`),
+		});
+		await page.screenshot({
+			path: browserScreenshotPath(`tree-caret-frame-${evidenceSuffix}.png`),
+		});
+		expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(width + 1);
+	},
+);
+
+function fixtureWindow(fixture: Document): Window & typeof globalThis {
+	const window = fixture.defaultView;
+	if (!window) throw new Error('Fixture document has no window.');
+	return window;
+}
+
 test('narrow enlargement hides only sidebar controls, fills the viewport and restores live content', async (): Promise<void> => {
 	await page.viewport(390, 900);
 	const { document: fixture, frame } = await openFixture('layout');
