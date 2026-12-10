@@ -305,45 +305,56 @@ test('fullscreen borrows the live bodies and returns them without duplicating la
 	expect(owner.querySelectorAll('.ex-comparison-header ex-badge')).toHaveLength(2);
 });
 
-test('the sidebar gets an independent copy with its topic metadata, and reconnecting adds nothing', async (): Promise<void> => {
-	const { document: fixture, frame } = await openFixture('ui', '', file);
-	const owner = requiredElement(fixture, '#lookup-owner');
-	const input = requiredElement(fixture, '#transport-note');
-	await fixtureLocator(frame, input).fill('Main note');
-	owner.scrollIntoView({ block: 'start' });
-	await fixtureLocator(frame, owner).hover();
-	await frame
-		.getByRole('button', { name: 'Open Session lookup ownership in a sidebar', exact: true })
-		.click();
-	const drawer = frame.getByRole('complementary', {
-		name: 'Session lookup ownership',
-		exact: true,
-	});
-	await expect.element(drawer).toBeVisible();
-	const copy = fixture
-		.querySelector('[data-inspector-copy] .ex-comparison-canvas[data-view="topics"]')
-		?.closest('ex-compare');
-	if (!copy) throw new Error('Missing sidebar comparison copy.');
-	expect(copy).not.toBe(owner);
-	expect(copy.querySelector(':scope > script[data-compare-topics]')?.textContent).toBe(
-		requiredElement(owner, ':scope > script[data-compare-topics]').textContent,
-	);
-	expect(texts(copy, '.ex-comparison-topic')).toEqual(texts(owner, '.ex-comparison-topic'));
-	expect(texts(copy, '.ex-comparison-header > ex-badge')).toEqual(['A', 'B']);
-	await drawer.getByLabelText('Reviewer note', { exact: true }).fill('Copy note');
-	await expect.element(fixtureLocator(frame, input)).toHaveValue('Main note');
-	// Diagram engines repeat their own SVG marker ids; authored and generated element ids stay unique.
-	const ids = [...fixture.querySelectorAll('[id]:not(svg *)')].map((element): string => element.id);
-	expect(ids.filter((id, index): boolean => ids.indexOf(id) !== index)).toEqual([]);
-	await userEvent.keyboard('{Escape}');
-	const parent = owner.parentElement;
-	if (!parent) throw new Error('Missing comparison parent.');
-	parent.append(owner);
-	expect(owner.querySelectorAll('.ex-comparison-topic')).toHaveLength(4);
-	expect(owner.querySelectorAll('.ex-comparison-header')).toHaveLength(2);
-	expect(owner.querySelectorAll(':scope > .ex-inspect-controls')).toHaveLength(1);
-	expect(requiredElement(fixture, '#transport-note')).toBe(input);
-});
+// Narrow pages offer no sidebar control; the layout suite and the 390px fullscreen frames cover them.
+test.each(['light', 'dark'] as const)(
+	'the sidebar gets an independent copy with its topic metadata, and reconnecting adds nothing at 1600 CSS px in %s',
+	async (theme): Promise<void> => {
+		const width = 1600;
+		await page.viewport(width, 900);
+		const { document: fixture, frame } = await openFixture('ui', '', file);
+		fixture.documentElement.dataset['theme'] = theme;
+		const owner = requiredElement(fixture, '#lookup-owner');
+		const input = requiredElement(fixture, '#transport-note');
+		await fixtureLocator(frame, input).fill('Main note');
+		owner.scrollIntoView({ block: 'start' });
+		await fixtureLocator(frame, owner).hover();
+		await frame
+			.getByRole('button', { name: 'Open Session lookup ownership in a sidebar', exact: true })
+			.click();
+		const drawer = frame.getByRole('complementary', {
+			name: 'Session lookup ownership',
+			exact: true,
+		});
+		await expect.element(drawer).toBeVisible();
+		const copy = fixture
+			.querySelector('[data-inspector-copy] .ex-comparison-canvas[data-view="topics"]')
+			?.closest('ex-compare');
+		if (!copy) throw new Error('Missing sidebar comparison copy.');
+		expect(copy).not.toBe(owner);
+		expect(copy.querySelector(':scope > script[data-compare-topics]')?.textContent).toBe(
+			requiredElement(owner, ':scope > script[data-compare-topics]').textContent,
+		);
+		expect(texts(copy, '.ex-comparison-topic')).toEqual(texts(owner, '.ex-comparison-topic'));
+		expect(texts(copy, '.ex-comparison-header > ex-badge')).toEqual(['A', 'B']);
+		await drawer.getByLabelText('Reviewer note', { exact: true }).fill('Copy note');
+		await expect.element(fixtureLocator(frame, input)).toHaveValue('Main note');
+		await page.screenshot({ path: browserScreenshotPath(`topics-sidebar-${width}-${theme}.png`) });
+		expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+		// Diagram engines repeat their own SVG marker ids; authored and generated element ids stay unique.
+		const ids = [...fixture.querySelectorAll('[id]:not(svg *)')].map(
+			(element): string => element.id,
+		);
+		expect(ids.filter((id, index): boolean => ids.indexOf(id) !== index)).toEqual([]);
+		await userEvent.keyboard('{Escape}');
+		const parent = owner.parentElement;
+		if (!parent) throw new Error('Missing comparison parent.');
+		parent.append(owner);
+		expect(owner.querySelectorAll('.ex-comparison-topic')).toHaveLength(4);
+		expect(owner.querySelectorAll('.ex-comparison-header')).toHaveLength(2);
+		expect(owner.querySelectorAll(':scope > .ex-inspect-controls')).toHaveLength(1);
+		expect(requiredElement(fixture, '#transport-note')).toBe(input);
+	},
+);
 
 test('a cold fragment inside a nested disclosure reveals that body in place', async (): Promise<void> => {
 	const { document: fixture, frame } = await openFixture('ui', '#registry-proof-detail', file);
