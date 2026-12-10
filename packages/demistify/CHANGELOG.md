@@ -1,5 +1,16 @@
 # @sunstack/demistify
 
+## 1.51.0
+
+### Minor Changes
+
+- 3c8df81: Add `ex-compare view="topics"`: one inline topic list owns shared row labels and icons above each row, alternatives show a neutral badge and title, and each rich body stays in its alternative. The runtime, `demistify check` and the published `compare-topics.schema.json` share one topic schema.
+
+### Patch Changes
+
+- 3c8df81: Report the same authoring issue separately for each unnamed element, instead of only the first.
+- 3c8df81: Centre the Tree disclosure caret inside its circle, so the open (down) caret no longer sits low.
+
 ## 1.50.1
 
 ### Patch Changes
