@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Invalid topic comparison</title>
+		<link rel="stylesheet" href="/experiments/islands/theme.css" />
+		<script type="module" src="/experiments/islands/runtime.js"></script>
+	</head>
+	<body>
+		<ex-document>
+			<h1>Invalid topic comparison</h1>
+			<p>A deliberately incomplete synthetic comparison: one alternative lacks a declared topic.</p>
+			<ex-compare id="incomplete" label="Incomplete comparison" view="topics" data-width="canvas">
+				<script type="application/json" data-compare-topics>
+					[
+						{ "id": "owner", "label": "Owner", "icon": "user" },
+						{ "id": "expiry", "label": "Expiry", "icon": "clock" }
+					]
+				</script>
+				<section id="first-option" label="First option">
+					<section data-compare-row="owner"><p id="first-owner">The transport owns it.</p></section>
+					<section data-compare-row="expiry"><p>Expires with the socket.</p></section>
+				</section>
+				<section id="second-option" label="Second option">
+					<section data-compare-row="owner"><p id="second-owner">The registry owns it.</p></section>
+				</section>
+			</ex-compare>
+		</ex-document>
+	</body>
+</html>
