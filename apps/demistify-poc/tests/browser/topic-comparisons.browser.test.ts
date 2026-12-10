@@ -390,14 +390,11 @@ test('an invalid topic comparison under choose shows every alternative and repor
 		alternatives.map((alternative): string => alternative.getAttribute('label') ?? ''),
 	).toEqual(['Alpha', 'Beta', 'Gamma']);
 	expect(alternatives.filter((alternative): boolean => alternative.hidden !== false)).toEqual([]);
-	for (const body of [
-		'Alpha owner body.',
-		'Beta owner body.',
-		'Gamma owner body.',
-		'Gamma expiry body.',
-	])
-		// oxlint-disable-next-line no-await-in-loop -- one visibility check per authored body.
-		await expect.element(frame.getByText(body, { exact: true })).toBeVisible();
+	await Promise.all(
+		['Alpha owner body.', 'Beta owner body.', 'Gamma owner body.', 'Gamma expiry body.'].map(
+			(body): Promise<void> => expect.element(frame.getByText(body, { exact: true })).toBeVisible(),
+		),
+	);
 	// Loose owner text is rejected but stays readable where it was authored. It is a bare text node in
 	// the owner, so its rendered range, not an element locator, is what proves it is painted.
 	const looseText = [...owner.childNodes].find(
@@ -454,16 +451,28 @@ test('an invalid topic comparison under choose shows every alternative and repor
 	// Two unnamed alternatives with the same problem keep separate reports and targets.
 	const missingExpiry = 'Missing topic body for "expiry"';
 	const [alpha, beta, gamma] = alternatives;
-	expect(alpha?.classList.contains('ex-issue-target')).toBe(true);
-	expect(beta?.classList.contains('ex-issue-target')).toBe(true);
-	expect(gamma?.classList.contains('ex-issue-target')).toBe(false);
+	if (!alpha || !beta || !gamma) throw new Error('Missing a fallback alternative.');
+	expect(alpha.classList.contains('ex-issue-target')).toBe(true);
+	expect(beta.classList.contains('ex-issue-target')).toBe(true);
+	expect(gamma.classList.contains('ex-issue-target')).toBe(false);
+	// The panel names each entry by its element; the fallback gave Alpha and Beta their ids.
+	const missingExpiryEntries = (): string[] =>
+		texts(fixture, '.ex-issues li').filter((entry): boolean => entry.includes(missingExpiry));
+	for (const alternative of [alpha, beta]) expect(alternative.id).toMatch(/^ex-comparison-option-/);
 	await expect
 		.poll(
 			(): number =>
-				texts(fixture, '.ex-issues li').filter((entry): boolean => entry.includes(missingExpiry))
-					.length,
+				missingExpiryEntries().filter((entry) => entry.startsWith(`section#${alpha.id}: `)).length,
 		)
-		.toBe(2);
+		.toBe(1);
+	expect(
+		missingExpiryEntries().filter((entry) => entry.startsWith(`section#${beta.id}: `)),
+	).toHaveLength(1);
+	// The page total adds the first comparison's #second-option, which also lacks expiry.
+	expect(missingExpiryEntries()).toHaveLength(3);
+	expect(
+		missingExpiryEntries().filter((entry) => entry.startsWith('section#second-option: ')),
+	).toHaveLength(1);
 	expect(
 		texts(fixture, '.ex-issues li').filter((entry): boolean =>
 			entry.includes('Text directly inside a topic comparison'),

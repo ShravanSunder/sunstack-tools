@@ -1,6 +1,6 @@
 ---
 name: verify-demistify
-description: Use when checking a declared Demistify built runtime or Markdown CLI, including choices/comments, navigation, Markdown/diagrams or small-parts behavior, or maintaining this project's verification recipe. Not for product repairs or delivery acceptance.
+description: Use when checking a declared Demistify built runtime or Markdown CLI, including topic comparisons, choices/comments, navigation, Markdown/diagrams or small-parts behavior, or maintaining this project's verification recipe. Not for product repairs or delivery acceptance.
 ---
 
 # Verify Demistify
@@ -61,6 +61,8 @@ Inspect a passing journey's target, fixtures, interactions, assertions and resul
 
 Read [journey instructions and source map](references/journeys.md) for the selected scope.
 
+For `ex-compare view="topics"`, follow the [topic comparison journey](references/journeys.md#topic-comparisons): permanent fixtures, focused browser and CLI routes, responsive reading and inspection. Routes exist; observations remain bound to each declared target. Keep schema/CLI, browser assertions and native interaction evidence separate.
+
 IF the claim includes choices or comments, load `references/choices-comments.md` and return the declared target, selected O1/O2 cases, deciding observations with evidence paths, and every unobserved case/gap. Use that return in the evidence/limits report below; selecting cases without observing them is not coverage.
 
 IF the claim covers shared section, disclosure and Map composition, read [the show-me-work journey](references/show-me-work.md). The product fixture and permanent browser cases exist; require the declared frozen target and account for each applicable O1/O2/O3/O5 case. The permanent harness entrypoint is `node apps/demistify-poc/scripts/verify-story-map.ts`; run it from the monorepo root on an authorized matching build. The supplementary native-host journey remains a draft where its cases are unobserved.
@@ -72,7 +74,8 @@ IF the claim covers shared section, disclosure and Map composition, read [the sh
 | Presentations/pages/fragments    | Cold and same-page links reveal the correct presentation/tab; selected-only content and grouped navigation remain useful                                                                                                                                                    |
 | Markdown/Mermaid/source          | Referenced text and real SVG render; source text/reference stay exact while main content stays rendered                                                                                                                                                                     |
 | Diagram layout/inspection        | Local scrolling reaches both ends without page overflow, displacement, lost controls or arrow/node drift; fullscreen restores state                                                                                                                                         |
-| Tree labels                      | Multiline, inline-code and loose-paragraph labels wrap beneath text with the icon on the first line                                                                                                                                                                         |
+| Tree labels                      | Multiline, inline-code and loose-paragraph labels wrap beneath text with the icon on the first line; disclosure carets stay centered in both states at desktop/390px in both themes, with pointer/Enter folding                                                                                                                                                                         |
+| Topic comparisons | [Topic journey](references/journeys.md#topic-comparisons): shared labels, neutral headers, rich two/three-option bodies, local scrolling, inspection and readable invalid fallback |
 | Visual gestures                  | Cmd+wheel anchors zoom at the pointer; Cmd+drag pans; normal scroll, buttons, reset and restoration remain usable                                                                                                                                                           |
 | CLI checking/embedding           | Local sources check/embed and missing sources fail; transformation stays distinct from runtime/offline proof                                                                                                                                                                |
 | CLI package-manager delivery     | [Cache delivery journey](references/cli-delivery.md): exercise staged guide, actual package-manager selection and cache evidence; hosted publication remains separate                                                                                                       |
