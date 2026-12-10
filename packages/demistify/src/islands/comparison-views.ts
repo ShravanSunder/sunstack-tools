@@ -23,6 +23,11 @@ export class ComparisonViews {
 	private selected: number[];
 	private events: AbortController | undefined;
 	private readonly resize: ResizeObserver;
+	/**
+	 * The fallback's authored direct nodes in order: options plus the inert content around them, such
+	 * as the topic script, text and comments. Held by reference, so temporary reparenting loses none.
+	 */
+	private readonly authoredNodes: readonly Node[];
 
 	constructor(
 		private readonly owner: HTMLElement,
@@ -30,6 +35,12 @@ export class ComparisonViews {
 		private readonly layout: ComparisonLayout = 'authored',
 	) {
 		const authored = layout === 'authored';
+		this.authoredNodes = authored
+			? sides
+			: Array.from(owner.childNodes).filter(
+					(node): boolean =>
+						!(node instanceof Element && node.classList.contains('ex-inspect-controls')),
+				);
 		this.view = authored && owner.getAttribute('view') === 'tabs' ? 'tabs' : 'columns';
 		this.paired = authored && owner.hasAttribute('choose') && this.view === 'columns';
 		this.options = sides.map((element, index): ComparisonOption => {
@@ -250,13 +261,19 @@ export class ComparisonViews {
 			for (const gap of side.querySelectorAll(':scope > .ex-comparison-gap')) gap.remove();
 			return side;
 		});
+		// Options become their independent copies; the authored content around them is cloned in place.
+		const copiedNodes = this.authoredNodes.map(
+			(node): Node =>
+				sides[this.options.findIndex((option): boolean => option.element === node)] ??
+				node.cloneNode(true),
+		);
 		// The fallback copy keeps the owner's authored attributes; it falls back the same way.
 		if (this.layout === 'authored')
 			copy.setAttribute(
 				'selected',
 				this.selected.map((index): string => sides[index]?.id ?? '').join(' '),
 			);
-		copy.append(...sides);
+		copy.append(...copiedNodes);
 		return copy;
 	}
 }

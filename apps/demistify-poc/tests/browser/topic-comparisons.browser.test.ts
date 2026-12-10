@@ -490,3 +490,71 @@ test('an invalid topic comparison under choose shows every alternative and repor
 		),
 	).toHaveLength(1);
 });
+
+test('an invalid topic comparison sidebar copy keeps its topic script, loose note and every alternative independently', async (): Promise<void> => {
+	const { document: fixture, frame } = await openFixture(
+		'ui',
+		'',
+		'topic-comparisons-invalid.html',
+	);
+	const owner = requiredElement(fixture, '#unnamed-alternatives');
+	await expect.poll((): boolean => owner.hasAttribute('prepared')).toBe(true);
+	const mainNote = requiredElement(fixture, '#alpha-note');
+	await fixtureLocator(frame, mainNote).fill('Main Alpha note');
+	owner.scrollIntoView({ block: 'start', behavior: 'instant' });
+	await fixtureLocator(frame, owner).hover();
+	await frame
+		.getByRole('button', { name: 'Open Unnamed alternatives in a sidebar', exact: true })
+		.click();
+	const drawer = frame.getByRole('complementary', { name: 'Unnamed alternatives', exact: true });
+	await expect.element(drawer).toBeVisible();
+	const copy = requiredElement(fixture, '.ex-inspect-body > ex-compare[data-inspector-copy]');
+	await expect.poll((): boolean => copy.hasAttribute('prepared')).toBe(true);
+	const pane = requiredElement(fixture, '.ex-inspect-body');
+	// The loose note sits at the top of the copy; keep the pane at its start so the frame shows it.
+	pane.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+	await page.screenshot({ path: browserScreenshotPath('topics-invalid-sidebar-1600-light.png') });
+
+	expect(copy).not.toBe(owner);
+	// The independent copy retains the authored topic metadata exactly.
+	expect(copy.querySelector(':scope > script[data-compare-topics]')?.textContent).toBe(
+		requiredElement(owner, ':scope > script[data-compare-topics]').textContent,
+	);
+	// It also retains the loose owner note as direct, rendered text inside the sidebar pane.
+	const looseNote = [...copy.childNodes].find(
+		(node): boolean => (node.textContent ?? '').trim() === 'Loose owner note stays readable.',
+	);
+	if (!looseNote) throw new Error('The sidebar copy lost the loose owner note.');
+	const noteRange = fixture.createRange();
+	noteRange.selectNodeContents(looseNote);
+	const noteBounds = noteRange.getBoundingClientRect();
+	const paneBounds = pane.getBoundingClientRect();
+	expect(noteBounds.width).toBeGreaterThan(0);
+	expect(noteBounds.height).toBeGreaterThan(0);
+	expect(noteBounds.left).toBeGreaterThanOrEqual(paneBounds.left - 1);
+	expect(noteBounds.right).toBeLessThanOrEqual(paneBounds.right + 1);
+	expect(noteBounds.top).toBeGreaterThanOrEqual(paneBounds.top - 1);
+	expect(noteBounds.bottom).toBeLessThanOrEqual(paneBounds.bottom + 1);
+	// Every alternative and supplied body stays available, with no pair selector.
+	expect(copy.querySelector('.ex-comparison-choice')).toBeNull();
+	const copiedAlternatives = [...copy.querySelectorAll<HTMLElement>('.ex-comparison-option')];
+	expect(
+		copiedAlternatives.map((alternative): string => alternative.getAttribute('label') ?? ''),
+	).toEqual(['Alpha', 'Beta', 'Gamma']);
+	expect(copiedAlternatives.filter((alternative): boolean => alternative.hidden !== false)).toEqual(
+		[],
+	);
+	await Promise.all(
+		['Alpha owner body.', 'Beta owner body.', 'Gamma owner body.', 'Gamma expiry body.'].map(
+			(body): Promise<void> =>
+				expect.element(drawer.getByText(body, { exact: true })).toBeVisible(),
+		),
+	);
+	// Nested control state is independent between the copy and the page.
+	const copyNote = drawer.getByLabelText('Alpha reviewer note', { exact: true });
+	await expect.element(copyNote).toHaveValue('Main Alpha note');
+	await copyNote.fill('Copy Alpha note');
+	await expect.element(fixtureLocator(frame, mainNote)).toHaveValue('Main Alpha note');
+	await expect.element(copyNote).toHaveValue('Copy Alpha note');
+	expect(requiredElement(fixture, '#alpha-note')).toBe(mainNote);
+});
