@@ -366,3 +366,55 @@ test('an invalid topic comparison reports its issue and keeps every supplied bod
 	await expect.element(frame.getByText('The transport owns it.', { exact: true })).toBeVisible();
 	await expect.element(frame.getByText('The registry owns it.', { exact: true })).toBeVisible();
 });
+
+test('an invalid topic comparison under choose shows every alternative and reports each unnamed one', async (): Promise<void> => {
+	const { document: fixture, frame } = await openFixture(
+		'ui',
+		'?ex-check',
+		'topic-comparisons-invalid.html',
+	);
+	const owner = requiredElement(fixture, '#unnamed-alternatives');
+	await expect.poll((): boolean => owner.hasAttribute('prepared')).toBe(true);
+	// Every alternative stays visible in ordinary columns: no pair selector, no hidden alternative.
+	expect(owner.querySelector('.ex-comparison-choice')).toBeNull();
+	expect(owner.hasAttribute('selected')).toBe(false);
+	const alternatives = [...owner.querySelectorAll<HTMLElement>('.ex-comparison-option')];
+	expect(
+		alternatives.map((alternative): string => alternative.getAttribute('label') ?? ''),
+	).toEqual(['Alpha', 'Beta', 'Gamma']);
+	expect(alternatives.filter((alternative): boolean => alternative.hidden !== false)).toEqual([]);
+	for (const body of [
+		'Alpha owner body.',
+		'Beta owner body.',
+		'Gamma owner body.',
+		'Gamma expiry body.',
+	])
+		// oxlint-disable-next-line no-await-in-loop -- one visibility check per authored body.
+		await expect.element(frame.getByText(body, { exact: true })).toBeVisible();
+	// Loose owner text is rejected but remains readable where it was authored.
+	expect(
+		[...owner.childNodes].some(
+			(node): boolean => (node.textContent ?? '').trim() === 'Loose owner note stays readable.',
+		),
+	).toBe(true);
+	await expect.element(frame.getByText('Loose owner note stays readable.')).toBeVisible();
+	expect(owner.classList.contains('ex-issue-target')).toBe(true);
+	// Two unnamed alternatives with the same problem keep separate reports and targets.
+	const missingExpiry = 'Missing topic body for "expiry"';
+	const [alpha, beta, gamma] = alternatives;
+	expect(alpha?.classList.contains('ex-issue-target')).toBe(true);
+	expect(beta?.classList.contains('ex-issue-target')).toBe(true);
+	expect(gamma?.classList.contains('ex-issue-target')).toBe(false);
+	await expect
+		.poll(
+			(): number =>
+				texts(fixture, '.ex-issues li').filter((entry): boolean => entry.includes(missingExpiry))
+					.length,
+		)
+		.toBe(2);
+	expect(
+		texts(fixture, '.ex-issues li').filter((entry): boolean =>
+			entry.includes('Text directly inside a topic comparison'),
+		),
+	).toHaveLength(1);
+});

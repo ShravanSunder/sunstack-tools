@@ -26,6 +26,26 @@
 					<section data-compare-row="owner"><p id="second-owner">The registry owns it.</p></section>
 				</section>
 			</ex-compare>
+			<p>Three unnamed alternatives under choose, two missing the same topic, with loose owner text.</p>
+			<ex-compare id="unnamed-alternatives" label="Unnamed alternatives" view="topics" choose data-width="canvas">
+				<script type="application/json" data-compare-topics>
+					[
+						{ "id": "owner", "label": "Owner" },
+						{ "id": "expiry", "label": "Expiry" }
+					]
+				</script>
+				Loose owner note stays readable.
+				<section label="Alpha">
+					<section data-compare-row="owner"><p>Alpha owner body.</p></section>
+				</section>
+				<section label="Beta">
+					<section data-compare-row="owner"><p>Beta owner body.</p></section>
+				</section>
+				<section label="Gamma">
+					<section data-compare-row="owner"><p>Gamma owner body.</p></section>
+					<section data-compare-row="expiry"><p>Gamma expiry body.</p></section>
+				</section>
+			</ex-compare>
 		</ex-document>
 	</body>
 </html>

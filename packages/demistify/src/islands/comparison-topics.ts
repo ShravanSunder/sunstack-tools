@@ -13,17 +13,11 @@ export function isTopicSource(element: Element): element is HTMLScriptElement {
 	return element.localName === 'script' && element.hasAttribute('data-compare-topics');
 }
 
-function describeChild(element: Element): string {
-	return element.localName === 'section'
-		? 'a <section> without data-compare-row'
-		: `<${element.localName}>`;
-}
-
 function readAlternativeChild(element: Element): TopicAlternativeChild {
 	const key = element.getAttribute('data-compare-row');
 	return element.localName === 'section' && key !== null
 		? { kind: 'row', key }
-		: { kind: 'other', description: describeChild(element) };
+		: { kind: 'other', tagName: element.localName };
 }
 
 function hasLooseText(element: Element): boolean {
@@ -59,7 +53,8 @@ export function readTopicComparison(owner: HTMLElement): TopicComparisonReading 
 		selected: owner.hasAttribute('selected'),
 		otherOwnerChildren: children
 			.filter((child): boolean => !isTopicSource(child) && child.localName !== 'section')
-			.map(describeChild),
+			.map((child): string => child.localName),
+		hasLooseText: hasLooseText(owner),
 		alternatives: alternatives.map((alternative) => ({
 			label: alternative.getAttribute('label') ?? undefined,
 			tag: alternative.getAttribute('tag') ?? undefined,

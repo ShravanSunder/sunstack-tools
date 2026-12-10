@@ -36,12 +36,12 @@ Use `view="topics"` when two or more alternatives answer the same fixed question
 ```
 
 - The script is inline metadata: exactly `type="application/json"`, no `src`, one per comparison. It is an ordered, nonempty array of `{ "id", "label", "icon"? }`; ids are unique and contain no spaces, labels are nonempty, and `icon` is a curated subject icon. The generated JSON Schema is published beside the editor metadata, for v1 at `https://demistify.getagentstudio.dev/v1/compare-topics.schema.json`.
-- Each direct `<section label>` is one alternative, shown as a column with a neutral badge before its title. Optional `tag="B1"` sets the badge; omitted tags default to A, B, C… by position. Badges are compared after trimming, so `tag=" A "` and `tag="A"` collide.
+- Each direct `<section label>` is one alternative, shown as a column with a neutral badge before its title. Optional `tag="B1"` sets the badge; omitted tags default to A, B, C… by position. Badges are compared after trimming, so `tag=" A "` and `tag="A"` collide. Headers show no subject icon, so an alternative's `icon` draws a warning. Text belongs inside a topic body, not directly in the comparison or an alternative.
 - Each alternative contains exactly one direct `<section data-compare-row="id">` per declared topic, in any order; the topic list sets the row order. Do not repeat the topic label or icon inside the body, and do not add headings to stand in for it.
 - Bodies hold any supported content: paragraphs, `ex-markdown` with Mermaid fences, `ex-mermaid`, code, Trace, Tree, pictures and nested controls. Rows grow with their tallest body; narrow pages scroll the comparison sideways inside its own region.
 - `choose`, `selected` and `slider` do not apply. Use the columns view with `choose` for pairwise selection, `view="tabs"` for one alternative at a time, and `slider` for two pictures.
 
-The checker rejects malformed JSON, unknown fields, duplicate topic ids, empty or duplicate tags, a default tag that collides with an authored one, bodies for undeclared topics, a topic supplied twice and a missing topic body, each at its element. In the page, an invalid topic comparison reports the same issue and shows its content in the ordinary columns view, so nothing disappears.
+The checker rejects malformed JSON, unknown fields, duplicate topic ids, empty or duplicate tags, a default tag that collides with an authored one, bodies for undeclared topics, a topic supplied twice, a missing topic body and loose text, each at its element. In the page, an invalid topic comparison reports the same issues as authoring issues and shows every alternative in the ordinary columns view, ignoring `choose` and `selected`, so nothing disappears. Runtime authoring issues include warnings; only the CLI separates errors from warnings.
 
 ## Columns, tabs and choice
 
@@ -49,7 +49,7 @@ Choose columns for two or three short alternatives. Use `view="tabs"` when each 
 
 For a larger set, add `choose` to show two content selectors, anchored like gallery Filters. Optional `selected="current proposed"` names the initial child IDs in display order. Selecting the other pane's current alternative swaps the pair; it never duplicates a live island. This is content selection, not a reader-facing layout or column-count setting.
 
-Comparisons grow to fit their content in normal document flow; the page owns vertical scrolling and column headings stay sticky. Nested viewers such as code retain their own local controls. Narrow layouts stack alternatives and retain their topic order. A heading, fragment or walkthrough target inside a hidden alternative reveals that alternative and updates its selector/tab.
+Comparisons grow to fit their content in normal document flow; the page owns vertical scrolling and column headings stay sticky. Topic-view headers stay in place above their columns. Nested viewers such as code retain their own local controls. Narrow layouts stack alternatives and retain their topic order. A heading, fragment or walkthrough target inside a hidden alternative reveals that alternative and updates its selector/tab.
 
 Sidebar inspection is an independent interactive copy; fullscreen uses the live content and returns it. When the user requests verification or a concrete defect is being diagnosed, exercise nested state, choice, deep links and inspection for the actual composition being authored. A source comparison does not establish that either implementation ran.
 

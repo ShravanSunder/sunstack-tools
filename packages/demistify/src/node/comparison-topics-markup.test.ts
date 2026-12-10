@@ -160,6 +160,26 @@ test('stray content, a missing label, choose and a missing topic script are repo
 	);
 });
 
+test('owner text is rejected while whitespace and comments stay valid; an alternative icon warns', async (): Promise<void> => {
+	const memoryOnly = `<section id="memory-only" label="Process memory" icon="code"><section data-compare-row="restart"><p>Clients request new credentials.</p></section><section data-compare-row="costs"><p>Nothing persists.</p></section></section>`;
+	const spaced = comparison(`\n  <!-- authoring note -->\n  ${hostSecret}\n  ${memoryOnly}\n`);
+	expect(
+		rule(await findingsFor(spaced)).map((finding) => [finding.severity, finding.message]),
+	).toEqual([
+		[
+			'warning',
+			'icon is not shown in view="topics"; the header shows the tag badge and label only.',
+		],
+	]);
+	const withOwnerText = rule(
+		await findingsFor(comparison(`Stray owner note.${hostSecret}${memoryOnly}`)),
+	);
+	expect(withOwnerText.map((finding) => [finding.severity, finding.message])).toContainEqual([
+		'error',
+		'Text directly inside a topic comparison belongs to no alternative; put it inside a <section data-compare-row="…"> topic body.',
+	]);
+});
+
 test('existing views keep their checks; topic metadata and tags outside topics are flagged', async (): Promise<void> => {
 	const existing = await findingsFor(
 		`<ex-compare label="Session" choose selected="a b"><section id="a" label="A"><section data-compare-row="x"><p>A.</p></section></section><section id="b" label="B"><p>B.</p></section></ex-compare>`,
@@ -184,7 +204,11 @@ test('existing views keep their checks; topic metadata and tags outside topics a
 
 test('the published JSON Schema is generated from the runtime schema', (): void => {
 	const schema = compareTopicsJsonSchema();
-	expect(schema).toMatchObject({ type: 'array', minItems: 1 });
+	expect(schema).toMatchObject({
+		type: 'array',
+		minItems: 1,
+		items: { additionalProperties: false, properties: { id: { pattern: '^\\S+$' } } },
+	});
 	// The same validator rejects what the published schema forbids.
 	expect(compareTopicsSchema.safeParse([{ id: 'a b', label: 'A' }]).success).toBe(false);
 	expect(compareTopicsSchema.safeParse([{ id: 'a', label: 'A', icon: 'clock' }]).success).toBe(

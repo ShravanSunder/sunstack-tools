@@ -2,6 +2,7 @@ import type { DefaultTreeAdapterMap } from 'parse5';
 
 import {
 	normalizeTopicComparison,
+	topicAlternativeIconWarning,
 	type TopicAlternativeChild,
 	type TopicProblem,
 } from '../core/comparison-topics.ts';
@@ -38,17 +39,11 @@ function isTopicSource(element: AuthoredElement): boolean {
 	return element.tagName === 'script' && attribute(element, 'data-compare-topics') !== undefined;
 }
 
-function describeChild(element: AuthoredElement): string {
-	return element.tagName === 'section'
-		? 'a <section> without data-compare-row'
-		: `<${element.tagName}>`;
-}
-
 function readAlternativeChild(element: AuthoredElement): TopicAlternativeChild {
 	const key = attribute(element, 'data-compare-row');
 	return element.tagName === 'section' && key !== undefined
 		? { kind: 'row', key }
-		: { kind: 'other', description: describeChild(element) };
+		: { kind: 'other', tagName: element.tagName };
 }
 
 /** Reads one authored ex-compare into the shared topic contract and places each problem. */
@@ -67,7 +62,8 @@ function checkTopicComparison(owner: AuthoredElement): ComparisonMarkupProblem[]
 		selected: attribute(owner, 'selected') !== undefined,
 		otherOwnerChildren: children
 			.filter((child): boolean => !isTopicSource(child) && child.tagName !== 'section')
-			.map(describeChild),
+			.map((child): string => child.tagName),
+		hasLooseText: hasLooseText(owner),
 		alternatives: alternatives.map((alternative) => ({
 			label: attribute(alternative, 'label'),
 			tag: attribute(alternative, 'tag'),
@@ -75,7 +71,14 @@ function checkTopicComparison(owner: AuthoredElement): ComparisonMarkupProblem[]
 			hasLooseText: hasLooseText(alternative),
 		})),
 	});
-	if (result.kind === 'valid') return [];
+	const iconWarnings = alternatives
+		.filter((alternative): boolean => attribute(alternative, 'icon') !== undefined)
+		.map((alternative): ComparisonMarkupProblem => ({
+			element: alternative,
+			severity: 'warning',
+			message: topicAlternativeIconWarning,
+		}));
+	if (result.kind === 'valid') return iconWarnings;
 	const place = ({ location }: TopicProblem): AuthoredElement => {
 		if (location.kind === 'owner') return owner;
 		if (location.kind === 'topics') return sources[0] ?? owner;
@@ -84,11 +87,14 @@ function checkTopicComparison(owner: AuthoredElement): ComparisonMarkupProblem[]
 			? alternative
 			: (childrenOf(alternative)[location.child] ?? alternative);
 	};
-	return result.problems.map((problem) => ({
-		element: place(problem),
-		severity: 'error',
-		message: problem.message,
-	}));
+	return [
+		...result.problems.map((problem): ComparisonMarkupProblem => ({
+			element: place(problem),
+			severity: 'error',
+			message: problem.message,
+		})),
+		...iconWarnings,
+	];
 }
 
 /**

@@ -1,3 +1,4 @@
+import { topicAlternativeIconWarning } from '../core/comparison-topics.ts';
 import { reportIssue } from '../core/issues.ts';
 import { checkAttributes } from '../vocabulary.ts';
 import {
@@ -58,7 +59,12 @@ export class CompareIsland extends HTMLElement {
 						frame.append(side);
 						sides[sides.indexOf(side)] = frame;
 					}
-				this.comparison = new ComparisonViews(this, sides);
+				// An invalid topic comparison shows every alternative, whatever its choose or selected says.
+				this.comparison = new ComparisonViews(
+					this,
+					sides,
+					topics ? 'every-alternative-in-columns' : 'authored',
+				);
 				this.setAttribute('prepared', '');
 			}
 			this.comparison.connect();
@@ -131,6 +137,8 @@ export class CompareIsland extends HTMLElement {
 			if (isTopicSource(child) || child.classList.contains('ex-inspect-controls')) continue;
 			for (const problem of checkAttributes(child.localName, attributesOf(child), 'ex-compare'))
 				reportIssue(child, problem.message);
+			if (child.localName === 'section' && child.hasAttribute('icon'))
+				reportIssue(child, topicAlternativeIconWarning);
 		}
 	}
 }

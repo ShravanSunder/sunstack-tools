@@ -66,10 +66,22 @@ export interface TopicProblem {
 	readonly message: string;
 }
 
-/** One direct child of an alternative: a keyed body section, or anything else. */
+/** One direct child of an alternative: a keyed body section, or another element by tag name. */
 export type TopicAlternativeChild =
 	| { readonly kind: 'row'; readonly key: string }
-	| { readonly kind: 'other'; readonly description: string };
+	| { readonly kind: 'other'; readonly tagName: string };
+
+/** How a misplaced child is named in every runtime and CLI message. */
+function describeMisplacedChild(tagName: string): string {
+	return tagName === 'section' ? 'a <section> without data-compare-row' : `<${tagName}>`;
+}
+
+/**
+ * Topic headers show only the badge and label, so an alternative's icon has no place in this view.
+ * A warning: the comparison still renders.
+ */
+export const topicAlternativeIconWarning =
+	'icon is not shown in view="topics"; the header shows the tag badge and label only.';
 
 export interface TopicAlternativeInput {
 	readonly label: string | undefined;
@@ -97,8 +109,10 @@ export interface TopicComparisonInput {
 	readonly slider: boolean;
 	readonly selected: boolean;
 	readonly alternatives: readonly TopicAlternativeInput[];
-	/** Direct owner children that are neither alternatives nor the topic script. */
+	/** Tag names of direct owner children that are neither alternatives nor the topic script. */
 	readonly otherOwnerChildren: readonly string[];
+	/** Direct non-whitespace owner text, which belongs to no alternative. */
+	readonly hasLooseText: boolean;
 }
 
 export interface TopicAlternative {
@@ -186,10 +200,16 @@ export function normalizeTopicComparison(input: TopicComparisonInput): TopicComp
 			location: owner,
 			message: 'slider overlays two pictures; it cannot combine with view="topics".',
 		});
-	for (const child of input.otherOwnerChildren)
+	for (const tagName of input.otherOwnerChildren)
 		problems.push({
 			location: owner,
-			message: `Only the topic script and <section> alternatives belong directly in a topic comparison, not ${child}.`,
+			message: `Only the topic script and <section> alternatives belong directly in a topic comparison, not ${describeMisplacedChild(tagName)}.`,
+		});
+	if (input.hasLooseText)
+		problems.push({
+			location: owner,
+			message:
+				'Text directly inside a topic comparison belongs to no alternative; put it inside a <section data-compare-row="…"> topic body.',
 		});
 	if (input.alternatives.length < 2)
 		problems.push({ location: owner, message: 'A comparison needs at least two alternatives.' });
@@ -272,7 +292,7 @@ export function normalizeTopicComparison(input: TopicComparisonInput): TopicComp
 			if (child.kind === 'other') {
 				problems.push({
 					location: childLocation,
-					message: `Each direct child is a <section data-compare-row="…"> topic body, not ${child.description}.`,
+					message: `Each direct child is a <section data-compare-row="…"> topic body, not ${describeMisplacedChild(child.tagName)}.`,
 				});
 				continue;
 			}
@@ -288,7 +308,14 @@ export function normalizeTopicComparison(input: TopicComparisonInput): TopicComp
 					message: `data-compare-row="${child.key}" is not a declared topic (${[...topicIds].join(', ')}).`,
 				});
 		}
-		const missing = topics.filter((topic): boolean => !rowIndexes.has(topic.id));
+		// Cells hold only bodies that exist; any missing topic makes the whole comparison invalid below.
+		const cells: number[] = [];
+		const missing: CompareTopic[] = [];
+		for (const topic of topics) {
+			const childIndex = rowIndexes.get(topic.id);
+			if (childIndex === undefined) missing.push(topic);
+			else cells.push(childIndex);
+		}
 		if (missing.length)
 			problems.push({
 				location,
@@ -297,7 +324,7 @@ export function normalizeTopicComparison(input: TopicComparisonInput): TopicComp
 		return {
 			label: alternative.label?.trim() ?? '',
 			tag: tags[index] ?? defaultCompareTag(index),
-			cells: topics.map((topic): number => rowIndexes.get(topic.id) ?? -1),
+			cells,
 		};
 	});
 	if (problems.length) return { kind: 'invalid', problems };

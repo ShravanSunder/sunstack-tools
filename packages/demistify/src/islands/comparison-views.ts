@@ -4,6 +4,12 @@ import { reportIssue } from '../core/issues.ts';
 import { ComparisonChoice, type ComparisonOption } from './comparison-choice.ts';
 import { copyInspectionContent, registerInspectionCopy } from './inspection-copy.ts';
 
+/**
+ * `authored` follows the owner's view, choose and selected. `every-alternative-in-columns` is the
+ * readable fallback for an invalid topic comparison: ordinary columns with every alternative shown.
+ */
+export type ComparisonLayout = 'authored' | 'every-alternative-in-columns';
+
 /** One live copy of each option; CSS Grid owns its row and column placement. */
 export class ComparisonViews {
 	private readonly viewport = document.createElement('div');
@@ -21,9 +27,11 @@ export class ComparisonViews {
 	constructor(
 		private readonly owner: HTMLElement,
 		sides: readonly HTMLElement[],
+		private readonly layout: ComparisonLayout = 'authored',
 	) {
-		this.view = owner.getAttribute('view') === 'tabs' ? 'tabs' : 'columns';
-		this.paired = owner.hasAttribute('choose') && this.view === 'columns';
+		const authored = layout === 'authored';
+		this.view = authored && owner.getAttribute('view') === 'tabs' ? 'tabs' : 'columns';
+		this.paired = authored && owner.hasAttribute('choose') && this.view === 'columns';
 		this.options = sides.map((element, index): ComparisonOption => {
 			element.id ||= `ex-comparison-option-${crypto.randomUUID()}`;
 			element.classList.add('ex-comparison-option');
@@ -38,8 +46,10 @@ export class ComparisonViews {
 		});
 		if (this.options.length < 2)
 			reportIssue(owner, 'A comparison needs at least two alternatives.');
-		const authored = (owner.getAttribute('selected') ?? '').split(/\s+/).filter(Boolean);
-		const initial = authored.map((id): number =>
+		const selectedIds = authored
+			? (owner.getAttribute('selected') ?? '').split(/\s+/).filter(Boolean)
+			: [];
+		const initial = selectedIds.map((id): number =>
 			this.options.findIndex((option): boolean => option.element.id === id),
 		);
 		if (initial.includes(-1))
@@ -240,10 +250,12 @@ export class ComparisonViews {
 			for (const gap of side.querySelectorAll(':scope > .ex-comparison-gap')) gap.remove();
 			return side;
 		});
-		copy.setAttribute(
-			'selected',
-			this.selected.map((index): string => sides[index]?.id ?? '').join(' '),
-		);
+		// The fallback copy keeps the owner's authored attributes; it falls back the same way.
+		if (this.layout === 'authored')
+			copy.setAttribute(
+				'selected',
+				this.selected.map((index): string => sides[index]?.id ?? '').join(' '),
+			);
 		copy.append(...sides);
 		return copy;
 	}

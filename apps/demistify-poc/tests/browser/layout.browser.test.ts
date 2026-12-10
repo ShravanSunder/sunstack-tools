@@ -344,22 +344,32 @@ test('tree multiline text stays beside its first-line icon and preserves inline 
 });
 
 /**
+ * A glyph size where whole-pixel bound rounding is negligible. Small-size bounds can be rounded to
+ * whole pixels on some platforms (inferred for Linux Chromium from CI, not observed directly).
+ */
+const glyphMeasurementSizePx = 1024;
+
+/**
  * Horizontal distance of the caret glyph's ink centre from its icon box centre, in CSS px: the loaded
- * icon font's ink bounds against its advance, plus the glyph's local transform. The icon rotates
- * about its own centre, so an ink offset here moves the open (down) caret low.
+ * icon font's ink bounds against its advance, read at the glyph measurement size and scaled to the
+ * rendered size, plus the glyph's local transform. The icon rotates about its own centre, so an ink
+ * offset here moves the open (down) caret low.
  */
 function caretInkOffsetX(icon: Element): number {
 	const view = fixtureWindow(icon.ownerDocument);
 	const glyphStyle = view.getComputedStyle(icon, '::before');
 	const context = icon.ownerDocument.createElement('canvas').getContext('2d');
 	if (!context) throw new Error('Missing glyph measurement context.');
-	context.font = `${glyphStyle.fontSize} ${glyphStyle.fontFamily}`;
+	context.font = `${glyphMeasurementSizePx}px ${glyphStyle.fontFamily}`;
 	const glyph = context.measureText(glyphStyle.content.replaceAll('"', ''));
+	const toRenderedPx = Number.parseFloat(glyphStyle.fontSize) / glyphMeasurementSizePx;
 	const glyphShift = new view.DOMMatrixReadOnly(
 		glyphStyle.transform === 'none' ? undefined : glyphStyle.transform,
 	);
 	return (
-		(glyph.actualBoundingBoxRight - glyph.actualBoundingBoxLeft - glyph.width) / 2 + glyphShift.e
+		((glyph.actualBoundingBoxRight - glyph.actualBoundingBoxLeft - glyph.width) / 2) *
+			toRenderedPx +
+		glyphShift.e
 	);
 }
 

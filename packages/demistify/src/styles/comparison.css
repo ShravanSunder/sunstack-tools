@@ -134,12 +134,13 @@
 	overflow-x: auto;
 }
 .ex-comparison-canvas[data-view='topics'] {
+	/* The narrowest readable topic column; narrower pages scroll sideways rather than crushing it. */
+	--comparison-topic-column-min: calc(var(--space-16) * 4);
 	grid-template-rows: auto repeat(var(--comparison-topics), auto auto);
 	gap: var(--space-2);
-	/* Narrow pages scroll the comparison sideways rather than crushing its columns. */
 	min-inline-size: calc(
-		var(--comparison-columns) * var(--space-16) * 4 + (var(--comparison-columns) - 1) *
-			var(--space-2)
+		var(--comparison-columns) * var(--comparison-topic-column-min) +
+			(var(--comparison-columns) - 1) * var(--space-2)
 	);
 }
 .ex-comparison-canvas[data-view='topics'] > .ex-comparison-header {
@@ -150,7 +151,7 @@
 	padding: var(--space-4);
 	border: 1px solid transparent;
 	border-radius: var(--radius-md);
-	background: var(--surface-reader-search);
+	background: var(--surface-comparison-head);
 	overflow-wrap: anywhere;
 }
 .ex-comparison-canvas[data-view='topics'] > .ex-comparison-header > ex-badge {

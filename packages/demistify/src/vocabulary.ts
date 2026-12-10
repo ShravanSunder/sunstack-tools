@@ -11,9 +11,8 @@ import { sectionElementVocabulary } from './section-vocabulary.ts';
 
 export { type ToneName, toneNames };
 
-/** How ex-compare presents its alternatives; the runtime and checker read these names. */
+/** The `view` names ex-compare accepts, as vocabulary and editor data. */
 export const compareViews = ['columns', 'tabs', 'topics'] as const;
-export type CompareView = (typeof compareViews)[number];
 
 export type AttributeType =
 	| { readonly kind: 'text' }
