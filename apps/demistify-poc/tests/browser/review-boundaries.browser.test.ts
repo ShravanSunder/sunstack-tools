@@ -109,7 +109,7 @@ test('generated disclosure controls stay out of cross-block text quotes and cano
 	const anchor = readCurrentReview(fixture).comments[0]?.anchor;
 	if (anchor?.kind !== 'text') throw new Error('No text anchor was saved.');
 	expect(anchor.sourceText).toContain('Resolve the bounded question today.');
-	expect(anchor.selectedText).toContain('The first passage');
+	expect(anchor.selectedText.endsWith('The first passage')).toBe(true);
 	expect(anchor.sourceText).not.toContain('Details');
 	expect(anchor.selectedText).not.toContain('Details');
 });

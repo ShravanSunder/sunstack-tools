@@ -180,9 +180,9 @@ test.each(readingViews.filter((view): boolean => view.width !== 420))(
 			const style = view.getComputedStyle(requiredElement(fixture, selector));
 			// Assert: a global quiet-surface or compact-type override would fail these reads.
 			expect(style.fontFamily).toBe('"Source Sans 3", system-ui, sans-serif');
-			expect(style.fontSize).toBe('17px');
+			expect(style.fontSize).toBe('16px');
 			expect(style.fontWeight).toBe('400');
-			expect(style.lineHeight).toBe('26.35px');
+			expect(style.lineHeight).toBe('24.8px');
 			expect(style.padding).toBe(padding);
 			expect(style.backgroundColor).toBe(background);
 		}

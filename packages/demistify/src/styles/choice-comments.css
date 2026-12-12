@@ -368,6 +368,10 @@ ex-section-item[record]
 	color: var(--surface-page);
 	box-shadow: var(--shadow-float);
 }
+/* Keep the floating action out of the drag path until the reader releases the selection. */
+body:has(.ex-review-document:active) > .ex-selection-comment {
+	pointer-events: none;
+}
 .ex-selection-comment.ex-block-comment-action {
 	position: static;
 	min-height: 44px;

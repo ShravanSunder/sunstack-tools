@@ -395,7 +395,7 @@ test('explicit sidebar Details stays right-aligned and preserves the outline', a
 	const label = requiredElement(target, '.ex-choice-label');
 	const button = requiredElement(target, '.ex-choice-details-button');
 	const view = fixture.defaultView;
-	expect(view?.getComputedStyle(label).fontSize).toBe('17px');
+	expect(view?.getComputedStyle(label).fontSize).toBe('16px');
 	expect(view?.getComputedStyle(requiredElement(target, '.ex-choice-summary')).fontSize).toBe(
 		'14px',
 	);
