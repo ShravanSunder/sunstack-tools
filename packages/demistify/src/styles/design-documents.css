@@ -348,7 +348,7 @@ ex-directory-filters {
 	min-inline-size: 20px;
 	block-size: 20px;
 	padding-inline: var(--space-1);
-	font: 400 13px/1 var(--font-body);
+	font: 400 var(--text-xs)/1 var(--font-body);
 	background: var(--surface-page);
 	border: 1px solid var(--rule);
 	border-radius: var(--radius-sm);

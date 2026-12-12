@@ -105,7 +105,15 @@ pnpm dlx https://demistify.getagentstudio.dev/v1/demistify-cli.tgz check /path/p
 # Or: npx --yes --package=https://demistify.getagentstudio.dev/v1/demistify-cli.tgz demistify check /path/page.html
 ```
 
-Use the same base as the runtime and theme. For ordinary standalone HTML, list the changed HTML files in one `check` invocation. `check` also takes pages of a typed design or initiative, and their folders: a page that binds generated design data, or a folder with `design.ts` or `initiative.ts`, runs that tree's typed check once (pass `--site-root` and `--write` as for `design check` or `initiative check`), and every other page gets the page check. `--write` writes only after every check passes, so one run is enough. Add `--json` to get one object instead of text: error and warning counts, each typed tree's error and warnings, and each page's findings. Fix reported errors in the authoring source; rerun only after a correction. Warnings are advice, not an automatic zero-warning gate. Keep supplied facts, source files and relative links intact.
+Choose the command by the result you need. Keep the same CLI prefix as above.
+
+| Goal | Command | Result |
+| --- | --- | --- |
+| Validate changed pages together | `check first.html second.html --json` | One report with counts and findings. Omit `--json` for text. |
+| Validate a typed tree | `check ./project` | Checks the owning design or initiative once, including prepared pages. Add `--site-root` when needed and `--write` to write after all checks pass. |
+| Double-click a page with local Markdown | `embed index.source.html index.html` | Copies Markdown into a separate HTML file. Keep images and relative links beside it. Hosted runtime and styles still need internet access. |
+
+Fix errors in the source and rerun the check. Warnings are advice. For [double-click delivery](references/double-click.md), regenerate after Markdown changes and check the delivered HTML too. Embedding does not create an offline package.
 
 Routine document authoring ends with this source check. Do not install or launch Playwright, Chrome, another browser, a preview server or a device/theme matrix to certify shared components. Browser inspection is only for an explicit user request or diagnosing a concrete rendering/interaction defect; inspect the affected view only. Component regression verification belongs to library development. This workflow policy also governs the component references below.
 
