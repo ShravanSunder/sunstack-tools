@@ -62,7 +62,7 @@ For feedback alone, omit the choice. The document gets Comments without manual s
 
 Each `ex-choice` requires a stable unique `id` and a question `title`. Its direct `ex-option` children each require a unique `id`, an inline-Markdown `title` and one `template slot="summary"` for the body. Supply configuration before connection; attributes are not a reactive configuration protocol.
 
-The title is one compact inline-Markdown paragraph, supporting emphasis, strong text, inline code, strike-through and line breaks. Unsupported title content is an authoring error; move substantial content into its body or extras instead of dropping it. The title uses the shared 18px semibold role. The quieter body uses 15px regular text.
+The title is one compact inline-Markdown paragraph, supporting emphasis, strong text, inline code, strike-through and line breaks. Unsupported title content is an authoring error; move substantial content into its body or extras instead of dropping it. The title uses the shared semibold label style. The body uses smaller regular text.
 
 Write the secondary text in `<template slot="summary">` using the same Markdown as Walkthrough cards. It supports paragraphs, emphasis, lists, blockquotes, links and inline code. Headings become bold lead paragraphs without page-outline sections. Images become their text labels, fenced code remains readable code text, and tables remain text; authored HTML stays literal. Put actual diagrams, images, full tables and long code in `slot="details"`, using existing library components. Preserve the supplied Markdown and its line structure; do not flatten it into a sentence to fit a card. `content.md` owns exact-source and literal-delimiter handling.
 

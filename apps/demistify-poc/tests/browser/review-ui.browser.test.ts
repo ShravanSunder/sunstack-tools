@@ -1019,10 +1019,10 @@ test('document headings and Reading prose share the left edge of the wider Canva
 	if (!view) throw new Error('Missing fixture window.');
 	const proseStyle = view.getComputedStyle(requiredElement(fixture, '#ordinary-proof'));
 	expect(proseStyle.fontFamily).toContain('Source Sans 3');
-	expect(proseStyle.fontSize).toBe('18px');
+	expect(proseStyle.fontSize).toBe('16px');
 	expect(proseStyle.fontWeight).toBe('400');
-	expect(fixture.fonts.check('400 18px "Source Sans 3"')).toBe(true);
-	expect(fixture.fonts.check('600 28px Archivo')).toBe(true);
+	expect(fixture.fonts.check('400 16px "Source Sans 3"')).toBe(true);
+	expect(fixture.fonts.check('600 24px Archivo')).toBe(true);
 	expect(view.getComputedStyle(requiredElement(fixture, '#reading-heading')).fontFamily).toContain(
 		'Archivo',
 	);

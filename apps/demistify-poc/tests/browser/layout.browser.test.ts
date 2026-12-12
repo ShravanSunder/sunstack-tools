@@ -621,7 +621,7 @@ test('bare Markdown section headings retain document margin rhythm and clear sou
 		'Section heading 2 example',
 		'Delivery overview example',
 		'Choose the owner example',
-		'Review this change example',
+		'Review this change example now',
 	]
 		.map(
 			(title): string =>
