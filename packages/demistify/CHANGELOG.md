@@ -1,5 +1,11 @@
 # @sunstack/demistify
 
+## 1.51.1
+
+### Patch Changes
+
+- 1e9ff7d: Reduce reading and control text sizes, align search with the shared type scale, and clarify HTML validation and Markdown embedding.
+
 ## 1.51.0
 
 ### Minor Changes
