@@ -53,6 +53,7 @@ export function checkPackageMetadata(
 		assert.deepEqual(metadata['exports'], {
 			'.': { types: './dist/index.d.ts', default: './dist/index.js' },
 			'./rules': { types: './dist/rules.d.ts', default: './dist/rules.js' },
+			'./portable': { types: './dist/portable.d.ts', default: './dist/portable.js' },
 			'./package.json': './package.json',
 		});
 	} else {

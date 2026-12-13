@@ -23,6 +23,10 @@
 			"types": "./dist/rules.d.ts",
 			"default": "./dist/rules.js"
 		},
+		"./portable": {
+			"types": "./dist/portable.d.ts",
+			"default": "./dist/portable.js"
+		},
 		"./package.json": "./package.json"
 	},
 	"scripts": {

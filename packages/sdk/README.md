@@ -107,6 +107,49 @@ Positive integer `limits` default to `max_files: 2000`, `max_file_bytes: 1048576
 completion returns incomplete with the count of fully scanned files. No partial list
 is presented as a final answer.
 
+## Query supplied TypeScript in Wasm
+
+Use `@sunstack/sdk/portable` for the same matches and `forbid` policy on bytes you already have.
+The portable entry imports no Node or native modules. Your host initializes the Rust ast-grep
+Wasm matcher and registers the TypeScript grammar once. The following setup uses Node 26
+with its experimental Wasm module imports. A bundler must support loading the parser
+and grammar assets. No grammar is downloaded by the query.
+
+```sh
+npm install --omit=optional --ignore-scripts @sunstack/sdk @ast-grep/wasm@0.51.0 web-tree-sitter@0.26.3 tree-sitter-typescript@0.23.2
+```
+
+```ts
+import { fileURLToPath } from 'node:url';
+
+import * as wasm from '@ast-grep/wasm';
+import { createPortableQuery, forbid } from '@sunstack/sdk/portable';
+
+await wasm.initializeTreeSitter();
+await wasm.registerDynamicLanguage({
+	typescript: {
+		libraryPath: fileURLToPath(
+			import.meta.resolve('tree-sitter-typescript/tree-sitter-typescript.wasm'),
+		),
+	},
+});
+const query = createPortableQuery(wasm);
+const result = await query({
+	sources: [{ path: 'src/app.ts', bytes: new TextEncoder().encode('fetch(url)') }],
+	match: { language: 'TypeScript', pattern: 'fetch($ARG)' },
+});
+const policy = forbid(result, { message: 'Use the shared client.' });
+```
+
+Use unique, normalized relative paths. Supply only selected sources. The SDK snapshots
+the bytes, computes SHA-256 with Web Crypto and translates parser string positions to
+original UTF-8 ranges. The same limits and outcome tags apply. TypeScript is the first
+supported grammar. Missing registration yields `invalid` with `unsupported_language`.
+The host owns the grammar registry and must keep it stable for the duration of a scan.
+Parsing is synchronous per file. Cancellation is checked at call and file boundaries.
+The Wasm parser materializes a file's matches before the SDK can apply the match cap,
+so use a conservative per-file byte limit for untrusted input.
+
 ## Evaluate rules over code and conversations
 
 Import `@sunstack/sdk/rules` to admit a rule set, inspect native evidence, preview exact model requests, or evaluate a document or conversation in one call. Use `codex_rollout_jsonl` for Codex and `claude_code_jsonl` for Claude Code. The packaged recipe includes both a TypeScript document and a Codex rollout. [General rules example](examples/general-rules.md)
