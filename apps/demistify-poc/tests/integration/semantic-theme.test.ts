@@ -15,11 +15,15 @@ it('uses the shared semantic theme for additions, removals and modifications in 
 	const sources = await Promise.all([
 		readFile('fixtures/session-graph.json', 'utf8'),
 		readFile('experiments/graph-diff/changes.json', 'utf8'),
-		readFile('../../packages/demistify/src/styles/theme.css', 'utf8'),
+		readFile('../../packages/demistify/dist/theme.css', 'utf8'),
 	]);
 	const graph = graphSchema.parse(JSON.parse(sources[0] ?? ''));
 	const changes = changeSetSchema.parse(JSON.parse(sources[1] ?? ''));
 	const darkTheme = /:root\[data-theme='dark'\]\s*\{([\s\S]*?)\}/.exec(sources[2] ?? '')?.[1] ?? '';
+	const systemDarkTheme = /:root:not\(\[data-theme='light'\]\)\s*\{([\s\S]*?)\}/.exec(
+		sources[2] ?? '',
+	)?.[1];
+	expect(systemDarkTheme?.trim()).toBe(darkTheme.trim());
 	const palette = Object.fromEntries(
 		Array.from(
 			darkTheme.matchAll(/--([\w-]+):\s*(#[\da-f]{6});/gi),

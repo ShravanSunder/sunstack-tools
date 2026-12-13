@@ -352,18 +352,38 @@ async function main(): Promise<number> {
 	}
 	if (command !== 'check') {
 		write(
-			'Usage: demistify check [--fix] [--render] [--no-diagrams] [--site-root <directory>] [--write] [--json] <page.html | directory …>\n       demistify check --hook\n       demistify embed <input.html> <output.html>\n       demistify open <page.html> [--site-root <directory>] [--no-browser]\n       demistify overview <source.html> <output.html>\n       demistify design --help\n       demistify brief <deliverable> [directory] [--site-root <directory>]\n       demistify initiative check [directory] [--site-root <directory>] [--write]\n       demistify initiative status [directory] [--site-root <directory>] [--json]\n       demistify initiative answer <review.md|-> [directory] [--site-root <directory>] [--decided-on <yyyy-mm-dd>] [--write]\n       demistify initiative add <choice|ruling|assumption> [directory] --namespace <initiative|project> --page <page.html> [--words <owner words>] [--author <alias>] [--site-root <directory>] [--write]',
+			'Usage: demistify check [--fix] [--render] [--no-diagrams] [--site-root <directory>] [--write] [--json] <page.html | directory …>\n       demistify check --hook\n       demistify prepare <collection-directory> (writes prepared pages in place)\n       demistify index <page.html …> (writes search data in place)\n       demistify embed <input.html> <output.html>\n       demistify open <page.html> [--site-root <directory>] [--no-browser]\n       demistify overview <source.html> <output.html>\n       demistify design --help\n       demistify brief <deliverable> [directory] [--site-root <directory>]\n       demistify initiative check [directory] [--site-root <directory>] [--write]\n       demistify initiative status [directory] [--site-root <directory>] [--json]\n       demistify initiative answer <review.md|-> [directory] [--site-root <directory>] [--decided-on <yyyy-mm-dd>] [--write]\n       demistify initiative add <choice|ruling|assumption> [directory] --namespace <initiative|project> --page <page.html> [--words <owner words>] [--author <alias>] [--site-root <directory>] [--write]',
 		);
 		return !command || ['--help', '-h', 'help'].includes(command) ? 0 : 1;
 	}
-	const flags = new Set(rest.filter((argument): boolean => argument.startsWith('--')));
+	const { values, positionals: files } = parseArgs({
+		args: rest,
+		allowPositionals: true,
+		options: {
+			fix: { type: 'boolean' },
+			render: { type: 'boolean' },
+			'no-diagrams': { type: 'boolean' },
+			'site-root': { type: 'string' },
+			write: { type: 'boolean' },
+			json: { type: 'boolean' },
+			hook: { type: 'boolean' },
+		},
+	});
+	const siteRoot = values['site-root'];
+	if (
+		values.render &&
+		(values.hook || !files.length || files.some((file) => !/\.html?$/i.test(file)))
+	)
+		throw new Error(
+			'check --render requires explicit HTML pages. List the files instead of a directory or hook.',
+		);
 	const optionsFor = (page: string): CheckOptions => ({
-		diagrams: !flags.has('--no-diagrams'),
+		diagrams: !values['no-diagrams'],
 		readSource: async (path: string): Promise<string | undefined> =>
 			readFile(resolve(dirname(page), path), 'utf8').catch((): undefined => undefined),
 	});
 
-	if (flags.has('--hook')) {
+	if (values.hook) {
 		const file = await readHookFile();
 		if (!file) return 0;
 		const source = await readFile(file, 'utf8');
@@ -376,21 +396,11 @@ async function main(): Promise<number> {
 		return 2;
 	}
 
-	const siteRootIndex = rest.indexOf('--site-root');
-	const siteRoot = siteRootIndex === -1 ? undefined : rest[siteRootIndex + 1];
-	if (siteRootIndex !== -1 && (!siteRoot || siteRoot.startsWith('--'))) {
-		write('Usage: demistify check --site-root <directory> <path …>');
-		return 1;
-	}
-	const files = rest.filter(
-		(argument, index): boolean =>
-			!argument.startsWith('--') && (siteRootIndex === -1 || index !== siteRootIndex + 1),
-	);
 	if (files.length === 0) {
 		write('Usage: demistify check <page.html | directory …>');
 		return 1;
 	}
-	const json = flags.has('--json');
+	const json = values.json;
 	const text = (line: string): void => {
 		if (!json) write(line);
 	};
@@ -401,7 +411,7 @@ async function main(): Promise<number> {
 	const treeReports = await Promise.all(
 		routes.trees.map(async (tree) => {
 			const directory = relative(process.cwd(), tree.directory) || '.';
-			const options = { siteRoot, write: flags.has('--write') };
+			const options = { siteRoot, write: values.write ?? false };
 			try {
 				const build =
 					tree.kind === 'initiative'
@@ -432,7 +442,7 @@ async function main(): Promise<number> {
 		routes.pages.map(async (file) => {
 			let source = await readFile(file, 'utf8');
 			let findings = await checkHtml(source, optionsFor(file));
-			if (flags.has('--fix') && findings.some((finding): boolean => finding.edit !== undefined)) {
+			if (values.fix && findings.some((finding): boolean => finding.edit !== undefined)) {
 				source = applyEdits(source, findings);
 				await writeFile(file, source);
 				findings = await checkHtml(source, optionsFor(file));
@@ -445,12 +455,12 @@ async function main(): Promise<number> {
 		errors += findings.filter((finding): boolean => finding.severity === 'error').length;
 		warnings += findings.filter((finding): boolean => finding.severity === 'warning').length;
 	}
-	const htmlFiles = files.filter((file): boolean => file.endsWith('.html'));
+
 	const renderFindings: { file: string; width: number; severity: string; message: string }[] = [];
-	if (flags.has('--render') && htmlFiles.length > 0) {
+	if (values.render) {
 		const { renderCheck } = await import('../src/node/render-check.ts');
 		try {
-			for (const finding of await renderCheck(process.cwd(), htmlFiles)) {
+			for (const finding of await renderCheck(process.cwd(), files)) {
 				const warning = finding.severity === 'warning';
 				renderFindings.push({
 					file: finding.file,

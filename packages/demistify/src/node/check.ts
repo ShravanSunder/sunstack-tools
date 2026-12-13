@@ -343,8 +343,12 @@ function breakdownProblemMessage(
 function cssProblems(css: string): string[] {
 	return css
 		.replace(/\/\*[\s\S]*?\*\//g, '')
-		.split(/[;{}]/)
-		.map((declaration): string => declaration.split(':')[0]?.trim().toLowerCase() ?? '')
+		.split(/[;}]/)
+		.map((part): string => {
+			// A selector (including a pseudo-class) precedes the last opening brace.
+			const declaration = part.slice(part.lastIndexOf('{') + 1);
+			return /^\s*([a-z-]+)\s*:/i.exec(declaration)?.[1]?.toLowerCase() ?? '';
+		})
 		.filter(
 			(property): boolean =>
 				/^[a-z-]+$/.test(property) && !property.startsWith('--') && !layoutProperty.test(property),

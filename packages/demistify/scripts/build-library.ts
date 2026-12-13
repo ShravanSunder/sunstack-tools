@@ -43,6 +43,13 @@ await build({
 		rolldownOptions: { output: { chunkFileNames: 'chunks/[name]-[hash].js' } },
 	},
 });
+// Both explicit dark mode and system dark mode consume the same palette.
+const darkTheme = await readFile(resolve(packageRoot, 'src/styles/dark-theme.css'), 'utf8');
+const systemDarkTheme = darkTheme.replace(
+	":root[data-theme='dark']",
+	":root:not([data-theme='light'])",
+);
+if (systemDarkTheme === darkTheme) throw new Error('Missing explicit dark theme selector.');
 const styles = await Promise.all(
 	[
 		'theme.css',
@@ -91,6 +98,9 @@ await writeFile(
 		linkedFontStyles('./fonts'),
 		await localPhosphorStyles('./Phosphor.woff2'),
 		...styles,
+		darkTheme,
+		`@media (prefers-color-scheme: dark) {
+${systemDarkTheme}}`,
 		...Object.values(readerEntityVisuals).map(
 			({ icon, color }) => `.ph-${icon} { --reader-icon-color: var(--${color}); }`,
 		),

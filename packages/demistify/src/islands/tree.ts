@@ -187,9 +187,11 @@ export class TreeIsland extends HTMLElement {
 	}
 
 	private async render(): Promise<void> {
+		// Comments can append controls while the Markdown module loads, obscuring bare text.
+		const source = readIslandSource(this) ?? '';
 		const { renderMarkdownContent } = await import('../render/markdown-content.ts');
 		const holder = document.createElement('div');
-		holder.innerHTML = renderMarkdownContent(readIslandSource(this) ?? '');
+		holder.innerHTML = renderMarkdownContent(source);
 		const list = holder.querySelector('ul, ol');
 		if (!list) {
 			reportIssue(this, 'ex-tree needs a Markdown list: "- item", children indented under it.');

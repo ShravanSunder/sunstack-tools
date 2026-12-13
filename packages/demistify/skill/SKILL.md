@@ -86,7 +86,11 @@ Use stable island IDs and meaningful document headings. Keep the small `ex-nav` 
 
 A card groups one named option, component or finding. A callout highlights a proposal, decision, risk, question or unverified outcome; a subject icon says what it concerns. A recommendation is not an owner's chosen option. Local optional detail uses `details`/`summary`, not a Walkthrough. Rich content may nest, but another frame must add meaning: a tabbed alternative containing a Flow rarely needs a large outer card around the Flow's own cards.
 
-Take accepted elements, attributes and values from this guide's references. For an editor or a lookup, the binding root also serves generated metadata beside `runtime.js` (for v1, `https://demistify.getagentstudio.dev/v1/custom-elements.json` and `html-custom-data.json`); it lists each element's own attributes, while some child attributes, such as a tab section's `label` and `icon`, live only in the references and the checker. A comparison's direct `section` attributes (`label`, `icon`, `tag`) are listed as a contextual `section` entry. The same root serves `compare-topics.schema.json`, the JSON Schema of the inline topic list in `ex-compare view="topics"`. Do not invent elements, tone names or CSS variants from a screenshot. Gallery browsing belongs on its own page: one `ex-gallery` directly inside `ex-document`, optionally after one h1. Put navigation and hidden path declarations beside the document; an explanation uses an ordinary picture or a link there. The matching authoring checker reports `gallery-page` for embedded or multiple galleries; runtime support for older compositions does not make them valid authoring.
+Take accepted elements, attributes and values from this guide's references. For an editor or a lookup, the binding root also serves generated metadata beside `runtime.js` (for v1, `https://demistify.getagentstudio.dev/v1/custom-elements.json` and `html-custom-data.json`); it lists each element's own attributes, while some child attributes, such as a tab section's `label` and `icon`, live only in the references and the checker. A comparison's direct `section` attributes (`label`, `icon`, `tag`) are listed as a contextual `section` entry. The same root serves `compare-topics.schema.json`, the JSON Schema of the inline topic list in `ex-compare view="topics"`. Do not invent elements, tone names or CSS variants from a screenshot.
+
+Use this binding’s references over older installed examples. Replace retired Story markup with [sections and native details](references/sections-and-map.md). For retired Explorer markup choose a [Tree](references/trees.md) or [Mermaid diagram](references/diagrams.md). Directory filters are generated from checked records. Do not hand-author their internal data.
+
+Gallery browsing belongs on its own page: one `ex-gallery` directly inside `ex-document`, optionally after one h1. Put navigation and hidden path declarations beside the document; an explanation uses an ordinary picture or a link there. The matching authoring checker reports `gallery-page` for embedded or multiple galleries; runtime support for older compositions does not make them valid authoring.
 
 Completion: facts occur once, navigation resolves to the intended content, and proposal/evidence labels are honest.
 
@@ -96,7 +100,7 @@ Run the CLI shipped at the page's library binding (Node 26+). Copy the exact CLI
 
 For **typed design sources**, keep the same CLI package prefix shown below and use `design check <project>` or `initiative check <initiative>` in place of `check /path/page.html`. The typed check validates prepared pages in memory and is the final lint command for those pages.
 
-For **ordinary standalone HTML**, use these raw HTML check examples:
+For **ordinary HTML**, pass files, for example `check pages/*.html`. Directory arguments select typed projects.
 
 <!-- Release staging binds the logical archive filename below to the built archive's content hash. -->
 
@@ -113,7 +117,9 @@ Choose the command by the result you need. Keep the same CLI prefix as above.
 | Validate a typed tree | `check ./project` | Checks the owning design or initiative once, including prepared pages. Add `--site-root` when needed and `--write` to write after all checks pass. |
 | Double-click a page with local Markdown | `embed index.source.html index.html` | Copies Markdown into a separate HTML file. Keep images and relative links beside it. Hosted runtime and styles still need internet access. |
 
-Fix errors in the source and rerun the check. Warnings are advice. For [double-click delivery](references/double-click.md), regenerate after Markdown changes and check the delivered HTML too. Embedding does not create an offline package.
+Check the exit status first. With `--json`, read the report when present. Invalid arguments, missing files and browser startup failures can instead return an error on stderr. For typed trees, read each report for stale generated views even when warnings are zero. Fix source errors before delivery. Warnings are advisory.
+
+For [double-click delivery](references/double-click.md), regenerate after Markdown changes and check the delivered HTML too. Embedding does not create an offline package.
 
 Routine document authoring ends with this source check. Do not install or launch Playwright, Chrome, another browser, a preview server or a device/theme matrix to certify shared components. Browser inspection is only for an explicit user request or diagnosing a concrete rendering/interaction defect; inspect the affected view only. Component regression verification belongs to library development. This workflow policy also governs the component references below.
 

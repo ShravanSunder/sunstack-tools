@@ -1,5 +1,7 @@
 # Agent-written explainers
 
+Start with the [component guide](component-guide/index.html) for current examples. The Explorer pages in rounds 9–14 and `integrated-review/explorer.html` preserve historical experiments. Their retired `ex-explorer` markup fails the current validator. Use [Trees and comparisons](component-guide/visuals.html) or [diagrams](component-guide/diagrams.html) for new pages.
+
 The early rounds were written by fresh Haiku-class subagents that read one guide and one fact brief from `apps/demistify-poc/briefs/`, with identical prompts. Pages are kept verbatim (excluded from formatting). After `pnpm build`, open `/experiments/agent-written/<round>/<page>.html` on the lab preview.
 
 | Round | Guide | Pages |

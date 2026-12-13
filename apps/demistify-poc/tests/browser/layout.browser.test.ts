@@ -683,3 +683,25 @@ test('bare Markdown section headings retain document margin rhythm and clear sou
 		true,
 	);
 });
+
+test('a bare Tree retains its list when a comment control arrives during Markdown loading', async (): Promise<void> => {
+	const { document: fixture } = await openFixture('layout');
+	const root = requiredElement(fixture, 'ex-document');
+	const tree = fixture.createElement('ex-tree');
+	tree.id = 'bare-source-tree';
+	tree.textContent = '- Keep the delivery contract\n  - Confirm expiry';
+	root.append(tree);
+	// Reproduce the order when Comments connects before the lazy Markdown import settles.
+	const control = fixture.createElement('button');
+	control.dataset['commentControl'] = '';
+	tree.append(control);
+	await expect
+		.poll((): string[] =>
+			Array.from(
+				tree.querySelectorAll('.ex-tree-label'),
+				(label) => label.textContent?.trim() ?? '',
+			),
+		)
+		.toEqual(['Keep the delivery contract', 'Confirm expiry']);
+	await expect.poll((): number => tree.querySelectorAll('button.ex-entity-comment').length).toBe(1);
+});

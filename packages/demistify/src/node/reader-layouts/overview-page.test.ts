@@ -32,7 +32,31 @@ test('compiled Initiative renders authored HTML in fixed positions and preserves
 			projects: {},
 			order: [],
 			work: { readyNow: [], needsPlan: [], blocksMost: [], builtNotAccepted: [] },
-			records: [],
+			records: [
+				{
+					id: 'initiative/D1',
+					kind: 'choice',
+					title: 'Check retention',
+					authority: { state: 'agent-decided' },
+					destination: { page: 'decision.html', fragment: 'initiative/D1' },
+				},
+				{
+					id: 'initiative/D2',
+					kind: 'choice',
+					title: 'Already reviewed',
+					authority: {
+						state: 'agent-decided',
+						ownerReview: { reviewedOn: '2026-12-01', href: 'review.html' },
+					},
+					destination: { page: 'decision.html', fragment: 'initiative/D2' },
+				},
+				{
+					id: 'initiative/D3',
+					kind: 'choice',
+					title: 'Unplaced question',
+					authority: { state: 'owner-open' },
+				},
+			],
 			deliverables: {},
 		}),
 	);
@@ -50,6 +74,10 @@ test('compiled Initiative renders authored HTML in fixed positions and preserves
 	expect(rendered).toMatch(
 		/<h1>Delivery review<\/h1>[\s\S]*An authored <em>introduction<\/em>[\s\S]*Core deliveries[\s\S]*Projects by initiative level[\s\S]*Rollout context[\s\S]*Pending decisions[\s\S]*Unchanged footer/u,
 	);
+	expect(rendered).toContain('decision.html#initiative%2FD1');
+	expect(rendered).toContain('Needs review');
+	expect(rendered).not.toContain('Already reviewed');
+	expect(rendered).not.toContain('Unplaced question');
 	expect(rendered).not.toContain('slot=');
 	expect(rendered).not.toContain('id="milestones"');
 	expect(await readFile(source, 'utf8')).toBe(html);

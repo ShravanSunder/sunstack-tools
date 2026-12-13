@@ -56,7 +56,9 @@ async function directoryTree(path: string): Promise<Omit<TypedCheckTarget, 'inpu
 	const directory = resolve(path);
 	if (await isFile(join(directory, 'initiative.ts'))) return { kind: 'initiative', directory };
 	if (await isFile(join(directory, 'design.ts'))) return { kind: 'design', directory };
-	throw new Error(`${path} has no initiative.ts or design.ts to check.`);
+	throw new Error(
+		`${path} has no initiative.ts or design.ts to check. For ordinary pages, pass the HTML files explicitly (for example, check pages/*.html).`,
+	);
 }
 
 /**
