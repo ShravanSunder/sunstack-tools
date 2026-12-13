@@ -287,7 +287,9 @@ fn match_document(
                     };
                     (name, node.range())
                 }
-                MetaVariable::MultiCapture(name) => {
+                // Relational rules also store internal label spans in the multi-match map.
+                // Only user-bindable names belong in the public capture set.
+                MetaVariable::MultiCapture(name) if name != "secondary" => {
                     let nodes = env.get_multiple_matches(&name);
                     let (Some(first), Some(last)) = (nodes.first(), nodes.last()) else {
                         continue;

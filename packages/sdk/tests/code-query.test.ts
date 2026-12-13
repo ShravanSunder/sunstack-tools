@@ -97,7 +97,7 @@ void test('a structural matcher selects the call through a comment and excludes 
 						has: {
 							field: 'arguments',
 							kind: 'arguments',
-							has: { nthChild: 1 },
+							has: { nthChild: 1, pattern: '$ARG' },
 							not: { has: { nthChild: 2 } },
 						},
 					},
@@ -110,4 +110,7 @@ void test('a structural matcher selects the call through a comment and excludes 
 		result.matches.map((hit) => hit.text),
 		['fetch /* x */ (a)'],
 	);
+	assert.deepEqual(result.matches[0]?.captures, {
+		ARG: { text: 'a', byte_start: 15, byte_end: 16 },
+	});
 });
