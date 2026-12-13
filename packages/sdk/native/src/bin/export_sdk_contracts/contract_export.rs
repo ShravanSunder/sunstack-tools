@@ -542,6 +542,7 @@ pub fn export() -> Result<Exported, Box<dyn Error>> {
             .register::<InspectRequest>()
             .register::<DeserializationOutcome>()
             .register::<sunstack_evidence::EvidenceLanguage>()
+            .register::<sunstack_evidence::code_query::QueryOutcome>()
             .register::<sunstack_evidence::EvidencePlanInput>()
             .register::<sunstack_evidence::EvidencePlanOutcome>()
             .register::<sunstack_rules::RulePreviewOutcome>()

@@ -15,6 +15,8 @@ pub struct CommandLine {
 
 #[derive(Subcommand)]
 pub enum RunnerCommand {
+    /// Find ast-grep matches and named captures as JSON, without a lint project or model.
+    Query(Box<super::query_command::QueryArguments>),
     /// Lint a repository using sunstack.lint.json.
     Lint(Box<LintArguments>),
     /// Execute one native JSON request from standard input.

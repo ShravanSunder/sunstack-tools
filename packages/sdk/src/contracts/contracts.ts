@@ -307,6 +307,22 @@ export type ChunkSettings = {
 	max_chunk_bytes: bigint;
 };
 
+export type CodeCapture = {
+	text: string;
+	byte_start: number;
+	byte_end: number;
+};
+
+export type CodeMatch = {
+	path: string;
+	content_identity: string;
+	line: number;
+	text: string;
+	byte_start: number;
+	byte_end: number;
+	captures: { [key in string]: CodeCapture };
+};
+
 export type CombineStepWire = {
 	uncertain?: RouteWire | null;
 	combine: { [key in QuestionName]: number };
@@ -2420,6 +2436,20 @@ export type QueryBounds = {
 	requested_hops: bigint;
 	windows: ResolvedTimeWindow[];
 };
+
+export type QueryLimits = {
+	max_files?: number;
+	max_file_bytes?: number;
+	max_total_bytes?: number;
+	max_matches?: number;
+};
+
+export type QueryOutcome =
+	| { kind: 'complete'; files_scanned: number; matches: CodeMatch[]; limits: QueryLimits }
+	| { kind: 'no_files'; limits: QueryLimits }
+	| { kind: 'invalid'; reason: string }
+	| { kind: 'incomplete'; reason: string; files_scanned: number; limits: QueryLimits }
+	| { kind: 'cancelled' };
 
 export type QueryPath = { kind: 'exact'; path: string } | { kind: 'glob'; pattern: string };
 
