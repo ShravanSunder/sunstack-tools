@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
 
 import { routeCheckTargets } from './check-routing.ts';
+import { checkHtml } from './check.ts';
 
 const run = promisify(execFile);
 const cli = fileURLToPath(new URL('../../bin/demistify.ts', import.meta.url));
@@ -175,4 +176,37 @@ it('a project page routes to its enclosing initiative, once per tree', async ():
 	} finally {
 		await rm(root, { recursive: true, force: true });
 	}
+});
+
+it('rejects unknown check flags and render requests without explicit pages', async (): Promise<void> => {
+	const root = await mkdtemp(join(tmpdir(), 'demistify-check-options-'));
+	try {
+		const page = join(root, 'plain.html');
+		await writeFile(page, plainPage);
+		const misspelled = run(process.execPath, [cli, 'check', page, '--renderr']);
+		await expect(misspelled).rejects.toMatchObject({ code: 1 });
+		await expect(misspelled).rejects.toHaveProperty('stderr', expect.stringContaining('--renderr'));
+		await expect(run(process.execPath, [cli, 'check', root, '--render'])).rejects.toThrow(
+			'--render',
+		);
+		await expect(
+			run(process.execPath, [cli, 'check', page, '--json', '--writ']),
+		).rejects.toMatchObject({ code: 1 });
+	} finally {
+		await rm(root, { recursive: true, force: true });
+	}
+});
+
+it('checks declarations without treating type selectors as style properties', async (): Promise<void> => {
+	const html = plainPage
+		.replace(
+			'</head>',
+			'<style>figure {margin:0} img {max-width:100%} @media (min-width:640px) { a:hover {color:red} }</style></head>',
+		)
+		.replace('<p>', '<p style="padding:0; font-size:20px">');
+	const warnings = (await checkHtml(html)).filter((finding) => finding.rule === 'styling');
+	expect(warnings.map((finding) => finding.message)).toEqual([
+		expect.stringContaining('sets color;'),
+		expect.stringContaining('sets font-size;'),
+	]);
 });

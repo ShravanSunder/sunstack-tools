@@ -3,11 +3,7 @@ import { basename, dirname, relative, resolve, sep } from 'node:path';
 
 import { parseDeliverablesView, type CoreDeliverableView } from '../../core/deliverables-view.ts';
 import { readerPageKindIcon, type ReaderEntityIcon } from '../../core/icons.ts';
-import {
-	parseInitiativeView,
-	projectDecisions,
-	type InitiativeView,
-} from '../../core/initiative-view.ts';
+import { parseInitiativeView, type InitiativeView } from '../../core/initiative-view.ts';
 import {
 	parseProjectOverviewView,
 	projectOverviewFilename,
@@ -264,34 +260,19 @@ export async function loadInitiativeOverview(
 				scopeChips: workLogMetadataChips(view, log),
 			});
 	}
-	const decisions = projectDecisions(view.records).flatMap(({ record, status }) => {
-		const needsReview =
-			record.authority?.state === 'agent-decided' && !record.authority['ownerReview'];
-		if (!record.destination || status === 'Superseded' || (status !== 'Open' && !needsReview))
-			return [];
-		const { page, fragment } = record.destination;
+	const pending = decisionDirectoryRecords(view).flatMap((record) => {
+		if (record.status !== 'Open' && record.status !== 'Needs review') return [];
+		// Without directories the overview can only link decisions placed on a page.
+		if (!view.directories && !record.href) return [];
 		return [
 			{
-				title: `${record.id} · ${record.title}`,
-				href: `${href(page)}#${encodeURIComponent(fragment)}`,
-				status: status === 'Open' ? ('Open' as const) : ('Needs review' as const),
+				title: record.title,
+				status: record.status,
+				...(view.directories && { scopeChips: decisionScopeChips(view, record) }),
+				...(record.href && { href: href(record.href) }),
 			},
 		];
 	});
-	const pending = view.directories
-		? decisionDirectoryRecords(view).flatMap((record) =>
-				record.status === 'Open' || record.status === 'Needs review'
-					? [
-							{
-								title: record.title,
-								status: record.status,
-								scopeChips: decisionScopeChips(view, record),
-								...(record.href && { href: href(record.href) }),
-							},
-						]
-					: [],
-			)
-		: decisions;
 	return { projects, milestones, decisions: pending, workLogs: [...workLogs.values()] };
 }
 

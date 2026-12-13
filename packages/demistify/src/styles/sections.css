@@ -3,16 +3,6 @@
 	--surface-record: var(--surface-code);
 	--section-heading-fill: color-mix(in srgb, var(--ink) 6%, var(--surface-document-card));
 }
-@media (prefers-color-scheme: dark) {
-	:root:not([data-theme='light']) {
-		--surface-document-card: color-mix(in srgb, var(--surface-page) 99%, #fff);
-		--surface-record: color-mix(in srgb, var(--surface-content) 75%, var(--surface-page));
-	}
-}
-:root[data-theme='dark'] {
-	--surface-document-card: color-mix(in srgb, var(--surface-page) 99%, #fff);
-	--surface-record: color-mix(in srgb, var(--surface-content) 75%, var(--surface-page));
-}
 ex-section {
 	--section-padding: var(--space-5);
 	--section-heading-fill: color-mix(

@@ -20,7 +20,7 @@ Keep `<ex-nav></ex-nav>` on the page even when it has only one path and no colle
 
 Each path needs a stable ID, reader-facing title and short description. One step is valid; multiple paths may reuse the same destination. Steps use `open="sidebar"` or `open="modal"` only when inspection helps. Keep narration about the destination, not implementation details.
 
-Step narration supports focused Markdown: a bold lead, paragraphs, short lists, emphasis, links and inline code. Use an optional curated `icon` to name the step's subject. The player uses regular 18px prose and reserves space for its measured height. Keep document headings, images, tables, diagrams and large code in the target; narration does not create another document hierarchy. Authored HTML remains literal text, and executable link protocols are not enabled.
+Step narration supports focused Markdown: a bold lead, paragraphs, short lists, emphasis, links and inline code. Use an optional curated `icon` to name the step's subject. The player uses the shared prose size and reserves space for its measured height. Keep document headings, images, tables, diagrams and large code in the target; narration does not create another document hierarchy. Authored HTML remains literal text, and executable link protocols are not enabled.
 
 ```html
 <ex-step to="composition" icon="path"><script type="text/markdown">
