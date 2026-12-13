@@ -7,6 +7,7 @@ on:
     paths:
       - 'crates/**'
       - 'packages/sdk/**'
+      - 'scripts/verify/sunstack-rule/sdk/portable-query.mts'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'rust-toolchain.toml'
@@ -20,6 +21,7 @@ on:
     paths:
       - 'crates/**'
       - 'packages/sdk/**'
+      - 'scripts/verify/sunstack-rule/sdk/portable-query.mts'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'rust-toolchain.toml'
@@ -159,6 +161,16 @@ jobs:
         id: package-checks
         background: true
         run: node packages/sdk/scripts/check-packages.ts --tarballs "$PWD/candidate" > candidate/package-checks.json
+      - name: Exercise TypeScript queries with Wasm and no native addon
+        shell: bash
+        run: |
+          folder="$RUNNER_TEMP/wasm-consumer"
+          mkdir -p "$folder"
+          cp scripts/verify/sunstack-rule/sdk/portable-query.mts "$folder/"
+          echo '{"private":true,"type":"module"}' > "$folder/package.json"
+          npm install --prefix "$folder" --ignore-scripts --omit=optional --no-audit --no-fund "$PWD"/candidate/sunstack-sdk-[0-9]*.tgz @ast-grep/wasm@0.51.0 web-tree-sitter@0.26.3 tree-sitter-typescript@0.23.2 @types/node@26.6.5
+          pnpm exec tsc --ignoreConfig --strict --target es2024 --module nodenext --noEmit --types node --typeRoots "$folder/node_modules/@types" "$folder/portable-query.mts"
+          node "$folder/portable-query.mts"
       - name: Wait for package checks
         wait-all:
       - uses: actions/upload-artifact@v4
