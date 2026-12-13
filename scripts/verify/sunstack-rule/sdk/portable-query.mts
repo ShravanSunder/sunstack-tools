@@ -21,6 +21,8 @@ assert.deepEqual(await query({ sources, match }), {
 	kind: 'invalid',
 	reason: 'unsupported_language',
 });
+const cappedScope = { sources, match, limits: { max_files: 1 } };
+assert.deepEqual(await query(cappedScope), { kind: 'invalid', reason: 'unsupported_language' });
 await wasm.registerDynamicLanguage({
 	typescript: {
 		libraryPath: fileURLToPath(
@@ -28,6 +30,20 @@ await wasm.registerDynamicLanguage({
 		),
 	},
 });
+assert.deepEqual(await query({ ...cappedScope, sources: [...sources, ...sources] }), {
+	kind: 'invalid',
+	reason: 'invalid_source',
+});
+assert.deepEqual(
+	await query({
+		...cappedScope,
+		match: { language: 'TypeScript', rule: { kind: 'missing_syntax_node_kind' } },
+	}),
+	{ kind: 'invalid', reason: 'invalid_selector' },
+);
+const tooMany = await query(cappedScope);
+assert.equal(tooMany.kind, 'incomplete');
+assert.equal(tooMany.reason, 'evidence_limit');
 const pending = query({ sources, match });
 sources[0]?.bytes.fill(0);
 const result = await pending;
@@ -77,7 +93,7 @@ const structured = await query({
 					has: {
 						field: 'arguments',
 						kind: 'arguments',
-						has: { nthChild: 1, pattern: '$ARG' },
+						has: { nthChild: 1n, pattern: '$ARG' },
 						not: { has: { nthChild: 2 } },
 					},
 				},

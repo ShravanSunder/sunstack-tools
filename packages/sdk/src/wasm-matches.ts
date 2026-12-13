@@ -65,7 +65,11 @@ function captureNames(match: CodeSelector): Set<string> {
 	// Wasm exposes lookup by name, but no iterator over the bindings. Ask for
 	// every possible variable, retaining only bindings returned by ast-grep.
 	const names = new Set<string>();
-	const serialized = JSON.stringify(match);
+	// Only strings can contain capture names. Keep bigint positions intact
+	// for the parser and omit them from this search.
+	const serialized = JSON.stringify(match, (_key, value: unknown) =>
+		typeof value === 'bigint' ? undefined : value,
+	);
 	for (const group of serialized.matchAll(/\$+([A-Z][A-Z_0-9]*)/gu))
 		if (group[1]) names.add(group[1]);
 	return names;

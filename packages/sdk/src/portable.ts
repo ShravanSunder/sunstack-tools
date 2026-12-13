@@ -73,7 +73,7 @@ export function createPortableQuery(
 				(typeof request.match.pattern !== 'string' || !request.match.pattern.trim()))
 		)
 			return invalid('invalid_selector');
-		if (request.sources.length > limits.max_files) return incomplete('evidence_limit', 0);
+		const overFileLimit = request.sources.length > limits.max_files;
 		const encoder = new TextEncoder();
 		const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 		const names = new Set<string>();
@@ -90,7 +90,7 @@ export function createPortableQuery(
 			)
 				return invalid('invalid_source');
 			names.add(path);
-			ordered.push({ path, key: encoder.encode(path), bytes: source.bytes });
+			if (!overFileLimit) ordered.push({ path, key: encoder.encode(path), bytes: source.bytes });
 		}
 		ordered.sort((left, right) => compareBytes(left.key, right.key));
 		const matches: CodeMatch[] = [];
@@ -114,6 +114,7 @@ export function createPortableQuery(
 					: 'invalid_selector',
 			);
 		}
+		if (overFileLimit) return incomplete('evidence_limit', 0);
 		if (!ordered.length) return { kind: 'no_files', limits };
 		// Freeze the selected bytes before the first asynchronous digest. A later
 		// mutation by the caller must not affect this invocation.
