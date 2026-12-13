@@ -194,6 +194,7 @@ assert.ok(
 );
 
 const exampleFiles = [
+	'query-code.ts',
 	'inline-configuration.ts',
 	'load-and-edit.ts',
 	'mechanical-run.ts',
@@ -267,6 +268,21 @@ step({
 	label: 'typecheck',
 	command: join(consumer, 'node_modules', '.bin', 'tsc'),
 	args: ['-p', 'tsconfig.json'],
+});
+
+const queryRoot = join(consumer, 'query-root');
+mkdirSync(join(queryRoot, 'src'), { recursive: true });
+writeFileSync(join(queryRoot, 'src', 'panel.ts'), '/* 🌳 */ fetch(a,); fetch(b);\n');
+writeFileSync(join(queryRoot, 'src', 'client.ts'), 'fetch(allowed);\n');
+const queryOutput = step({
+	label: 'query-code',
+	command: process.execPath,
+	args: ['query-code.ts', queryRoot],
+});
+assert.deepEqual(JSON.parse(queryOutput), {
+	files: 2,
+	arguments: ['allowed', 'a', 'b'],
+	findings: ['src/panel.ts:1', 'src/panel.ts:1'],
 });
 
 // Exercise the shipped standalone instruction with this consumer's tsconfig

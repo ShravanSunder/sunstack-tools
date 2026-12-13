@@ -83,3 +83,43 @@ async fn disabled_store_refuses_explicit_saving_without_exposing_the_key() {
     assert!(!String::from_utf8_lossy(&output.stderr).contains("SYNTHETIC_EXPLICIT_SAVE"));
     assert!(!String::from_utf8_lossy(&output.stdout).contains("SYNTHETIC_EXPLICIT_SAVE"));
 }
+
+#[tokio::test]
+async fn query_uses_exact_capture_spans_and_distinguishes_missing_scope() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join("app.ts"), "/* 🌍 */ fetch(a,); fetch(b);").unwrap();
+    let root = root.path().to_str().unwrap();
+    for (scope, pattern, exit, kind) in [
+        ("*.ts", "fetch($ARG)", 0, "complete"),
+        ("*.ts", "absent($ARG)", 0, "complete"),
+        ("*.rs", "fetch($ARG)", 3, "no_files"),
+        ("../*.ts", "fetch($ARG)", 2, "invalid"),
+    ] {
+        let output = invoke(&[
+            "query",
+            "--root",
+            root,
+            "-l",
+            "TypeScript",
+            "-p",
+            pattern,
+            scope,
+        ])
+        .await;
+        assert_eq!(output.status.code(), Some(exit), "{output:?}");
+        let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(value["kind"], kind);
+        if kind == "complete" {
+            assert_eq!(value["files_scanned"], 1);
+            if pattern.starts_with("fetch") {
+                assert_eq!(
+                    value["matches"][0]["captures"]["ARG"],
+                    serde_json::json!({"text":"a","byte_start":17,"byte_end":18})
+                );
+                assert_eq!(value["matches"][1]["captures"]["ARG"]["text"], "b");
+            } else {
+                assert_eq!(value["matches"], serde_json::json!([]));
+            }
+        }
+    }
+}

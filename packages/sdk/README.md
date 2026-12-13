@@ -38,6 +38,75 @@ and suitable `skills/**/SKILL.md` input.
 Type checking is a separate step from running: `node file.ts` strips types and does
 not check them. Run `tsc --noEmit` (TypeScript 7) to check a consumer.
 
+## Query code and enforce a static rule
+
+Use `query` to inspect a repository without a lint config, model or credentials.
+Use `forbid` to turn the **same returned matches** into findings without another
+read or scan. The runnable [query example](examples/query-code.ts) takes an absolute root.
+
+```ts
+import { query, forbid } from '@sunstack/sdk';
+
+const result = await query({
+	root: process.cwd(),
+	files: ['src/**/*.ts'],
+	match: { language: 'TypeScript', pattern: 'fetch($ARG)' },
+});
+if (result.kind === 'complete') {
+	console.log(result.files_scanned);
+	for (const hit of result.matches) {
+		const arg = hit.captures['ARG'];
+		console.log(hit.path, hit.line, arg?.text, arg?.byte_start, arg?.byte_end);
+	}
+}
+const check = forbid(result, { message: 'Use the shared client.', except: ['src/client.ts'] });
+if (check.kind === 'complete') console.log(check.findings);
+else console.error(check); // No pass on empty, incomplete or failed work.
+```
+
+The command-line equivalent is `sunstack query -l TypeScript -p 'fetch($ARG)' 'src/**/*.ts'`.
+Keep the single quotes. Captures use names without the dollar sign. Locations are
+one-based lines and half-open UTF-8 byte offsets into the original file, identified
+by SHA-256 in `content_identity`. Read `arg.text` directly. For `fetch(a,)` it
+is `a`. For a sequence like `fetch($$$ARGS)` the span includes the inner separators
+and trivia. An unbound name is absent. Each finding includes the complete match.
+Exceptions are exact root-relative paths. Only a completed scan can produce findings.
+
+A pattern describes syntax, not all possible spellings or resolved symbols.
+For example, a comment between `fetch` and `(` can prevent a pattern match.
+Use a structured rule to select direct calls with one named argument child even
+with such a comment. This example selects calls without binding a named argument.
+
+```ts
+const match = {
+	language: 'TypeScript',
+	rule: {
+		kind: 'call_expression',
+		all: [
+			{ has: { field: 'function', kind: 'identifier', regex: '^fetch$' } },
+			{
+				has: {
+					field: 'arguments',
+					kind: 'arguments',
+					has: { nthChild: 1 },
+					not: { has: { nthChild: 2 } },
+				},
+			},
+		],
+	},
+} as const;
+```
+
+Supply exactly one pattern or rule. Use relative globs and an absolute root.
+The native query uses repository ignore rules, skips symlinks and deduplicates
+overlaps. `complete` with zero matches means files were scanned. `no_files`
+means the scope selected none. Handle `incomplete`, `invalid`, `cancelled` and
+`failed` separately. Pass an optional second argument `{ signal }` to `query`.
+Positive integer `limits` default to `max_files: 2000`, `max_file_bytes: 1048576`,
+`max_total_bytes: 67108864` and `max_matches: 10000`. Reaching a limit that prevents
+completion returns incomplete with the count of fully scanned files. No partial list
+is presented as a final answer.
+
 ## Evaluate rules over code and conversations
 
 Import `@sunstack/sdk/rules` to admit a rule set, inspect native evidence, preview exact model requests, or evaluate a document or conversation in one call. Use `codex_rollout_jsonl` for Codex and `claude_code_jsonl` for Claude Code. The packaged recipe includes both a TypeScript document and a Codex rollout. [General rules example](examples/general-rules.md)

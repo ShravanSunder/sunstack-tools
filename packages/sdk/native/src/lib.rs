@@ -371,6 +371,20 @@ pub fn evaluate_rules<'env>(
     })
 }
 
+/// Run an offline code query with this invocation's cancellation token.
+#[napi]
+pub fn query_code<'env>(
+    env: &'env Env,
+    input_json: String,
+    cancellation: &CallCancellation,
+) -> napi::Result<PromiseRaw<'env, String>> {
+    let token = cancellation.token.clone();
+    env.spawn_future(async move {
+        let result = sunstack_evidence::code_query::execute_json(&input_json, token).await;
+        Ok(encode(&result))
+    })
+}
+
 /// Read general evidence without provider access.
 #[napi]
 pub fn inspect_evidence<'env>(

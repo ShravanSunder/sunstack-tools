@@ -159,7 +159,7 @@ impl Preparation {
         )
     }
 }
-fn resolve_query_paths(
+pub(super) fn resolve_query_paths(
     binding: &RepositoryBinding,
     queries: &[QueryPath],
     include_ignored: bool,

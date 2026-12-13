@@ -861,6 +861,19 @@ export const wideIntegerDefinitions = {
 			},
 		},
 	},
+	CodeMatch: {
+		generics: [],
+		shape: {
+			object: {
+				captures: {
+					map: {
+						arguments: {},
+						ref: 'CodeCapture',
+					},
+				},
+			},
+		},
+	},
 	CombineStepWire: {
 		generics: [],
 		shape: {
@@ -5262,6 +5275,43 @@ export const wideIntegerDefinitions = {
 					},
 				},
 			},
+		},
+	},
+	QueryOutcome: {
+		generics: [],
+		shape: {
+			union: [
+				{
+					object: {
+						limits: {
+							arguments: {},
+							ref: 'QueryLimits',
+						},
+						matches: {
+							list: {
+								arguments: {},
+								ref: 'CodeMatch',
+							},
+						},
+					},
+				},
+				{
+					object: {
+						limits: {
+							arguments: {},
+							ref: 'QueryLimits',
+						},
+					},
+				},
+				{
+					object: {
+						limits: {
+							arguments: {},
+							ref: 'QueryLimits',
+						},
+					},
+				},
+			],
 		},
 	},
 	QuestionBinding: {
