@@ -108,13 +108,13 @@ export class MermaidIsland extends HTMLElement {
 			assignDiagramFragments(this);
 			sizeDiagram(this);
 			linkDiagramElements(this);
+			installIslandInspector(this);
 			const svg = this.querySelector(':scope > svg');
 			if (svg instanceof SVGSVGElement) {
 				colorPreparedDiagram(svg);
 				traceDiagram(svg);
 				this.observeScrollWidth(svg);
 			}
-			installIslandInspector(this);
 			return;
 		}
 		if (this.renderPromise) return;
@@ -211,12 +211,12 @@ export class MermaidIsland extends HTMLElement {
 			sizeDiagram(this);
 			checkDiagram(this, sourceText);
 			linkDiagramElements(this);
+			installIslandInspector(this);
 			const svg = this.querySelector(':scope > svg');
 			if (svg instanceof SVGSVGElement) {
 				traceDiagram(svg);
 				this.observeScrollWidth(svg);
 			}
-			installIslandInspector(this);
 			this.dispatchEvent(new Event('island-ready', { bubbles: true }));
 		} catch (error) {
 			this.textContent = `Mermaid could not render: ${String(error)}`;

@@ -15,8 +15,43 @@ export class StructuralIsland extends HTMLElement {
 }
 export class GridIsland extends HTMLElement {}
 export class DocumentIsland extends StructuralIsland {
+	private readonly tableTabStops = new WeakSet<HTMLTableElement>();
+	private readonly tableSize = new ResizeObserver((entries) => {
+		for (const { target } of entries) {
+			if (!(target instanceof HTMLTableElement)) continue;
+			const scrollable =
+				target.clientWidth > 0 &&
+				target.scrollWidth > target.clientWidth + 1 &&
+				getComputedStyle(target).overflowX === 'auto';
+			if (scrollable && !target.hasAttribute('tabindex')) {
+				target.tabIndex = 0;
+				this.tableTabStops.add(target);
+			} else if (!scrollable && this.tableTabStops.delete(target) && target.tabIndex === 0)
+				target.removeAttribute('tabindex');
+		}
+	});
+	private readonly tableChanges = new MutationObserver((changes) => {
+		for (const change of changes) {
+			for (const node of [...change.removedNodes, ...change.addedNodes]) {
+				if (!(node instanceof Element)) continue;
+				for (const table of node instanceof HTMLTableElement
+					? [node]
+					: node.querySelectorAll('table')) {
+					if (this.contains(table)) this.tableSize.observe(table);
+					else this.tableSize.unobserve(table);
+				}
+			}
+		}
+	});
+	disconnectedCallback(): void {
+		this.tableSize.disconnect();
+		this.tableChanges.disconnect();
+	}
+
 	override connectedCallback(): void {
 		captureReviewDocument(this);
+		for (const table of this.querySelectorAll('table')) this.tableSize.observe(table);
+		this.tableChanges.observe(this, { subtree: true, childList: true });
 		queueMicrotask(installDefaultComments);
 		adoptBareMarkdown(this);
 		const content = Array.from(this.children).filter(

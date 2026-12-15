@@ -200,7 +200,9 @@ table:not(.tbl table, .ex-table-scroll table) {
 		table:not(
 			.tbl table,
 			.ex-table-scroll table,
-			ex-document :not(section, article, main, div, details, ex-markdown) *
+			ex-document
+				:not(section, article, main, div, details, ex-markdown, ex-section, ex-section-item)
+				*
 		) {
 		display: block;
 		max-width: 100%;

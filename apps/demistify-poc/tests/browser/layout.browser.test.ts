@@ -183,12 +183,32 @@ test('a wide native table scrolls without widening the phone document or moving 
 	expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(391);
 	expect(table.parentElement).toBe(root);
 	expect(table.scrollWidth).toBeGreaterThan(table.clientWidth);
+	await expect.poll(() => table.getAttribute('tabindex')).toBe('0');
+	table.focus();
+	await userEvent.keyboard('{ArrowRight}');
+	await expect.poll(() => table.scrollLeft).toBeGreaterThan(0);
 	table.scrollLeft = table.scrollWidth;
 	expect(table.scrollLeft).toBeGreaterThan(0);
 	expect(requiredElement(table, 'td:last-child').getBoundingClientRect().right).toBeLessThanOrEqual(
 		390,
 	);
 	await page.screenshot({ path: browserScreenshotPath('phone-native-table.png') });
+	const section = fixture.createElement('ex-section');
+	section.id = 'delivery-section';
+	section.setAttribute('title', 'Delivery');
+	const item = fixture.createElement('ex-section-item');
+	item.setAttribute('section', section.id);
+	const nested = fixture.createElement('table');
+	nested.innerHTML = table.innerHTML;
+	nested.tabIndex = -1;
+	item.append(nested);
+	section.append(item);
+	root.append(section);
+	expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(391);
+	expect(nested.scrollWidth).toBeGreaterThan(nested.clientWidth);
+	await page.viewport(1400, 900);
+	await expect.poll(() => table.hasAttribute('tabindex')).toBe(false);
+	expect(nested.tabIndex).toBe(-1);
 });
 
 test.each(['light', 'dark'])(
