@@ -86,6 +86,6 @@ flowchart TD
 
 Good: the node retains its identity and responsibility on meaningful lines, while the document explains the complete validation rules. Bad: one paragraph-wide node label, or missing constraints after shortening it. This example establishes flowchart label syntax; other families follow their own supported grammar.
 
-Entity–relationship diagrams fit the page width so the reader can see the whole schema. Other diagrams retain the 16px text floor and scroll locally when needed. In Fullscreen, the **Read labels** icon (Aa) jumps to readable text size and **Reset zoom** returns to the fitted view. Use Canvas for a rich view and avoid fixed heights or clipping that hide nodes, legends or labels.
+Entity–relationship diagrams fit the page width so the reader can see the whole schema. On phones, wide standalone flowcharts open fitted. Choose **Read labels** to scroll at readable size and **Fit diagram** to return to the overview. Diagrams in comparisons and tabs keep local scrolling. With enlargement disabled, the inline diagram keeps its readable size. In Fullscreen, the **Read labels** icon (Aa) jumps to readable text size and **Reset zoom** returns to the fitted view. Use Canvas for a rich view and avoid fixed heights or clipping that hide nodes, legends or labels.
 
 The source checker catches supported syntax and selected render errors. Browser inspection is reserved for a requested visual review or a reported rendering defect, not every authored diagram.

@@ -137,12 +137,38 @@ export class MermaidIsland extends HTMLElement {
 	private observeScrollWidth(svg: SVGSVGElement): void {
 		if (this.closest('[data-inspector-content]')) return;
 		this.scrollObserver?.disconnect();
+		const readableWidth = Number.parseFloat(svg.style.getPropertyValue('--diagram-readable-width'));
+		const standaloneFlow =
+			svg.querySelector('g.node') &&
+			!this.closest('ex-compare, ex-tabs, [data-inspector-copy], .ex-inspect-body');
+		let toggle = this.querySelector<HTMLButtonElement>(
+			':scope > .ex-inspect-controls > .ex-diagram-fit',
+		);
 		const update = (): void => {
 			// Fullscreen temporarily moves the live SVG out of its original scroller.
+			if (svg.parentElement !== this) return;
+			if (standaloneFlow && readableWidth > this.clientWidth + 1 && this.clientWidth > 0) {
+				const controls = this.querySelector(':scope > .ex-inspect-controls');
+				if (controls && !toggle) {
+					const button = document.createElement('button');
+					button.type = 'button';
+					button.className = 'ex-diagram-fit';
+					button.textContent = 'Read labels';
+					button.addEventListener('click', () => {
+						const reading = this.classList.toggle('ex-reading-labels');
+						this.scrollLeft = 0;
+						button.textContent = reading ? 'Fit diagram' : 'Read labels';
+					});
+					controls.prepend(button);
+					toggle = button;
+				}
+			} else if (toggle) {
+				toggle.remove();
+				toggle = null;
+				this.classList.remove('ex-reading-labels');
+			}
 			const overflows =
-				this.clientWidth > 0 &&
-				svg.parentElement === this &&
-				svg.getBoundingClientRect().width > this.clientWidth + 1;
+				this.clientWidth > 0 && svg.getBoundingClientRect().width > this.clientWidth + 1;
 			if (overflows) {
 				if (!this.scrollHint) {
 					const hint = document.createElement('span');
