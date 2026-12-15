@@ -206,6 +206,18 @@ test('a wide native table scrolls without widening the phone document or moving 
 	root.append(section);
 	expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(391);
 	expect(nested.scrollWidth).toBeGreaterThan(nested.clientWidth);
+	const live = fixture.createElement('table');
+	const cell = live.insertRow().insertCell();
+	const value = fixture.createTextNode('Short');
+	cell.append(value);
+	root.append(live);
+	const initialWidth = live.clientWidth;
+	expect(live.scrollWidth).toBe(initialWidth);
+	value.data = 'UnbrokenIdentifier'.repeat(12);
+	await expect.poll(() => live.getAttribute('tabindex')).toBe('0');
+	expect(live.clientWidth).toBe(initialWidth);
+	cell.textContent = 'Short';
+	await expect.poll(() => live.hasAttribute('tabindex')).toBe(false);
 	await page.viewport(1400, 900);
 	await expect.poll(() => table.hasAttribute('tabindex')).toBe(false);
 	expect(nested.tabIndex).toBe(-1);
