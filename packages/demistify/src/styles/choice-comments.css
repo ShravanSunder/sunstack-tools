@@ -531,7 +531,9 @@ body:has(.ex-review-document:active) > .ex-selection-comment {
 		inset-inline-start: auto;
 		inset-inline-end: var(--space-2);
 	}
-	.ex-review-document ex-mermaid.ex-inspectable.ex-comment-target > .ex-inspect-controls {
+	.ex-review-document
+		ex-mermaid.ex-inspectable.ex-comment-target
+		> .ex-inspect-controls:not(:has(.ex-diagram-fit)) {
 		opacity: 0;
 		pointer-events: none;
 	}

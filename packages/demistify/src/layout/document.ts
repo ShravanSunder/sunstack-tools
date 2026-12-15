@@ -15,8 +15,53 @@ export class StructuralIsland extends HTMLElement {
 }
 export class GridIsland extends HTMLElement {}
 export class DocumentIsland extends StructuralIsland {
+	private readonly tableTabStops = new WeakSet<HTMLTableElement>();
+	private updateTableTabStop(table: HTMLTableElement): void {
+		const scrollable =
+			this.contains(table) &&
+			table.clientWidth > 0 &&
+			table.scrollWidth > table.clientWidth + 1 &&
+			getComputedStyle(table).overflowX === 'auto';
+		if (scrollable && !table.hasAttribute('tabindex')) {
+			table.tabIndex = 0;
+			this.tableTabStops.add(table);
+		} else if (!scrollable && this.tableTabStops.delete(table) && table.tabIndex === 0)
+			table.removeAttribute('tabindex');
+	}
+	private readonly tableSize = new ResizeObserver((entries) => {
+		for (const { target } of entries)
+			if (target instanceof HTMLTableElement) this.updateTableTabStop(target);
+	});
+	private readonly tableChanges = new MutationObserver((changes) => {
+		// Cell contents can change scrollWidth without resizing the table's outer box.
+		const changed = new Set<HTMLTableElement>();
+		for (const change of changes) {
+			const element =
+				change.target instanceof Element ? change.target : change.target.parentElement;
+			const owner = element?.closest('table');
+			if (owner) changed.add(owner);
+			for (const node of [...change.removedNodes, ...change.addedNodes]) {
+				if (!(node instanceof Element)) continue;
+				for (const table of node instanceof HTMLTableElement
+					? [node]
+					: node.querySelectorAll('table')) {
+					if (this.contains(table)) this.tableSize.observe(table);
+					else this.tableSize.unobserve(table);
+					changed.add(table);
+				}
+			}
+		}
+		for (const table of changed) this.updateTableTabStop(table);
+	});
+	disconnectedCallback(): void {
+		this.tableSize.disconnect();
+		this.tableChanges.disconnect();
+	}
+
 	override connectedCallback(): void {
 		captureReviewDocument(this);
+		for (const table of this.querySelectorAll('table')) this.tableSize.observe(table);
+		this.tableChanges.observe(this, { subtree: true, childList: true, characterData: true });
 		queueMicrotask(installDefaultComments);
 		adoptBareMarkdown(this);
 		const content = Array.from(this.children).filter(

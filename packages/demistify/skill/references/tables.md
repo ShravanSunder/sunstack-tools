@@ -14,7 +14,7 @@ Markdown tables receive their scroll wrapper automatically. An authored HTML tab
 </div>
 ```
 
-Both native tables and wrappers use a neutral frame with shared 8px corners, a gray header and quiet stripes. Use the existing wrapper when wide columns need horizontal scrolling; a narrow native table needs no wrapper for its corners. Native corners are CSS-only, preserving saved comment target ancestry. Preserve a real `thead` or a first header-only row. Do not add status colors or per-page border/radius overrides to reproduce the shared treatment. `layouts.md` owns Reading/Canvas and horizontal containment.
+Both native tables and wrappers use a neutral frame with shared 8px corners, a gray header and quiet stripes. Use the existing wrapper when wide columns need horizontal scrolling; a narrow native table needs no wrapper for its corners. On phones, unwrapped native tables scroll within their own bounds. The CSS preserves saved comment target ancestry. Preserve a real `thead` or a first header-only row. Do not add status colors or per-page border/radius overrides to reproduce the shared treatment. `layouts.md` owns Reading/Canvas and horizontal containment.
 
 Put the Canvas wrapper directly inside an authored Section item for a full-width check table. The table uses the wrapper’s width, with local scrolling when the content needs more room.
 

@@ -194,6 +194,22 @@ table:not(.tbl table, .ex-table-scroll table) {
 	border-radius: var(--radius-md);
 	overflow: clip;
 }
+/* A native table must keep its comment anchors and scroll inside the phone viewport. */
+@media (max-width: 760px) {
+	ex-document
+		table:not(
+			.tbl table,
+			.ex-table-scroll table,
+			ex-document
+				:not(section, article, main, div, details, ex-markdown, ex-section, ex-section-item)
+				*
+		) {
+		display: block;
+		max-width: 100%;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+	}
+}
 table:not(.tbl table, .ex-table-scroll table)
 	:is(thead > tr:last-child, tbody > tr:first-child:has(th):not(:has(td)))
 	> th {

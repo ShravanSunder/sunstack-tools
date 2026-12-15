@@ -154,10 +154,27 @@ async function inspectVisibleState(page: Page): Promise<PageInspection> {
 		const ignore = 'code, pre, kbd, samp, [data-inspector-copy], [data-inspector-content]';
 		const messages: string[] = [];
 		const warnings: string[] = [];
-		if (document.documentElement.scrollWidth > window.innerWidth + 1)
+		if (document.documentElement.scrollWidth > window.innerWidth + 1) {
 			messages.push(
 				`Page overflows horizontally (${document.documentElement.scrollWidth}px at ${window.innerWidth}px).`,
 			);
+			for (const table of document.querySelectorAll('table')) {
+				const bounds = table.getBoundingClientRect();
+				if (bounds.right <= window.innerWidth + 1 && bounds.left >= -1) continue;
+				let parent = table.parentElement;
+				while (
+					parent &&
+					parent !== document.body &&
+					getComputedStyle(parent).overflowX === 'visible'
+				)
+					parent = parent.parentElement;
+				if (parent !== document.body) continue;
+				const heading = table.querySelector('caption, th')?.textContent?.trim().slice(0, 60);
+				messages.push(
+					`Table${heading ? ` "${heading}"` : ''} extends outside the viewport. Wrap it in <div class="ex-table-scroll"> for local scrolling.`,
+				);
+			}
+		}
 		for (const element of document.querySelectorAll('*')) {
 			const name = element.localName;
 			if (

@@ -171,6 +171,58 @@ test('wide diagrams scroll locally to both endpoints with reachable controls and
 	await verifyDiagramWidth(390);
 });
 
+test('a wide native table scrolls without widening the phone document or moving saved targets', async (): Promise<void> => {
+	await page.viewport(390, 900);
+	const { document: fixture } = await openFixture('layout', '', 'phone-diagram.html');
+	const root = requiredElement(fixture, 'ex-document');
+	const table = fixture.createElement('table');
+	table.innerHTML =
+		'<thead><tr><th>Milestone</th><th>Deliverable</th><th>Repository</th><th>Ownership</th><th>Verification</th><th>Dependencies</th></tr></thead><tbody><tr><td>First</td><td>Second</td><td>Third</td><td>Fourth</td><td>Fifth</td><td>Last</td></tr></tbody>';
+	root.append(table);
+	table.scrollIntoView();
+	expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(391);
+	expect(table.parentElement).toBe(root);
+	expect(table.scrollWidth).toBeGreaterThan(table.clientWidth);
+	await expect.poll(() => table.getAttribute('tabindex')).toBe('0');
+	table.focus();
+	await userEvent.keyboard('{ArrowRight}');
+	await expect.poll(() => table.scrollLeft).toBeGreaterThan(0);
+	table.scrollLeft = table.scrollWidth;
+	expect(table.scrollLeft).toBeGreaterThan(0);
+	expect(requiredElement(table, 'td:last-child').getBoundingClientRect().right).toBeLessThanOrEqual(
+		390,
+	);
+	await page.screenshot({ path: browserScreenshotPath('phone-native-table.png') });
+	const section = fixture.createElement('ex-section');
+	section.id = 'delivery-section';
+	section.setAttribute('title', 'Delivery');
+	const item = fixture.createElement('ex-section-item');
+	item.setAttribute('section', section.id);
+	const nested = fixture.createElement('table');
+	nested.innerHTML = table.innerHTML;
+	nested.tabIndex = -1;
+	item.append(nested);
+	section.append(item);
+	root.append(section);
+	expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(391);
+	expect(nested.scrollWidth).toBeGreaterThan(nested.clientWidth);
+	const live = fixture.createElement('table');
+	const cell = live.insertRow().insertCell();
+	const value = fixture.createTextNode('Short');
+	cell.append(value);
+	root.append(live);
+	const initialWidth = live.clientWidth;
+	expect(live.scrollWidth).toBe(initialWidth);
+	value.data = 'UnbrokenIdentifier'.repeat(12);
+	await expect.poll(() => live.getAttribute('tabindex')).toBe('0');
+	expect(live.clientWidth).toBe(initialWidth);
+	cell.textContent = 'Short';
+	await expect.poll(() => live.hasAttribute('tabindex')).toBe(false);
+	await page.viewport(1400, 900);
+	await expect.poll(() => table.hasAttribute('tabindex')).toBe(false);
+	expect(nested.tabIndex).toBe(-1);
+});
+
 test.each(['light', 'dark'])(
 	'wide flowcharts show how to reveal clipped content in the $theme theme',
 	async (theme): Promise<void> => {
@@ -187,9 +239,33 @@ test.each(['light', 'dark'])(
 
 		await page.viewport(390, 1000);
 		diagram.scrollIntoView({ block: 'center' });
+		const readLabels = flowchart.getByRole('button', { name: 'Read labels', exact: true });
+		await expect.element(readLabels).toBeVisible();
+		expect(diagram.scrollWidth).toBeLessThanOrEqual(diagram.clientWidth + 1);
+		await expect.element(hint).not.toBeInTheDocument();
+		await page.screenshot({ path: browserScreenshotPath(`phone-fit-390-${theme}.png`) });
+		await flowchart.getByRole('button', { name: 'Expand Two request paths', exact: true }).click();
+		const modal = frame.getByRole('dialog', { name: 'Two request paths', exact: true });
+		await expect.element(modal).toBeVisible();
+		await modal.getByRole('button', { name: 'Close', exact: true }).click();
+		await expect.element(readLabels).toBeVisible();
+		await readLabels.click();
 		expect(diagram.scrollWidth).toBeGreaterThan(diagram.clientWidth);
 		await expect.element(hint).toBeVisible();
+		const svg = requiredElement(diagram, 'svg');
+		const minLabel = Math.min(
+			...Array.from(svg.querySelectorAll('text[font-size]'), (node) =>
+				Number.parseFloat(node.getAttribute('font-size') ?? ''),
+			),
+		);
+		expect(Number.isFinite(minLabel)).toBe(true);
+		expect(
+			(minLabel * svg.getBoundingClientRect().width) / Number(svg.getAttribute('width')),
+		).toBeGreaterThanOrEqual(15.9);
 		const hintElement = requiredElement(diagram, '.ex-diagram-scroll-hint');
+		expect(hintElement.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			requiredElement(diagram, 'svg').getBoundingClientRect().top + 1,
+		);
 		const last = requiredElement(diagram, 'g.node[data-id="receipt"]');
 		expect(last.getBoundingClientRect().right).toBeGreaterThan(
 			diagram.getBoundingClientRect().right,
@@ -208,8 +284,14 @@ test.each(['light', 'dark'])(
 		await expect.poll(() => insideViewport(hintElement)).toBe(true);
 		expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(391);
 
+		await flowchart.getByRole('button', { name: 'Fit diagram', exact: true }).click();
+		await expect.poll(() => diagram.scrollLeft).toBe(0);
+		await expect.element(hint).not.toBeInTheDocument();
 		const branches = requiredElement(fixture, 'ex-mermaid[label="Three delivery branches"]');
 		branches.scrollIntoView({ block: 'center' });
+		await fixtureLocator(frame, branches)
+			.getByRole('button', { name: 'Read labels', exact: true })
+			.click();
 		await expect
 			.element(fixtureLocator(frame, branches).getByText('Scroll sideways to see the full diagram'))
 			.toBeVisible();
