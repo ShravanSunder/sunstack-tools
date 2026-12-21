@@ -1,3 +1,4 @@
+import { isGeneratedTableScroll } from './bare-tables.ts';
 import { documentIdentitySchema, type DocumentIdentity } from './review-model.ts';
 import { sectionForReviewWrapper } from './section-membership.ts';
 
@@ -13,18 +14,23 @@ const documentSources = new WeakMap<HTMLElement, ReviewDocumentSource>();
 const sourceLoads = new WeakMap<HTMLElement, Promise<ReviewSourceResult>>();
 const inspectionCopy = '[data-inspector-copy],[data-inspector-content]';
 const placedSectionItems = 'ex-section > ex-section-item[section]';
+const generatedTableScrolls = 'div.ex-table-scroll[data-generated-table-scroll]';
 
 function reviewSourceMarkup(root: HTMLElement): string {
 	const displayTitles =
 		'ex-section-item[record] > .ex-record-surface > [data-record-display-title]';
 	if (
 		![...root.querySelectorAll(placedSectionItems)].some(sectionForReviewWrapper) &&
+		!root.querySelector(generatedTableScrolls) &&
 		!root.querySelector(displayTitles)
 	)
 		return root.outerHTML;
 	// Reconstruct the old authored section body for the revision hash.
 	const copy = root.cloneNode(true);
 	if (!(copy instanceof HTMLElement)) return root.outerHTML;
+	for (const wrapper of copy.querySelectorAll(generatedTableScrolls)) {
+		if (isGeneratedTableScroll(wrapper)) wrapper.replaceWith(...wrapper.childNodes);
+	}
 	for (const item of copy.querySelectorAll(placedSectionItems)) {
 		if (sectionForReviewWrapper(item)) item.replaceWith(...item.childNodes);
 	}

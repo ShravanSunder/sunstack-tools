@@ -42,7 +42,11 @@ test('document disclosures retain Reading prose and Canvas visuals without chang
 			expect.soft(Math.abs(reading.left - canvas.left)).toBeLessThan(2);
 			if (width === 1600) expect.soft(canvas.width - reading.width).toBeGreaterThan(100);
 		}
-		expect.soft(Math.abs(bounds('#disclosure-table').width - canvas.width)).toBeLessThan(2);
+		const disclosureTable = requiredElement(fixture, '#disclosure-table');
+		const disclosureTableFrame = disclosureTable.closest('.ex-table-scroll') ?? disclosureTable;
+		expect
+			.soft(Math.abs(disclosureTableFrame.getBoundingClientRect().width - canvas.width))
+			.toBeLessThan(2);
 		const column = requiredElement(fixture, '#comparison-prose').parentElement;
 		if (!column) throw new Error('Missing comparison column.');
 		expect
@@ -690,3 +694,69 @@ test('bare Markdown section headings retain document margin rhythm and clear sou
 		true,
 	);
 });
+
+test.each([1400, 390].flatMap((width) => ['dark', 'light'].map((theme) => ({ width, theme }))))(
+	'bare HTML tables scroll locally without overflowing the page at $width $theme',
+	async ({ width, theme }): Promise<void> => {
+		await page.viewport(width, 900);
+		const { document: fixture } = await openFixture('layout');
+		fixture.documentElement.dataset['theme'] = theme;
+		const existing = requiredElement(fixture, 'ex-document');
+		const standalone = fixture.createElement('ex-document');
+		standalone.id = 'bare-table-doc';
+		standalone.innerHTML = `
+			<section>
+				<h2>Proposed Domain Model &amp; Closed OAuth Scope Registry</h2>
+				<p>Every Person access token carries an explicit <code>scopes: string[]</code> claim validated against this closed registry.</p>
+				<table id="oauth-scope-table">
+					<thead>
+						<tr>
+							<th>Proposed OAuth Scope</th>
+							<th>Mint Routes Allowed</th>
+							<th>Exact Allowed Operations</th>
+							<th>Explicitly Denied</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td><code>tui:operate</code></td>
+							<td><code>/ws/tui-gateway-token</code> + minimal discovery</td>
+							<td>Machine-pinned gateway ticket, <code>ListPersonSessions</code>, <code>ListOrganizationWorkspaces</code>, <code>ListOrganizationMachines</code></td>
+							<td>All org/workspace/member writes, machine allow/revoke, bots, collaborations, audit logs, ticket issuance</td>
+						</tr>
+						<tr>
+							<td><code>fleet:read</code></td>
+							<td><code>/ws/cli-token</code> (read-only)</td>
+							<td><code>List/LookupOrganizationWorkspace</code>, <code>ListOrganizationMachines</code>, <code>ListPersonSessions</code>, <code>FetchPersonInbox</code></td>
+							<td>All mutations, approvals, nudges, posts, audit log reads</td>
+						</tr>
+					</tbody>
+				</table>
+			</section>
+		`;
+		existing.replaceWith(standalone);
+		const table = requiredElement(standalone, '#oauth-scope-table');
+		const heading = requiredElement(standalone, 'h2');
+		const paragraph = requiredElement(standalone, 'p');
+
+		expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+		expect(heading.getBoundingClientRect().right).toBeLessThanOrEqual(width);
+		expect(paragraph.getBoundingClientRect().right).toBeLessThanOrEqual(width);
+		const scrollBox = table.closest<HTMLElement>('.ex-table-scroll');
+		expect(scrollBox).not.toBeNull();
+		if (!scrollBox) return;
+		expect(scrollBox.getBoundingClientRect().right).toBeLessThanOrEqual(width);
+		expect(scrollBox.getBoundingClientRect().left).toBeCloseTo(
+			paragraph.getBoundingClientRect().left,
+			0,
+		);
+		if (width === 390) {
+			expect(scrollBox.scrollWidth).toBeGreaterThan(scrollBox.clientWidth);
+			scrollBox.scrollLeft = scrollBox.scrollWidth;
+			expect(scrollBox.scrollLeft).toBeGreaterThan(0);
+			expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+			scrollBox.scrollLeft = 0;
+		}
+		await page.screenshot({ path: browserScreenshotPath(`bare-table-${width}-${theme}.png`) });
+	},
+);

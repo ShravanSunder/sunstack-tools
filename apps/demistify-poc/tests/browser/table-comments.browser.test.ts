@@ -108,11 +108,13 @@ test('new table targets preserve paragraph identities and selection ownership in
 	const root = document.createElement('ex-document');
 	root.id = 'legacy-root';
 	root.innerHTML =
-		'<table><tbody><tr><td><p>Existing paragraph feedback.</p></td></tr></tbody></table>';
+		'<table><tbody><tr><td><p>Existing paragraph feedback.</p></td></tr></tbody></table><div><p>Sibling block feedback.</p></div>';
 	document.body.append(root);
 	const targets = readReviewTargets(root);
-	const paragraph = requiredElement(root, 'p');
+	const paragraph = requiredElement(root, 'table p');
+	const siblingParagraph = requiredElement(root, 'div:not([data-generated-table-scroll]) p');
 	expect(paragraph.id).toBe('legacy-root--review-table-1-tbody-1-tr-1-td-1-p-1');
+	expect(siblingParagraph.id).toBe('legacy-root--review-div-1-p-1');
 	const range = document.createRange();
 	range.selectNodeContents(paragraph);
 	const selection = document.getSelection();
