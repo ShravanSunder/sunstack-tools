@@ -5,44 +5,22 @@ import { badgeIconNames } from './core/icons.ts';
  * one source for the runtime's attribute checks, the `demistify check` CLI, the element manifest
  * and editor completions, so the contract cannot drift between them. Pure data; safe in Node.
  */
-import { subjectIconAliases, subjectIcons } from './core/subject-icons.ts';
-import { toneAliases, type ToneName, toneNames } from './core/tone-names.ts';
+import { subjectIcons } from './core/subject-icons.ts';
+import { type ToneName, toneNames } from './core/tone-names.ts';
 import { sectionElementVocabulary } from './section-vocabulary.ts';
+import { checkElementAttributes, closest } from './vocabulary-check.ts';
+import type {
+	AttributeProblem,
+	AttributeSpec,
+	AttributeType,
+	ElementSpec,
+} from './vocabulary-types.ts';
 
-export { type ToneName, toneNames };
+export { closest, type ToneName, toneNames };
+export type { AttributeProblem, AttributeSpec, AttributeType, ElementSpec };
 
 /** The `view` names ex-compare accepts, as vocabulary and editor data. */
 export const compareViews = ['columns', 'tabs', 'topics'] as const;
-
-export type AttributeType =
-	| { readonly kind: 'text' }
-	| { readonly kind: 'flag' }
-	| { readonly kind: 'enum'; readonly values: readonly string[] }
-	| { readonly kind: 'number'; readonly min: number; readonly max: number }
-	| { readonly kind: 'id' }
-	| { readonly kind: 'ids' };
-
-export interface AttributeSpec {
-	readonly description: string;
-	readonly type: AttributeType;
-	readonly required?: boolean;
-	/** Missing it is allowed but worth a warning (e.g. a card without a tone has no icon). */
-	readonly recommended?: boolean;
-}
-
-export interface ElementSpec {
-	readonly description: string;
-	readonly attributes: Readonly<Record<string, AttributeSpec>>;
-	readonly childTag?: string;
-	readonly noAuthoredChildren?: true;
-	/** Attributes this element gives its direct children (e.g. `span` inside a grid). */
-	readonly childAttributes?: Readonly<Record<string, AttributeSpec>>;
-	/** The element must sit inside one of these. */
-	readonly within?: readonly string[];
-	/** Text the element reads from a `<script type="…">` child. */
-	readonly source?: 'text/plain' | 'text/markdown';
-	/** Earlier lab vocabulary: still rendered, not taught. */
-}
 
 const text = (description: string, required = false): AttributeSpec => ({
 	description,
@@ -463,120 +441,6 @@ export const vocabulary: Readonly<Record<string, ElementSpec>> = {
 	},
 };
 
-/** Attributes valid on every element. */
-const globalAttributes = new Set([
-	'id',
-	'class',
-	'style',
-	'slot',
-	'hidden',
-	'lang',
-	'dir',
-	'tabindex',
-	'role',
-	'title',
-	'popover',
-]);
-const islandAttributes: Readonly<Record<string, AttributeSpec>> = {
-	layer: text('A layer readers can switch on and off (e.g. "proposed").'),
-	zoom: oneOf('Bare `zoom` adds sidebar and expand buttons; "none" removes them.', ['', 'none']),
-};
-
-/** Common mistakes mapped to the attribute or value that was meant. */
-const attributeAliases: Readonly<Record<string, string>> = {
-	type: 'tone',
-	kind: 'tone',
-	variant: 'tone',
-	color: 'tone',
-	severity: 'tone',
-	status: 'tone',
-	heading: 'title',
-	name: 'title',
-	columns: 'cols',
-	target: 'to',
-	href: 'to',
-	language: 'lang',
-	'start-line': 'start',
-};
-
-export interface AttributeProblem {
-	readonly attribute: string;
-	readonly message: string;
-	readonly severity?: 'warning';
-	/** A safe mechanical repair: rename the attribute and/or replace its value. */
-	readonly fix?: { readonly name?: string; readonly value?: string };
-}
-
-function distance(first: string, second: string): number {
-	const row = Array.from({ length: second.length + 1 }, (_, index): number => index);
-	for (let outer = 1; outer <= first.length; outer += 1) {
-		let diagonal = row[0] ?? 0;
-		row[0] = outer;
-		for (let inner = 1; inner <= second.length; inner += 1) {
-			const above = row[inner] ?? 0;
-			row[inner] = Math.min(
-				above + 1,
-				(row[inner - 1] ?? 0) + 1,
-				diagonal + (first[outer - 1] === second[inner - 1] ? 0 : 1),
-			);
-			diagonal = above;
-		}
-	}
-	return row[second.length] ?? 0;
-}
-
-/** The closest known name within two edits, if exactly one is that close. */
-export function closest(name: string, candidates: Iterable<string>): string | undefined {
-	const near = Array.from(candidates).filter(
-		(candidate): boolean => distance(name, candidate) <= 2,
-	);
-	return near.length === 1 ? near[0] : undefined;
-}
-
-function checkValue(
-	name: string,
-	value: string,
-	spec: AttributeSpec,
-): AttributeProblem | undefined {
-	const { type } = spec;
-	if (type.kind === 'flag' && (value === 'false' || value === 'no'))
-		return {
-			attribute: name,
-			severity: 'warning',
-			message: `${name}="${value}" still turns ${name} on; remove the attribute instead.`,
-		};
-	if (type.kind === 'enum' && !type.values.includes(value)) {
-		const aliases: Readonly<Record<string, string>> | undefined =
-			type.values === toneNames
-				? toneAliases
-				: type.values === subjectIcons
-					? subjectIconAliases
-					: undefined;
-		const alias = aliases?.[value];
-		const meant = alias ?? closest(value, type.values);
-		return {
-			attribute: name,
-			// A known synonym still works at runtime; it is only worth writing the real name.
-			...(alias ? { severity: 'warning' as const } : {}),
-			message: meant
-				? `${name}="${value}" is not a known ${name}; write ${name}="${meant}".`
-				: `${name}="${value}" is not one of: ${type.values.join(', ')}.`,
-			...(meant ? { fix: { value: meant } } : {}),
-		};
-	}
-	if (type.kind === 'number') {
-		const number = Number(value);
-		if (!Number.isInteger(number) || number < type.min || number > type.max)
-			return {
-				attribute: name,
-				message: `${name}="${value}" must be a whole number from ${type.min} to ${type.max}.`,
-			};
-	}
-	if ((type.kind === 'id' || type.kind === 'ids' || spec.required) && value.trim() === '')
-		return { attribute: name, message: `${name} is empty.` };
-	return undefined;
-}
-
 /**
  * Checks one element's attributes against the vocabulary. `parent` is the local name of its parent
  * element, which may grant child attributes such as `span` or `detail`.
@@ -586,70 +450,7 @@ export function checkAttributes(
 	attributes: ReadonlyMap<string, string>,
 	parent: string | undefined,
 ): AttributeProblem[] {
-	const spec = vocabulary[element];
-	const granted = parent ? vocabulary[parent]?.childAttributes : undefined;
-	const problems: AttributeProblem[] = [];
-	if (spec)
-		for (const [name, attribute] of Object.entries(spec.attributes))
-			if (attribute.required && !attributes.has(name))
-				problems.push({ attribute: name, message: `<${element}> needs ${name}="…".` });
-			else if (attribute.recommended && !attributes.has(name))
-				problems.push({
-					attribute: name,
-					severity: 'warning',
-					message:
-						name === 'tone'
-							? `<${element}> has no tone, so no ${attributes.has('icon') ? '' : 'icon or '}colour; add tone="…" for its status or kind (timing and location go in tag).`
-							: `<${element}> should have ${name}="…".`,
-				});
-	for (const [name, value] of attributes) {
-		if (
-			globalAttributes.has(name) ||
-			(name.startsWith('data-') && !layoutAttributes[name]) ||
-			name.startsWith('aria-')
-		)
-			continue;
-		const known =
-			layoutAttributes[name] ??
-			granted?.[name] ??
-			spec?.attributes[name] ??
-			(spec ? islandAttributes[name] : undefined);
-		if (known) {
-			// The legacy free-form callout type stays valid; only a tone written as type is moved.
-			if (element === 'ex-callout' && name === 'type') {
-				if ((toneNames as readonly string[]).includes(value))
-					problems.push({
-						attribute: name,
-						severity: 'warning',
-						message: `Write tone="${value}" instead of type.`,
-						fix: { name: 'tone' },
-					});
-				continue;
-			}
-			const problem = checkValue(name, value, known);
-			if (problem) problems.push(problem);
-			continue;
-		}
-		if (!spec) continue;
-		const names = [...Object.keys(spec?.attributes ?? {}), ...Object.keys(granted ?? {})];
-		const alias = attributeAliases[name];
-		const meant = alias && names.includes(alias) ? alias : closest(name, names);
-		// Moving a value into tone also maps tone synonyms (type="warning" becomes tone="risk").
-		const movedValue =
-			meant === 'tone' && !(toneNames as readonly string[]).includes(value)
-				? (toneAliases[value] ?? closest(value, toneNames))
-				: undefined;
-		const host =
-			granted?.[name] === undefined && parent && !spec ? `<${parent}> child` : `<${element}>`;
-		problems.push({
-			attribute: name,
-			message: `${host} has no attribute "${name}".${meant ? ` Use ${meant}.` : ` Known: ${names.join(', ') || 'none'}.`}`,
-			...(meant && !attributes.has(meant)
-				? { fix: movedValue ? { name: meant, value: movedValue } : { name: meant } }
-				: {}),
-		});
-	}
-	return problems;
+	return checkElementAttributes({ vocabulary, layoutAttributes, element, attributes, parent });
 }
 
 export const taughtElements = Object.keys(vocabulary);

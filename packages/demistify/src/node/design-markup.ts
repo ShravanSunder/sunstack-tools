@@ -1,4 +1,4 @@
-import { parse, serialize, type DefaultTreeAdapterMap } from 'parse5';
+import { parse, serialize } from 'parse5';
 import { z } from 'zod';
 
 import {
@@ -7,9 +7,14 @@ import {
 	type AuthoredRecord,
 	type PreparedRecord,
 } from '../design-documents/collection.ts';
+import {
+	attributeValue,
+	textContentOf,
+	walkElements,
+	type HtmlElement,
+	type HtmlParentNode,
+} from './html-ast.ts';
 
-type HtmlNode = DefaultTreeAdapterMap['node'];
-type HtmlElement = DefaultTreeAdapterMap['element'];
 export const designOwnerKinds: Readonly<Record<string, readonly AuthoredRecord['kind'][]>> = {
 	'requirements.html': ['need'],
 	'specification.html': ['specification'],
@@ -26,35 +31,24 @@ const allowedParts: Readonly<Record<AuthoredRecord['kind'], readonly string[]>> 
 	frame: [],
 	stack: [],
 };
-function children(node: HtmlNode): readonly HtmlNode[] {
-	if ('tagName' in node && node.tagName === 'template' && 'content' in node)
-		return node.content.childNodes;
-	return 'childNodes' in node ? node.childNodes : [];
-}
-function elements(node: HtmlNode): HtmlElement[] {
-	return [...('tagName' in node ? [node] : []), ...children(node).flatMap(elements)];
-}
-function attribute(element: HtmlElement, name: string): string | undefined {
-	return element.attrs.find((item) => item.name === name)?.value;
-}
-function textContent(node: HtmlNode): string {
-	return 'value' in node ? node.value : children(node).map(textContent).join('');
+function elements(node: HtmlParentNode): HtmlElement[] {
+	return [...('tagName' in node ? [node] : []), ...walkElements(node)];
 }
 
 /** Local authored metadata, body ownership and parts share one preparation/checker contract. */
 export function collectDesignRecords(html: string, page: string): readonly PreparedRecord[] {
 	const nodes = elements(parse(html));
 	const blocks = nodes.filter(
-		(node) => node.tagName === 'script' && attribute(node, 'data-ex-records') !== undefined,
+		(node) => node.tagName === 'script' && attributeValue(node, 'data-ex-records') !== undefined,
 	);
 	const ownerKinds = designOwnerKinds[page];
 	if (blocks.length !== (ownerKinds ? 1 : 0))
 		throw new Error(`${page}: expected ${ownerKinds ? 'one' : 'no'} inline data-ex-records block`);
 	const block = blocks[0];
-	const records = block ? z.array(recordSchema).parse(JSON.parse(textContent(block))) : [];
+	const records = block ? z.array(recordSchema).parse(JSON.parse(textContentOf(block))) : [];
 	const ids = new Map<string, HtmlElement>();
 	for (const node of nodes) {
-		const id = attribute(node, 'id');
+		const id = attributeValue(node, 'id');
 		if (!id) continue;
 		if (ids.has(id)) throw new Error(`${page}: duplicate body id ${id}`);
 		ids.set(id, node);
@@ -79,7 +73,7 @@ export function collectDesignRecords(html: string, page: string): readonly Prepa
 			ownedBodies.add(body);
 			const seenParts = new Set<string>();
 			for (const node of elements(body)) {
-				const part = attribute(node, 'data-ex-part');
+				const part = attributeValue(node, 'data-ex-part');
 				if (part === undefined) continue;
 				if (!allowedParts[record.kind].includes(part))
 					throw new Error(`${page}/${record.id}: unknown or forbidden part ${part}`);
@@ -88,13 +82,13 @@ export function collectDesignRecords(html: string, page: string): readonly Prepa
 				ownedParts.add(node);
 			}
 			bodyHtml = serialize(body);
-			summary = textContent(summaryNode).trim();
+			summary = textContentOf(summaryNode).trim();
 			if (!summary) throw new Error(`${page}/${record.id}: empty summary`);
 		}
 		prepared.push({ record, page, bodyHtml, summary });
 	}
 	for (const node of nodes) {
-		const part = attribute(node, 'data-ex-part');
+		const part = attributeValue(node, 'data-ex-part');
 		if (part !== undefined && !ownedParts.has(node))
 			throw new Error(`${page}: part ${part} outside an owned record body`);
 	}
@@ -134,7 +128,7 @@ export function checkDesignMarkup(html: string): readonly string[] {
 	const nodes = elements(parse(html));
 	const readers = nodes.filter((node) => node.tagName === 'ex-call-stack');
 	const blocks = nodes.filter(
-		(node) => node.tagName === 'script' && attribute(node, 'data-ex-records') !== undefined,
+		(node) => node.tagName === 'script' && attributeValue(node, 'data-ex-records') !== undefined,
 	);
 	const problems: string[] = [];
 	try {
@@ -142,14 +136,14 @@ export function checkDesignMarkup(html: string): readonly string[] {
 			throw new Error('Expected at most one data-ex-records block per owner page');
 		const block = blocks[0];
 		if (block) {
-			const records = z.array(recordSchema).parse(JSON.parse(textContent(block)));
+			const records = z.array(recordSchema).parse(JSON.parse(textContentOf(block)));
 			const first = records[0];
 			const owner = first
 				? Object.entries(designOwnerKinds).find(([, kinds]) => kinds.includes(first.kind))?.[0]
 				: 'requirements.html';
 			if (!owner) throw new Error('Unknown record owner');
 			collectDesignRecords(html, owner);
-		} else if (nodes.some((node) => attribute(node, 'data-ex-part') !== undefined))
+		} else if (nodes.some((node) => attributeValue(node, 'data-ex-part') !== undefined))
 			throw new Error('data-ex-part requires an owned record body');
 	} catch (error: unknown) {
 		problems.push(error instanceof Error ? error.message : 'Invalid authored design records');
@@ -160,13 +154,14 @@ export function checkDesignMarkup(html: string): readonly string[] {
 	if (readers.length) {
 		const carriers = nodes.filter(
 			(node) =>
-				node.tagName === 'script' && attribute(node, 'data-ex-design-collection') !== undefined,
+				node.tagName === 'script' &&
+				attributeValue(node, 'data-ex-design-collection') !== undefined,
 		);
 		try {
 			const carrier = carriers[0];
 			if (carriers.length !== 1 || !carrier)
 				throw new Error('Run demistify prepare: one prepared design collection is required');
-			collectionSchema.parse(JSON.parse(textContent(carrier)));
+			collectionSchema.parse(JSON.parse(textContentOf(carrier)));
 		} catch (error: unknown) {
 			problems.push(
 				`Run demistify prepare: ${error instanceof Error ? error.message : 'invalid prepared design collection'}`,
@@ -207,8 +202,9 @@ export function stampPreparedDesignPage({
 	];
 	for (const node of nodes) {
 		const isCarrier =
-			node.tagName === 'script' && attribute(node, 'data-ex-design-collection') !== undefined;
-		const isMeta = node.tagName === 'meta' && attribute(node, 'name') === 'ex-design-collection';
+			node.tagName === 'script' && attributeValue(node, 'data-ex-design-collection') !== undefined;
+		const isMeta =
+			node.tagName === 'meta' && attributeValue(node, 'name') === 'ex-design-collection';
 		if (!isCarrier && !isMeta) continue;
 		if (node.parentNode !== (isCarrier ? body : head))
 			throw new Error(

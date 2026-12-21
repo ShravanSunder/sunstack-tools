@@ -156,6 +156,11 @@ ex-nav {
 ex-document :is([id], ex-mermaid, ex-tree, ex-code, ex-pre, ex-gallery) {
 	scroll-margin-top: 56px;
 }
+@media (max-width: 760px), (hover: none) {
+	ex-document [data-comment-control] {
+		scroll-margin-top: 56px;
+	}
+}
 
 .ex-page-menu-label {
 	max-inline-size: min(29vw, 28rem);

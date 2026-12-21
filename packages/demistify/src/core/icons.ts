@@ -1,3 +1,5 @@
+import { escapeHtml } from './html-text.ts';
+
 /** Entity identity is independent of workflow status. The same icon and palette token serve every reader. */
 export const readerEntityVisuals = {
 	initiative: { icon: 'rocket', color: 'tone-note' },
@@ -47,6 +49,10 @@ export function readerPageKindIcon(kind: string | undefined): ReaderEntityIcon |
 		default:
 			return undefined;
 	}
+}
+
+export function phosphorIconMarkup(iconName: string): string {
+	return `<i class="ph ph-${escapeHtml(iconName)}" aria-hidden="true"></i>`;
 }
 
 export function createPhosphorIcon(iconName: string): HTMLElement {

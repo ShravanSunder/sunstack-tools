@@ -1,40 +1,21 @@
-import { type DefaultTreeAdapterMap, parseFragment } from 'parse5';
+import { parseFragment } from 'parse5';
 
 import { normalizeIslandText } from '../core/source-text.ts';
 import { renderMarkdownContent } from '../render/markdown-content.ts';
-
-type AuthoredElement = DefaultTreeAdapterMap['element'];
+import {
+	attributeValue,
+	childElements,
+	descendantElements,
+	isHtmlElement,
+	textContentOf,
+	type HtmlElement,
+} from './html-ast.ts';
 
 export interface MapMarkupProblem {
-	readonly element: AuthoredElement;
+	readonly element: HtmlElement;
 	readonly rule: 'map' | 'fragment';
 	readonly message: string;
 	readonly severity?: 'error' | 'warning';
-}
-
-function childrenOf(element: AuthoredElement): AuthoredElement[] {
-	return element.childNodes.filter((child): child is AuthoredElement => 'tagName' in child);
-}
-
-function descendants(element: AuthoredElement): AuthoredElement[] {
-	return childrenOf(element).flatMap((child): AuthoredElement[] =>
-		[child].concat(descendants(child)),
-	);
-}
-
-function attribute(element: AuthoredElement, name: string): string | undefined {
-	return element.attrs.find((candidate): boolean => candidate.name === name)?.value;
-}
-
-function isTemplate(element: AuthoredElement): element is DefaultTreeAdapterMap['template'] {
-	return element.tagName === 'template';
-}
-
-function textOf(element: AuthoredElement): string {
-	const nodes = isTemplate(element) ? element.content.childNodes : element.childNodes;
-	return nodes
-		.map((node): string => ('value' in node ? node.value : 'tagName' in node ? textOf(node) : ''))
-		.join('');
 }
 
 /** A static document has no deployment URL: only fragment-only hrefs prove same-page identity. */
@@ -54,14 +35,14 @@ function fragment(
 
 /** Check authored Map structure and decidable local links before runtime changes the tree. */
 export function checkMapMarkup(
-	elements: readonly AuthoredElement[],
+	elements: readonly HtmlElement[],
 	targets: ReadonlySet<string>,
 ): MapMarkupProblem[] {
 	const problems: MapMarkupProblem[] = [];
 	const maps = elements.filter((element): boolean => element.tagName === 'ex-map');
 	if (!maps.length) return problems;
-	const checkLink = (element: AuthoredElement, owner = element): void => {
-		const href = attribute(element, 'href');
+	const checkLink = (element: HtmlElement, owner = element): void => {
+		const href = attributeValue(element, 'href');
 		if (href === undefined) return;
 		const destination = fragment(href);
 		if (
@@ -84,47 +65,51 @@ export function checkMapMarkup(
 			problems.push({ element: map, rule: 'map', message });
 		};
 		if (maps.length > 1) report('A page has at most one Map.');
-		const rootId = attribute(map, 'for');
+		const rootId = attributeValue(map, 'for');
 		const root = rootId
-			? elements.find((element): boolean => attribute(element, 'id') === rootId)
+			? elements.find((element): boolean => attributeValue(element, 'id') === rootId)
 			: undefined;
 		if (!root || root === map) report('Map needs an existing page scope id.');
-		const children = childrenOf(map);
+		const children = childElements(map);
 		const tree = children[0];
 		if (children.length !== 1 || tree?.tagName !== 'ex-tree') {
 			report('Map needs exactly one authored ex-tree.');
 			continue;
 		}
-		const wrapper = childrenOf(tree).find(
+		const wrapper = childElements(tree).find(
 			(child): boolean => child.tagName === 'script' || child.tagName === 'template',
 		);
-		const source = wrapper ? textOf(wrapper) : childrenOf(tree).length === 0 ? textOf(tree) : '';
+		const source = wrapper
+			? textContentOf(wrapper)
+			: childElements(tree).length === 0
+				? textContentOf(tree)
+				: '';
 		const rendered = parseFragment(renderMarkdownContent(normalizeIslandText(source)));
 		const list = rendered.childNodes.find(
-			(node): node is AuthoredElement =>
-				'tagName' in node && (node.tagName === 'ul' || node.tagName === 'ol'),
+			(node): node is HtmlElement =>
+				isHtmlElement(node) && (node.tagName === 'ul' || node.tagName === 'ol'),
 		);
 		if (!list) {
 			report('Map Tree needs an authored Markdown list.');
 			continue;
 		}
-		const links = descendants(list).filter((element): boolean => element.tagName === 'a');
+		const links = descendantElements(list).filter((element): boolean => element.tagName === 'a');
 		const hasDeploymentDependentLinks = links.some(
-			(link): boolean => fragment(attribute(link, 'href') ?? '').kind === 'other',
+			(link): boolean => fragment(attributeValue(link, 'href') ?? '').kind === 'other',
 		);
 		for (const link of links) checkLink(link, tree);
 		if (!root) continue;
-		for (const section of descendants(root).filter(
+		for (const section of descendantElements(root).filter(
 			(element): boolean => element.tagName === 'ex-section',
 		)) {
-			const id = attribute(section, 'id');
-			const branches = childrenOf(list).filter((item): boolean =>
-				childrenOf(item)
+			const id = attributeValue(section, 'id');
+			const branches = childElements(list).filter((item): boolean =>
+				childElements(item)
 					.filter((child): boolean => child.tagName !== 'ul' && child.tagName !== 'ol')
-					.flatMap((child): AuthoredElement[] => [child].concat(descendants(child)))
+					.flatMap((child): HtmlElement[] => [child].concat(descendantElements(child)))
 					.some((link): boolean => {
 						if (link.tagName !== 'a') return false;
-						const destination = fragment(attribute(link, 'href') ?? '');
+						const destination = fragment(attributeValue(link, 'href') ?? '');
 						return destination.kind === 'local' && destination.id === id;
 					}),
 			);
@@ -141,11 +126,9 @@ export function checkMapMarkup(
 				const label = branch.childNodes
 					.filter(
 						(node): boolean =>
-							!('tagName' in node) || (node.tagName !== 'ul' && node.tagName !== 'ol'),
+							!isHtmlElement(node) || (node.tagName !== 'ul' && node.tagName !== 'ol'),
 					)
-					.map((node): string =>
-						'value' in node ? node.value : 'tagName' in node ? textOf(node) : '',
-					)
+					.map(textContentOf)
 					.join('')
 					.trim();
 				if (/(?:\s[·•]\s*\d+|\s\(\d+\))$/.test(label))

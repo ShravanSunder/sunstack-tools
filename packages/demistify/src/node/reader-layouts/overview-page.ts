@@ -2,13 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { readFile, realpath, rename, unlink, writeFile } from 'node:fs/promises';
 import { basename, dirname, resolve } from 'node:path';
 
-import { parse, serializeOuter, type DefaultTreeAdapterMap } from 'parse5';
+import { parse, serializeOuter } from 'parse5';
 
 import { localDeliveryHref } from '../../core/deliverables-view.ts';
 import { escapeHtml } from '../../core/html-text.ts';
 import { parseInitiativeView } from '../../core/initiative-view.ts';
 import { projectOverviewFilename } from '../../core/project-overview-view.ts';
 import { checkHtml, formatFindings } from '../check.ts';
+import { isHtmlElement, walkElements, type HtmlElement } from '../html-ast.ts';
 import { loadInitiativeOverview, loadProjectOverview } from './overview-input.ts';
 import {
 	renderInitiativeOverview,
@@ -31,24 +32,6 @@ import {
 	workLogMetadataChips,
 } from './scoped-directories.ts';
 
-type Element = DefaultTreeAdapterMap['element'];
-type ChildNode = DefaultTreeAdapterMap['childNode'];
-
-function isElement(node: ChildNode): node is Element {
-	return 'tagName' in node;
-}
-
-function collectElements(root: DefaultTreeAdapterMap['parentNode']): Element[] {
-	const elements: Element[] = [];
-	for (const child of root.childNodes) {
-		if (isElement(child)) {
-			elements.push(child);
-			elements.push(...collectElements(child));
-		}
-	}
-	return elements;
-}
-
 function localOverviewSource(
 	directory: string,
 	value: string,
@@ -63,11 +46,11 @@ function localOverviewSource(
 	return file;
 }
 
-function readOverviewSlots(element: Element, workLogPage = false): ReadonlyMap<string, string> {
+function readOverviewSlots(element: HtmlElement, workLogPage = false): ReadonlyMap<string, string> {
 	const slots = new Map<string, string>();
 	for (const child of element.childNodes) {
 		if (child.nodeName === '#comment' || ('value' in child && !child.value.trim())) continue;
-		if (!isElement(child)) throw new Error('Put Overview content in an intro or context slot.');
+		if (!isHtmlElement(child)) throw new Error('Put Overview content in an intro or context slot.');
 		const slot = child.attrs.find(({ name }) => name === 'slot')?.value;
 		if (!slot || (!workLogPage && slot !== 'intro' && slot !== 'context'))
 			throw new Error(`Unknown Overview slot: ${slot ?? '(none)'}. Use intro or context.`);
@@ -88,7 +71,7 @@ export async function compileOverviewPage(
 	directory: string,
 	outputFile?: string,
 ): Promise<string> {
-	const elements = collectElements(parse(html, { sourceCodeLocationInfo: true }));
+	const elements = Array.from(walkElements(parse(html, { sourceCodeLocationInfo: true }), false));
 	const roots = elements.filter(({ tagName }) =>
 		[
 			'ex-initiative-overview',
@@ -132,7 +115,7 @@ export async function compileOverviewPage(
 	const context = slots.get('context') ?? '';
 	const intro = slots.get('intro') ?? '';
 	const heading = overview.parentNode.childNodes.find(
-		(node) => isElement(node) && node.tagName === 'h1',
+		(node) => isHtmlElement(node) && node.tagName === 'h1',
 	);
 	if (
 		heading &&

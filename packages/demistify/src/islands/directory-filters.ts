@@ -1,8 +1,5 @@
 import {
 	directoryFilterSchema,
-	directoryDateIsValid,
-	directoryDatePresets,
-	isDirectoryDatePreset,
 	directoryOptionCount,
 	directoryRowMatches,
 	readDirectoryFilters,
@@ -10,33 +7,18 @@ import {
 	type DirectoryFacet,
 	type DirectoryFilterData,
 } from '../core/directory-filters.ts';
-import { createIconButton } from '../core/icons.ts';
 import { reportIssue } from '../core/issues.ts';
-import { icon } from '../design-documents/document-markup.ts';
 import { directoryDatePicker } from './directory-date-picker.ts';
-
-type FilterChoice =
-	| { readonly kind: 'facet'; readonly facet: DirectoryFacet }
-	| {
-			readonly kind: 'value';
-			readonly facet: DirectoryFacet;
-			readonly value: string;
-			readonly label: string;
-			readonly count: number;
-	  }
-	| { readonly kind: 'date' };
+import {
+	alignDirectoryPanel,
+	createDirectoryChoiceButton,
+	createDirectoryControls,
+	filterCategoryLabel,
+	renderDirectoryTokens,
+	type FilterChoice,
+} from './directory-filters-view.ts';
 
 let nextDirectoryId = 0;
-
-function filterCategoryLabel(iconName: string, text: string): HTMLSpanElement {
-	const label = document.createElement('span');
-	label.className = 'ex-directory-category-label';
-	const title = document.createElement('span');
-	title.textContent = text;
-	label.innerHTML = icon(iconName);
-	label.append(title);
-	return label;
-}
 
 export class DirectoryFiltersIsland extends HTMLElement {
 	private readonly listId = `ex-directory-options-${++nextDirectoryId}`;
@@ -161,60 +143,20 @@ export class DirectoryFiltersIsland extends HTMLElement {
 	private mountControls(): void {
 		this.querySelector(':scope > .ex-directory-controls')?.remove();
 		this.querySelector(':scope > .ex-directory-empty')?.remove();
-		const controls = document.createElement('div');
-		controls.className = 'ex-directory-controls';
-		const bar = document.createElement('div');
-		bar.className = 'ex-directory-filter-bar';
-		this.tokens = document.createElement('div');
-		this.tokens.className = 'ex-directory-tokens';
-		this.input = document.createElement('input');
-		this.input.type = 'text';
-		this.input.autocomplete = 'off';
-		this.input.setAttribute('role', 'combobox');
-		this.input.setAttribute('aria-label', 'Filter records');
-		this.input.setAttribute('aria-keyshortcuts', '/');
-		this.input.setAttribute('aria-autocomplete', 'list');
-		this.input.setAttribute('aria-controls', this.listId);
-		this.input.setAttribute('aria-expanded', 'false');
-		const shortcut = document.createElement('kbd');
-		shortcut.textContent = '/';
-		shortcut.className = 'ex-directory-shortcut';
-		shortcut.title = 'Press / to focus filters';
-		const search = document.createElement('div');
-		search.className = 'ex-directory-search';
-		search.innerHTML = icon('magnifying-glass');
-		search.append(this.input, shortcut);
-		bar.append(this.tokens, search);
-		this.panel = document.createElement('div');
-		this.panel.className = 'ex-directory-panel';
-		this.panel.hidden = true;
-		this.list = document.createElement('div');
-		this.list.id = this.listId;
-		this.list.className = 'ex-directory-options';
-		this.list.setAttribute('role', 'listbox');
-		this.list.setAttribute('aria-label', 'Filter options');
-		this.list.setAttribute('aria-multiselectable', 'true');
-		this.panel.append(this.list);
-		const footer = document.createElement('div');
-		footer.className = 'ex-directory-filter-footer';
-		this.count = document.createElement('p');
-		this.count.className = 'ex-directory-count';
-		this.count.setAttribute('role', 'status');
-		this.clear = createIconButton('funnel-simple-x', 'Clear all', (): void => {
+		const built = createDirectoryControls(this.listId, (): void => {
 			this.selected.clear();
 			this.close();
 			this.refresh();
 		});
-		this.clear.classList.add('ex-directory-clear');
-		footer.append(this.count, this.clear);
-		const anchor = document.createElement('div');
-		anchor.className = 'ex-directory-filter-anchor';
-		anchor.append(bar, this.panel);
-		controls.append(footer, anchor);
-		this.empty = document.createElement('p');
-		this.empty.className = 'ex-directory-empty';
-		this.prepend(controls);
-		this.append(this.empty);
+		this.tokens = built.tokens;
+		this.input = built.input;
+		this.panel = built.panel;
+		this.list = built.list;
+		this.count = built.count;
+		this.clear = built.clear;
+		this.empty = built.empty;
+		this.prepend(built.controls);
+		this.append(built.empty);
 	}
 
 	private open(): void {
@@ -290,45 +232,13 @@ export class DirectoryFiltersIsland extends HTMLElement {
 
 	private renderTokens(): void {
 		if (!this.tokens || !this.data) return;
-		this.tokens.replaceChildren();
-		for (const [key, values] of this.selected)
-			for (const value of values) {
-				const facet = this.data.facets.find((item) => item.key === key);
-				const option = facet?.options.find((item) => item.value === value);
-				const date = key === 'from' || key === 'to';
-				const preset =
-					key === 'range' && isDirectoryDatePreset(value) ? directoryDatePresets[value] : undefined;
-				const label = `${facet?.label ?? (key === 'range' ? 'Date' : key === 'from' ? 'From' : 'To')}: ${preset?.label ?? option?.label ?? value}`;
-				const unknown = date ? !directoryDateIsValid(value) : !option && !preset;
-				const button = document.createElement('button');
-				button.type = 'button';
-				button.className = 'ex-directory-token';
-				button.tabIndex = -1;
-				button.classList.toggle('ex-directory-token-unknown', unknown);
-				button.title = unknown ? `${label} (${date ? 'invalid date' : 'not found'})` : label;
-				button.setAttribute('aria-label', `Remove filter: ${button.title}`);
-				const text = document.createElement('span');
-				text.textContent =
-					key === 'milestone' && option ? `${facet?.label ?? 'Milestone'}: ${value}` : button.title;
-				button.append(text);
-				button.insertAdjacentHTML('beforeend', icon('x'));
-				button.addEventListener('click', (): void => this.removeFilter(key, value));
-				button.addEventListener('keydown', (event): void => {
-					if (event.key === 'Backspace' || event.key === 'Delete') {
-						event.preventDefault();
-						this.removeFilter(key, value);
-					} else if (event.key === 'ArrowLeft') {
-						event.preventDefault();
-						if (button.previousElementSibling instanceof HTMLElement)
-							button.previousElementSibling.focus();
-					} else if (event.key === 'ArrowRight') {
-						event.preventDefault();
-						if (button.nextElementSibling instanceof HTMLElement) button.nextElementSibling.focus();
-						else this.input?.focus();
-					}
-				});
-				this.tokens.append(button);
-			}
+		renderDirectoryTokens({
+			container: this.tokens,
+			data: this.data,
+			selected: this.selected,
+			input: this.input,
+			onRemove: (key, value): void => this.removeFilter(key, value),
+		});
 	}
 
 	private optionsFor(facet: DirectoryFacet, query: string): FilterChoice[] {
@@ -437,49 +347,16 @@ export class DirectoryFiltersIsland extends HTMLElement {
 				this.list.append(group);
 				previous = key;
 			}
-			const button = document.createElement('button');
-			button.type = 'button';
-			button.tabIndex = -1;
-			button.id = `${this.listId}-${index}`;
-			button.className = 'ex-directory-option';
-			button.setAttribute('role', 'option');
-			if (choice.kind === 'value') {
-				const label = document.createElement('span');
-				label.textContent = choice.label;
-				button.append(label);
-			} else {
-				button.append(
-					choice.kind === 'date'
-						? filterCategoryLabel('clock', 'Date range')
-						: filterCategoryLabel(choice.facet.icon, choice.facet.label),
-				);
-			}
-			const count = document.createElement('small');
-			count.textContent =
-				choice.kind === 'value'
-					? String(choice.count)
-					: choice.kind === 'facet'
-						? String(choice.facet.options.length)
-						: '';
-			button.append(count);
-			const selected =
-				choice.kind === 'value' &&
-				(this.selected.get(choice.facet.key) ?? []).includes(choice.value);
-			button.setAttribute('aria-selected', String(selected));
-			button.classList.toggle(
-				'ex-directory-current-facet',
-				showPanes &&
-					((choice.kind === 'facet' && choice.facet === currentFacet) ||
-						(choice.kind === 'date' && previewDate)),
-			);
-			button.classList.toggle(
-				'ex-directory-zero',
-				choice.kind === 'value' && choice.count === 0 && !selected,
-			);
-			if (selected || choice.kind !== 'value')
-				button.insertAdjacentHTML('beforeend', icon(selected ? 'check-circle' : 'caret-right'));
-			button.addEventListener('mousedown', (event): void => event.preventDefault());
-			button.addEventListener('click', (): void => this.choose(choice));
+			const button = createDirectoryChoiceButton({
+				choice,
+				index,
+				listId: this.listId,
+				selected: this.selected,
+				showPanes,
+				currentFacet,
+				previewDate,
+				onChoose: (picked): void => this.choose(picked),
+			});
 			const container = showPanes
 				? choice.kind === 'value'
 					? values
@@ -514,28 +391,12 @@ export class DirectoryFiltersIsland extends HTMLElement {
 
 	private alignPanel(): void {
 		if (!this.panel || this.panel.hidden) return;
-		const anchor = this.panel.parentElement;
-		if (!anchor) return;
-		const twoPanes = this.canSplit();
-		this.panel.classList.toggle('ex-directory-panel-wide', twoPanes);
-		if (this.datesOpen && this.list) {
-			this.panel.classList.toggle('ex-directory-date-split', twoPanes);
-			this.list.hidden = !twoPanes;
-		}
-		const bounds = anchor.getBoundingClientRect();
-		const controlsTop = anchor.parentElement?.getBoundingClientRect().top ?? bounds.top;
-		const below = Math.max(0, window.innerHeight - bounds.bottom - 12);
-		const above = Math.max(0, controlsTop - 12);
-		const maximum = Math.min(352, window.innerHeight * 0.55);
-		const openAbove = below < maximum && above > below;
-		const available = openAbove ? above : below;
-		this.panel.style.insetBlockStart = openAbove ? 'auto' : 'calc(100% + 6px)';
-		this.panel.style.insetBlockEnd = openAbove
-			? `calc(100% + ${bounds.top - controlsTop + 6}px)`
-			: 'auto';
-		this.panel.style.maxBlockSize = `${Math.min(available, maximum + 32)}px`;
-		if (this.list)
-			this.list.style.maxBlockSize = `${Math.max(0, Math.min(available - 28, maximum))}px`;
+		alignDirectoryPanel({
+			panel: this.panel,
+			list: this.list,
+			twoPanes: this.canSplit(),
+			datesOpen: this.datesOpen,
+		});
 	}
 
 	private setActive(index: number, scroll: boolean): void {

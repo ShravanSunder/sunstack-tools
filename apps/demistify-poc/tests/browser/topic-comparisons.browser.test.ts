@@ -161,13 +161,35 @@ test.each(['light', 'dark'] as const)(
 		fixture.documentElement.dataset['theme'] = theme;
 		await renderedDiagrams(fixture, 'retry-policy', 2);
 		const markdown = requiredElement(cell(fixture, 'fixed-retry', 'change'), 'ex-markdown');
-		const diagram = requiredElement(markdown, ':scope > ex-mermaid:first-child');
+		const compactDiagram = requiredElement(markdown, ':scope > ex-mermaid:first-child');
+		// At 1x max scale the compact 214px diagram fits the 390px column without horizontal overflow.
+		expect(compactDiagram.scrollWidth).toBeLessThanOrEqual(compactDiagram.clientWidth + 1);
+		expect(compactDiagram.querySelector(':scope > .ex-diagram-scroll-hint')).toBeNull();
+		// A genuinely wide diagram inside ex-markdown still shows its scroll hint clear of the source button.
+		const wideMarkdown = fixture.createElement('ex-markdown');
+		const wideScript = fixture.createElement('script');
+		wideScript.type = 'text/markdown';
+		wideScript.textContent = [
+			'```mermaid',
+			'flowchart LR',
+			'  Send["Send webhook"] --> Retry["Wait fixed interval"] --> DeadLetter["Dead-letter queue"] --> Replay["Manual replay"]',
+			'```',
+		].join('\n');
+		wideMarkdown.append(wideScript);
+		markdown.before(wideMarkdown);
+		wideMarkdown.scrollIntoView({ block: 'center', behavior: 'instant' });
+		await expect
+			.poll(
+				(): boolean => wideMarkdown.querySelector(':scope > ex-mermaid[prepared] > svg') !== null,
+			)
+			.toBe(true);
+		const diagram = requiredElement(wideMarkdown, ':scope > ex-mermaid:first-child');
 		await expect
 			.poll((): boolean => diagram.querySelector(':scope > .ex-diagram-scroll-hint') !== null)
 			.toBe(true);
 		const hint = requiredElement(diagram, ':scope > .ex-diagram-scroll-hint');
 		const button = requiredElement(
-			markdown,
+			wideMarkdown,
 			':scope > .ex-inspect-controls [data-markdown-source]',
 		).getBoundingClientRect();
 		const range = fixture.createRange();

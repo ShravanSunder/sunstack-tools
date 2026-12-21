@@ -3,7 +3,8 @@ import { createIconButton } from '../core/icons.ts';
 import { reportIssue } from '../core/issues.ts';
 import { anchorPopover } from '../core/popover-position.ts';
 import { DocumentSearch } from './command-search.ts';
-import { NavigationGuide } from './navigation-guide.ts';
+import { buildHeadingOutline, collectOutlineHeadings, headingsMatch } from './heading-outline.ts';
+import type { NavigationGuide } from './navigation-guide.ts';
 import { createDocumentToolbar, type DocumentToolbar } from './page-navigation.ts';
 import { registerReaderControl, registerReaderToolbar } from './reader-controls.ts';
 import { collectSearchDestinations, readSearchIndex } from './search-destinations.ts';
@@ -454,27 +455,9 @@ export class HeadingNavigation extends HTMLElement {
 	private renderHeadings(): void {
 		if (!this.contentRoot || !this.navigationPanel || !this.railMarkers) return;
 		assignHeadingFragments(this.contentRoot);
-		const firstHeading = this.contentRoot.querySelector('h1');
-		const headings = Array.from(
-			this.contentRoot.querySelectorAll<HTMLHeadingElement>('h1,h2,h3,h4,h5,h6'),
-		).filter(
-			(heading): boolean =>
-				heading !== firstHeading && !heading.closest('[hidden], figcaption, ex-gallery'),
-		);
+		const headings = collectOutlineHeadings(this.contentRoot);
 		this.documentToolbar?.updateTitle(this.pageName());
-		const previousHeadings = [...this.headingLinks.keys()];
-		if (
-			this.outlineGuide &&
-			headings.length === previousHeadings.length &&
-			headings.every((heading, index): boolean => {
-				const link = this.headingLinks.get(heading)?.[1];
-				return (
-					heading === previousHeadings[index] &&
-					link?.getAttribute('href') === `#${heading.id}` &&
-					link.textContent === heading.textContent?.trim()
-				);
-			})
-		) {
+		if (this.outlineGuide && headingsMatch(headings, this.headingLinks)) {
 			// Content can move existing headings past the reading line without intersecting it.
 			this.readingLineDirty = true;
 			this.scheduleCurrentSection();
@@ -485,48 +468,15 @@ export class HeadingNavigation extends HTMLElement {
 		this.navigationPanel.toggleAttribute('data-empty', headings.length === 0);
 		if (this.headingButton)
 			this.headingButton.hidden = this.sidebarMedia.matches || headings.length === 0;
-		this.headingLinks.clear();
-		this.navigationPanel.replaceChildren();
-		this.railMarkers.replaceChildren();
-		const outline = document.createElement('div');
-		outline.className = 'ex-heading-outline';
-		this.outlineScroller = outline;
-		const sectionLabel = document.createElement('strong');
-		sectionLabel.className = 'ex-navigation-label';
-		sectionLabel.textContent = 'On this page';
-		const rows = document.createElement('div');
-		outline.append(sectionLabel, rows);
-		this.navigationPanel.append(outline);
 		this.outlineGuide?.disconnect();
-		this.outlineGuide = new NavigationGuide(rows);
-		const links: HTMLAnchorElement[] = [];
-		const headingLevels: number[] = [];
-		let previousDepth = 0;
-		for (const heading of headings) {
-			const label = heading.textContent?.trim() ?? '';
-			const level = heading.tagName.slice(1);
-			const marker = document.createElement('a');
-			marker.href = `#${heading.id}`;
-			marker.dataset['level'] = level;
-			marker.setAttribute('aria-label', label);
-			const menuLink = marker.cloneNode(false);
-			if (!(menuLink instanceof HTMLAnchorElement)) continue;
-			const headingLevel = Number(level);
-			while (headingLevels.length && Number(headingLevels.at(-1)) >= headingLevel)
-				headingLevels.pop();
-			const depth = headingLevels.length;
-			headingLevels.push(headingLevel);
-			menuLink.style.setProperty('--ex-heading-depth', String(depth));
-			menuLink.toggleAttribute('data-depth-change', depth !== previousDepth);
-			previousDepth = depth;
-			const text = document.createElement('span');
-			text.textContent = label;
-			menuLink.append(text);
-			this.headingLinks.set(heading, [marker, menuLink]);
-			this.railMarkers.append(marker);
-			links.push(menuLink);
-		}
-		this.outlineGuide.replaceRows(links);
+		const built = buildHeadingOutline({
+			headings,
+			navigationPanel: this.navigationPanel,
+			railMarkers: this.railMarkers,
+			headingLinks: this.headingLinks,
+		});
+		this.outlineScroller = built.outlineScroller;
+		this.outlineGuide = built.outlineGuide;
 		this.currentHeading = undefined;
 		this.observeHeadings();
 		this.updateCurrentSection();

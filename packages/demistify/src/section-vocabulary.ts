@@ -1,5 +1,5 @@
 import { sectionHolds } from './core/section-routing.ts';
-import type { AttributeSpec, ElementSpec } from './vocabulary.ts';
+import type { AttributeSpec, ElementSpec } from './vocabulary-types.ts';
 
 interface SectionAttributes {
 	readonly icon: AttributeSpec;

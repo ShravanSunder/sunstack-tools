@@ -195,3 +195,65 @@ export function renderGalleryFacetControls(options: GalleryFacetControlsOptions)
 		controls.filtersPanel.append(group);
 	}
 }
+
+export interface GalleryListRenderInput {
+	readonly controls: GalleryControls;
+	readonly captures: readonly GalleryCapture[];
+	readonly view: 'review' | 'grid';
+	readonly onSelect: (id: string) => void;
+	readonly onInspect: (id: string) => void;
+}
+
+export function renderGalleryList({
+	controls,
+	captures,
+	view,
+	onSelect,
+	onInspect,
+}: GalleryListRenderInput): void {
+	controls.strip.replaceChildren();
+	controls.grid.replaceChildren();
+	let groupName = '';
+	for (const capture of captures) {
+		const screen = capture.metadata['screen'] ?? 'Captures';
+		if (screen !== groupName) {
+			controls.strip.append(galleryElement('p', 'ex-gallery-group', screen));
+			groupName = screen;
+		}
+		const button = galleryElement('button', 'ex-gallery-thumbnail');
+		button.type = 'button';
+		button.dataset['captureId'] = capture.id;
+		button.setAttribute('aria-label', capture.title);
+		const image = capture.source.querySelector<HTMLImageElement>('img')?.cloneNode(true);
+		if (image instanceof HTMLImageElement) {
+			image.loading = 'lazy';
+			image.alt = '';
+			button.append(image);
+		}
+		const label = galleryElement('span', '', capture.title);
+		if (capture.metadata['viewport'])
+			label.append(galleryElement('small', '', capture.metadata['viewport']));
+		button.append(label);
+		button.addEventListener('click', (event: MouseEvent): void => {
+			event.stopPropagation();
+			onSelect(capture.id);
+		});
+		controls.strip.append(button);
+		if (view === 'grid') {
+			const figure = createCaptureFigure(capture);
+			const gridImage = figure.querySelector('img');
+			const open = galleryElement('button', 'ex-gallery-grid-open');
+			open.type = 'button';
+			open.setAttribute('aria-label', `View ${capture.title} fullscreen`);
+			if (gridImage) {
+				gridImage.replaceWith(open);
+				open.append(gridImage);
+			}
+			open.addEventListener('click', (event: MouseEvent): void => {
+				event.stopPropagation();
+				onInspect(capture.id);
+			});
+			controls.grid.append(figure);
+		}
+	}
+}

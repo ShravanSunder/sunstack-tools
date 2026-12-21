@@ -13,6 +13,7 @@ import {
 	createGalleryControls,
 	createCaptureFigure,
 	renderGalleryFacetControls,
+	renderGalleryList,
 	renderGalleryTitle,
 	galleryElement,
 	type GalleryControls,
@@ -302,53 +303,17 @@ export class GalleryIsland extends HTMLElement {
 	private renderList(): void {
 		const controls = this.controls;
 		if (!controls) return;
-		controls.strip.replaceChildren();
-		controls.grid.replaceChildren();
-		let groupName = '';
-		for (const capture of this.visible) {
-			const screen = capture.metadata['screen'] ?? 'Captures';
-			if (screen !== groupName) {
-				controls.strip.append(galleryElement('p', 'ex-gallery-group', screen));
-				groupName = screen;
-			}
-			const button = galleryElement('button', 'ex-gallery-thumbnail');
-			button.type = 'button';
-			button.dataset['captureId'] = capture.id;
-			button.setAttribute('aria-label', capture.title);
-			const image = capture.source.querySelector<HTMLImageElement>('img')?.cloneNode(true);
-			if (image instanceof HTMLImageElement) {
-				image.loading = 'lazy';
-				image.alt = '';
-				button.append(image);
-			}
-			const label = galleryElement('span', '', capture.title);
-			if (capture.metadata['viewport'])
-				label.append(galleryElement('small', '', capture.metadata['viewport']));
-			button.append(label);
-			button.addEventListener('click', (event: MouseEvent): void => {
-				event.stopPropagation();
-				this.selectCapture(capture.id);
-			});
-			controls.strip.append(button);
-			if (this.view === 'grid') {
-				const figure = createCaptureFigure(capture);
-				const gridImage = figure.querySelector('img');
-				const open = galleryElement('button', 'ex-gallery-grid-open');
-				open.type = 'button';
-				open.setAttribute('aria-label', `View ${capture.title} fullscreen`);
-				if (gridImage) {
-					gridImage.replaceWith(open);
-					open.append(gridImage);
-				}
-				open.addEventListener('click', (event: MouseEvent): void => {
-					event.stopPropagation();
-					this.selected = capture.id;
-					this.inspectSelected();
-					this.updateNavigation();
-				});
-				controls.grid.append(figure);
-			}
-		}
+		renderGalleryList({
+			controls,
+			captures: this.visible,
+			view: this.view,
+			onSelect: (id): void => this.selectCapture(id),
+			onInspect: (id): void => {
+				this.selected = id;
+				this.inspectSelected();
+				this.updateNavigation();
+			},
+		});
 	}
 
 	private renderPreview(): void {
