@@ -1,5 +1,11 @@
 # @sunstack/demistify
 
+## 1.51.3
+
+### Patch Changes
+
+- 4b5b4f2: Wrap bare HTML tables inside `ex-document` in a local `.ex-table-scroll` container so wide tables scroll horizontally on phones instead of overflowing the viewport and zooming out the page, while keeping saved review comment paths and revision hashes unchanged.
+
 ## 1.51.2
 
 ### Patch Changes
