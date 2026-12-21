@@ -1,13 +1,12 @@
+import { escapeHtml } from '../core/html-text.ts';
+import { phosphorIconMarkup } from '../core/icons.ts';
+
 export function safeText(value: string): string {
-	return value
-		.replaceAll('&', '&amp;')
-		.replaceAll('<', '&lt;')
-		.replaceAll('>', '&gt;')
-		.replaceAll('"', '&quot;');
+	return escapeHtml(value);
 }
 
 export function icon(name: string): string {
-	return `<i class="ph ph-${safeText(name)}" aria-hidden="true"></i>`;
+	return phosphorIconMarkup(name);
 }
 
 /** Keep keyboard position when a study replaces its rendered content. */

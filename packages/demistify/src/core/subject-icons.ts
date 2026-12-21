@@ -89,8 +89,10 @@ export const subjectIconAliases: Readonly<Record<string, (typeof subjectIcons)[n
 	secret: 'key',
 };
 
+const subjectIconSet: ReadonlySet<string> = new Set(subjectIcons);
+
 export function resolveSubjectIcon(requested: string): string | undefined {
-	return (subjectIcons as readonly string[]).includes(requested)
+	return subjectIconSet.has(requested)
 		? requested
 		: Object.hasOwn(subjectIconAliases, requested)
 			? subjectIconAliases[requested]

@@ -1,13 +1,12 @@
 import { dirname, join } from 'node:path';
 
-import type { DefaultTreeAdapterMap } from 'parse5';
-
 import { classifyDocumentLink } from '../core/document-links.ts';
 import {
 	sharedNavigationSchema,
 	type NavigationTarget,
 	type SharedMapNode,
 } from '../core/shared-navigation.ts';
+import { attributeMap, isHtmlElement, type HtmlElement } from './html-ast.ts';
 
 interface NavigationProblem {
 	readonly severity: 'error' | 'warning';
@@ -81,30 +80,28 @@ export async function checkSharedNavigation(props: {
 	return problems;
 }
 
-type Element = DefaultTreeAdapterMap['element'];
-
 interface TreeMarkupProblem extends NavigationProblem {
-	readonly element: Element;
+	readonly element: HtmlElement;
 }
 
-function isElement(node: DefaultTreeAdapterMap['node']): node is Element {
-	return 'tagName' in node;
-}
-
-function attributeMap(element: Element): Map<string, string> {
-	return new Map(
-		element.attrs.map((attribute): [string, string] => [attribute.name, attribute.value]),
-	);
+function isWithinElement(element: HtmlElement, scope: HtmlElement): boolean {
+	for (
+		let parent = element.parentNode;
+		parent;
+		parent = 'parentNode' in parent ? parent.parentNode : null
+	)
+		if (parent === scope) return true;
+	return false;
 }
 
 export function checkSharedTreeMarkup(
-	elements: readonly Element[],
-	ids: ReadonlyMap<string, Element>,
-	inertTemplateElements: ReadonlySet<Element>,
+	elements: readonly HtmlElement[],
+	ids: ReadonlyMap<string, HtmlElement>,
+	inertTemplateElements: ReadonlySet<HtmlElement>,
 ): TreeMarkupProblem[] {
 	const problems: TreeMarkupProblem[] = [];
 	const report = (
-		element: Element,
+		element: HtmlElement,
 		severity: NavigationProblem['severity'],
 		message: string,
 	): void => {
@@ -117,21 +114,12 @@ export function checkSharedTreeMarkup(
 		(element): boolean =>
 			['ex-document', 'main'].includes(element.tagName) && !inertTemplateElements.has(element),
 	);
-	const navigationScope = (owner: Element): Element | undefined =>
+	const navigationScope = (owner: HtmlElement): HtmlElement | undefined =>
 		ids.get(attributeMap(owner).get('for') ?? '') ?? commonScope;
-	const checkTree = (tree: Element): void => {
-		const inScope = (element: Element, scope: Element): boolean => {
-			for (
-				let parent = element.parentNode;
-				parent;
-				parent = 'parentNode' in parent ? parent.parentNode : null
-			)
-				if (parent === scope) return true;
-			return false;
-		};
+	const checkTree = (tree: HtmlElement): void => {
 		const owners = navigationOwners.filter((owner): boolean => {
 			const scope = navigationScope(owner);
-			return !!scope && inScope(tree, scope);
+			return !!scope && isWithinElement(tree, scope);
 		});
 		const owner = owners[0];
 		if (!owner || !attributeMap(owner).has('src') || owners.length !== 1)
@@ -139,7 +127,7 @@ export function checkSharedTreeMarkup(
 		if (
 			tree.childNodes.some((child): boolean => {
 				if ('value' in child && Boolean(child.value.trim())) return true;
-				if (!isElement(child)) return false;
+				if (!isHtmlElement(child)) return false;
 				const attributes = attributeMap(child);
 				return (
 					child.tagName !== 'a' || attributes.get('slot') !== 'details' || !attributes.has('hidden')
@@ -150,7 +138,7 @@ export function checkSharedTreeMarkup(
 
 		const fromIds = new Set<string>();
 		const localDocument = new URL('https://demistify.invalid/');
-		for (const link of tree.childNodes.filter(isElement)) {
+		for (const link of tree.childNodes.filter(isHtmlElement)) {
 			const attributes = attributeMap(link);
 			if (link.tagName !== 'a' || attributes.get('slot') !== 'details') continue;
 			const from = attributes.get('data-for') ?? '';
@@ -171,8 +159,8 @@ export function checkSharedTreeMarkup(
 				!ids.has(fromFragment.reference) ||
 				!target ||
 				target === tree ||
-				inScope(target, tree) ||
-				inScope(tree, target)
+				isWithinElement(target, tree) ||
+				isWithinElement(tree, target)
 			)
 				report(link, 'error', 'Tree Details need existing, independent sections.');
 			if (fromIds.has(fromFragment.reference))

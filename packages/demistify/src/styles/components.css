@@ -15,14 +15,10 @@ ex-mermaid > svg {
 	grid-area: 1 / 1;
 	justify-self: start;
 	width: var(--diagram-width, auto);
-	min-width: var(--diagram-readable-width, 0px);
+	min-width: min(var(--diagram-intrinsic-width, 0px), var(--diagram-readable-width, 0px));
 	max-width: 100%;
 	height: auto;
 	margin-inline: auto;
-}
-/* Milestone graphs can fit at their native size and still use fullscreen for magnification. */
-ex-mermaid.ex-milestone-dependency-diagram > svg {
-	min-width: min(var(--diagram-intrinsic-width, 0px), var(--diagram-readable-width, 0px));
 }
 .ex-milestone-project-diagram {
 	margin-block: var(--space-2);

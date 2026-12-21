@@ -1,14 +1,14 @@
 import { deliverableStatus } from '../core/deliverable-status.ts';
 import { parseDeliverablesView, type DeliverablesView } from '../core/deliverables-view.ts';
+import { renderDeliveryBody } from '../core/delivery-markup.ts';
 import { createIconButton } from '../core/icons.ts';
 import { reportIssue } from '../core/issues.ts';
 import {
 	parseProjectOverviewView,
 	type ProjectOverviewView,
 } from '../core/project-overview-view.ts';
+import { statusBadge } from '../core/reader-markup.ts';
 import { registerReviewSource, type ReviewSourceResult } from '../core/review-document.ts';
-import { renderDeliveryBody } from '../node/reader-layouts/delivery.ts';
-import { statusBadge } from '../node/reader-layouts/markup.ts';
 import { deliveryDetails, deliveryState, linkTo } from './deliverables.ts';
 import { glossaryTerm } from './glossary.ts';
 import { openOverviewDetails } from './overview-details.ts';

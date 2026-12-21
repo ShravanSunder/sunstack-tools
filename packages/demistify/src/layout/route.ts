@@ -411,7 +411,7 @@ function decodeRoute(encoded: string): RouteStep[] | undefined {
 		if (!Array.isArray(steps)) return undefined;
 		const here = pageOf(new URL(location.href));
 		return steps.map((entry: unknown): RouteStep => {
-			const fields: readonly unknown[] = Array.isArray(entry) ? (entry as readonly unknown[]) : [];
+			const fields: readonly unknown[] = Array.isArray(entry) ? entry : [];
 			const [page, targetId, narration, open, icon] = fields;
 			const pageUrl = typeof page === 'string' ? page : undefined;
 			return {

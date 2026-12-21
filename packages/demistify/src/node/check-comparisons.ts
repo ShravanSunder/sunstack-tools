@@ -1,91 +1,76 @@
-import type { DefaultTreeAdapterMap } from 'parse5';
-
 import {
 	normalizeTopicComparison,
 	topicAlternativeIconWarning,
 	type TopicAlternativeChild,
 	type TopicProblem,
 } from '../core/comparison-topics.ts';
-
-type AuthoredElement = DefaultTreeAdapterMap['element'];
+import {
+	attributeValue,
+	childElements,
+	hasLooseText,
+	textContentOf,
+	type HtmlElement,
+} from './html-ast.ts';
 
 export interface ComparisonMarkupProblem {
-	readonly element: AuthoredElement;
+	readonly element: HtmlElement;
 	readonly severity: 'error' | 'warning';
 	readonly message: string;
 }
 
-function childrenOf(element: AuthoredElement): AuthoredElement[] {
-	return element.childNodes.filter((child): child is AuthoredElement => 'tagName' in child);
-}
-
-function attribute(element: AuthoredElement, name: string): string | undefined {
-	return element.attrs.find((candidate): boolean => candidate.name === name)?.value;
-}
-
-function textOf(element: AuthoredElement): string {
-	return element.childNodes
-		.map((node): string => ('value' in node ? node.value : 'tagName' in node ? textOf(node) : ''))
-		.join('');
-}
-
-function hasLooseText(element: AuthoredElement): boolean {
-	return element.childNodes.some(
-		(node): boolean => node.nodeName === '#text' && 'value' in node && !!node.value.trim(),
+function isTopicSource(element: HtmlElement): boolean {
+	return (
+		element.tagName === 'script' && attributeValue(element, 'data-compare-topics') !== undefined
 	);
 }
 
-function isTopicSource(element: AuthoredElement): boolean {
-	return element.tagName === 'script' && attribute(element, 'data-compare-topics') !== undefined;
-}
-
-function readAlternativeChild(element: AuthoredElement): TopicAlternativeChild {
-	const key = attribute(element, 'data-compare-row');
+function readAlternativeChild(element: HtmlElement): TopicAlternativeChild {
+	const key = attributeValue(element, 'data-compare-row');
 	return element.tagName === 'section' && key !== undefined
 		? { kind: 'row', key }
 		: { kind: 'other', tagName: element.tagName };
 }
 
 /** Reads one authored ex-compare into the shared topic contract and places each problem. */
-function checkTopicComparison(owner: AuthoredElement): ComparisonMarkupProblem[] {
-	const children = childrenOf(owner);
+function checkTopicComparison(owner: HtmlElement): ComparisonMarkupProblem[] {
+	const children = childElements(owner);
 	const sources = children.filter(isTopicSource);
 	const alternatives = children.filter((child): boolean => child.tagName === 'section');
 	const result = normalizeTopicComparison({
 		topicSources: sources.map((source) => ({
-			text: textOf(source),
-			type: attribute(source, 'type'),
-			hasSrc: attribute(source, 'src') !== undefined,
+			text: textContentOf(source),
+			type: attributeValue(source, 'type'),
+			hasSrc: attributeValue(source, 'src') !== undefined,
 		})),
-		choose: attribute(owner, 'choose') !== undefined,
-		slider: attribute(owner, 'slider') !== undefined,
-		selected: attribute(owner, 'selected') !== undefined,
+		choose: attributeValue(owner, 'choose') !== undefined,
+		slider: attributeValue(owner, 'slider') !== undefined,
+		selected: attributeValue(owner, 'selected') !== undefined,
 		otherOwnerChildren: children
 			.filter((child): boolean => !isTopicSource(child) && child.tagName !== 'section')
 			.map((child): string => child.tagName),
 		hasLooseText: hasLooseText(owner),
 		alternatives: alternatives.map((alternative) => ({
-			label: attribute(alternative, 'label'),
-			tag: attribute(alternative, 'tag'),
-			children: childrenOf(alternative).map(readAlternativeChild),
+			label: attributeValue(alternative, 'label'),
+			tag: attributeValue(alternative, 'tag'),
+			children: childElements(alternative).map(readAlternativeChild),
 			hasLooseText: hasLooseText(alternative),
 		})),
 	});
 	const iconWarnings = alternatives
-		.filter((alternative): boolean => attribute(alternative, 'icon') !== undefined)
+		.filter((alternative): boolean => attributeValue(alternative, 'icon') !== undefined)
 		.map((alternative): ComparisonMarkupProblem => ({
 			element: alternative,
 			severity: 'warning',
 			message: topicAlternativeIconWarning,
 		}));
 	if (result.kind === 'valid') return iconWarnings;
-	const place = ({ location }: TopicProblem): AuthoredElement => {
+	const place = ({ location }: TopicProblem): HtmlElement => {
 		if (location.kind === 'owner') return owner;
 		if (location.kind === 'topics') return sources[0] ?? owner;
 		const alternative = alternatives[location.alternative] ?? owner;
 		return location.kind === 'alternative'
 			? alternative
-			: (childrenOf(alternative)[location.child] ?? alternative);
+			: (childElements(alternative)[location.child] ?? alternative);
 	};
 	return [
 		...result.problems.map((problem): ComparisonMarkupProblem => ({
@@ -101,14 +86,12 @@ function checkTopicComparison(owner: AuthoredElement): ComparisonMarkupProblem[]
  * Topic comparisons use the shared contract; other views must not carry topic metadata or badges,
  * which only `view="topics"` reads.
  */
-export function checkComparisonMarkup(
-	elements: readonly AuthoredElement[],
-): ComparisonMarkupProblem[] {
+export function checkComparisonMarkup(elements: readonly HtmlElement[]): ComparisonMarkupProblem[] {
 	return elements
 		.filter((element): boolean => element.tagName === 'ex-compare')
 		.flatMap((owner): ComparisonMarkupProblem[] => {
-			if (attribute(owner, 'view') === 'topics') return checkTopicComparison(owner);
-			return childrenOf(owner).flatMap((child): ComparisonMarkupProblem[] => {
+			if (attributeValue(owner, 'view') === 'topics') return checkTopicComparison(owner);
+			return childElements(owner).flatMap((child): ComparisonMarkupProblem[] => {
 				if (isTopicSource(child))
 					return [
 						{
@@ -117,7 +100,7 @@ export function checkComparisonMarkup(
 							message: 'data-compare-topics is read only by view="topics".',
 						},
 					];
-				if (attribute(child, 'tag') !== undefined)
+				if (attributeValue(child, 'tag') !== undefined)
 					return [
 						{
 							element: child,

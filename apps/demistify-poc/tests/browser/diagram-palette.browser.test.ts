@@ -194,7 +194,9 @@ flowchart LR
 		const text = requiredElement(svg, 'g.node > text');
 		const fontSize = Number(text.getAttribute('font-size'));
 		const sourceWidth = Number(svg.getAttribute('width'));
-		expect((fontSize * svg.getBoundingClientRect().width) / sourceWidth).toBeGreaterThanOrEqual(16);
+		const renderedFontSize = (fontSize * svg.getBoundingClientRect().width) / sourceWidth;
+		expect(renderedFontSize).toBeGreaterThanOrEqual(fontSize - 0.2);
+		expect(renderedFontSize).toBeLessThanOrEqual(fontSize + 0.2);
 		expect(copy.scrollWidth).toBeGreaterThan(copy.clientWidth);
 		copy.scrollLeft = copy.scrollWidth;
 		expect(copy.scrollLeft).toBeGreaterThan(0);

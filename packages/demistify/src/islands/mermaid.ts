@@ -1,3 +1,4 @@
+import { computeDiagramWidths } from '../core/diagram-sizing.ts';
 import { reportIssue } from '../core/issues.ts';
 import { normalizeIslandText, readIslandSource } from '../core/source-text.ts';
 import { assignDiagramFragments } from '../layout/target-resolution.ts';
@@ -7,27 +8,20 @@ import { colorPreparedDiagram } from '../render/diagram-palette.ts';
 import { hasGraphEdges } from '../render/graph-source.ts';
 import { installIslandInspector, openIsland } from './inspector.ts';
 
-/** Records widths for readable diagrams and for label zoom from a fitted schema. */
+/** Records widths capped at 1x inline and readable label zoom for fullscreen inspection. */
 function sizeDiagram(owner: HTMLElement): void {
 	const svg = owner.querySelector(':scope > svg');
-	const width = Number.parseFloat(svg?.getAttribute('width') ?? '');
-	if (!(svg instanceof SVGSVGElement) || !(width > 0)) return;
-	const preferredWidth = width < 720 ? Math.min(width * 1.25, 720) : width;
-	let minimumTextSize = Infinity;
-	for (const label of svg.querySelectorAll('text')) {
-		const fontSize = Number.parseFloat(label.getAttribute('font-size') ?? '');
-		if (fontSize > 0) minimumTextSize = Math.min(minimumTextSize, fontSize);
-	}
-	const readableWidth = Number.isFinite(minimumTextSize)
-		? Math.ceil(width * (16 / minimumTextSize))
-		: Math.ceil(width);
-	// CSS applies the floor against the current column width, including after a tab or drawer resize.
-	svg.style.setProperty(
-		'--diagram-width',
-		`${Math.max(Math.round(preferredWidth), readableWidth)}px`,
+	if (!(svg instanceof SVGSVGElement)) return;
+	const width = Number.parseFloat(svg.getAttribute('width') ?? '');
+	const textSizes = Array.from(svg.querySelectorAll('text'), (label): number =>
+		Number.parseFloat(label.getAttribute('font-size') ?? ''),
 	);
-	svg.style.setProperty('--diagram-readable-width', `${readableWidth}px`);
-	svg.style.setProperty('--diagram-intrinsic-width', `${Math.ceil(width)}px`);
+	const widths = computeDiagramWidths(width, textSizes);
+	if (!widths) return;
+	// CSS applies the floor against the current column width, including after a tab or drawer resize.
+	svg.style.setProperty('--diagram-width', `${widths.inlineWidth}px`);
+	svg.style.setProperty('--diagram-readable-width', `${widths.readableWidth}px`);
+	svg.style.setProperty('--diagram-intrinsic-width', `${widths.intrinsicWidth}px`);
 }
 
 function openLinkedElement(target: HTMLElement): void {

@@ -150,6 +150,9 @@ ex-nav {
 		overflow: hidden;
 	}
 }
+:root:has(ex-nav) {
+	scroll-padding-top: calc(var(--ex-document-toolbar-height, 44px) + var(--space-3));
+}
 :is(h1, h2, h3, h4, h5, h6)[id] {
 	scroll-margin-top: 56px;
 }

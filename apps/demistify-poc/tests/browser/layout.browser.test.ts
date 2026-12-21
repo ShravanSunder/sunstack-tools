@@ -118,9 +118,12 @@ test('sequence messages remain readable in both themes and on a narrow screen', 
 	}
 	const verifyViewport = async (width: number): Promise<void> => {
 		await page.viewport(width, 1000);
+		const sourceFontSize = Number.parseFloat(message.getAttribute('font-size') ?? '0');
 		const renderedSize =
 			Number.parseFloat(view.getComputedStyle(message).fontSize) * (message.getScreenCTM()?.a ?? 0);
-		expect.soft(renderedSize).toBeGreaterThanOrEqual(15.9);
+		// Diagrams cap at 1x native scale so labels stay proportionate to prose and never crush below 1x.
+		expect.soft(renderedSize).toBeGreaterThanOrEqual(sourceFontSize - 0.2);
+		expect.soft(renderedSize).toBeLessThanOrEqual(sourceFontSize + 0.2);
 		expect(fixture.documentElement.scrollWidth).toBeLessThanOrEqual(width + 1);
 	};
 	await verifyViewport(1600);
@@ -181,12 +184,16 @@ test.each(['light', 'dark'])(
 		await expect.poll(() => diagram.querySelectorAll('svg .subgraph').length).toBe(2);
 		const flowchart = fixtureLocator(frame, diagram);
 		const hint = flowchart.getByText('Scroll sideways to see the full diagram', { exact: true });
+		const svg = requiredElement(diagram, 'svg');
+		const intrinsicWidth = Number.parseFloat(svg.getAttribute('width') ?? '0');
+		expect(svg.getBoundingClientRect().width).toBeLessThanOrEqual(intrinsicWidth + 1);
 		expect(diagram.scrollWidth).toBeLessThanOrEqual(diagram.clientWidth + 1);
 		await expect.element(hint).not.toBeInTheDocument();
 		await page.screenshot({ path: browserScreenshotPath(`phone-diagram-1400-${theme}.png`) });
 
 		await page.viewport(390, 1000);
 		diagram.scrollIntoView({ block: 'center' });
+		expect(svg.getBoundingClientRect().width).toBeLessThanOrEqual(intrinsicWidth + 1);
 		expect(diagram.scrollWidth).toBeGreaterThan(diagram.clientWidth);
 		await expect.element(hint).toBeVisible();
 		const hintElement = requiredElement(diagram, '.ex-diagram-scroll-hint');
