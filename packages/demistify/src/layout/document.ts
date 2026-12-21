@@ -1,4 +1,5 @@
 import { adoptBareMarkdown } from '../core/bare-markdown.ts';
+import { wrapBareTables } from '../core/bare-tables.ts';
 import { classifyDocumentLink } from '../core/document-links.ts';
 import { createIconButton } from '../core/icons.ts';
 import { captureReviewDocument, installDefaultComments } from '../core/review-document.ts';
@@ -31,6 +32,7 @@ export class DocumentIsland extends StructuralIsland {
 		for (const panel of this.querySelectorAll('section, article')) {
 			if (!panel.closest('ex-gallery, ex-presentation')) adoptBareMarkdown(panel);
 		}
+		wrapBareTables(this);
 		super.connectedCallback();
 		if (!document.querySelector('ex-nav')) {
 			const navigation = document.createElement('ex-nav');

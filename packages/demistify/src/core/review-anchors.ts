@@ -1,3 +1,4 @@
+import { isGeneratedTableScroll } from './bare-tables.ts';
 import { textAnchorMatches, type CommentAnchor, type TextCommentAnchor } from './review-model.ts';
 import { sectionForReviewWrapper } from './section-membership.ts';
 
@@ -48,6 +49,23 @@ export function reviewTargetText(element: Element): string {
 		.join('');
 }
 
+function transparentReviewParent(element: Element): Element | null {
+	return (
+		sectionForReviewWrapper(element) ??
+		(isGeneratedTableScroll(element) ? element.parentElement : null)
+	);
+}
+
+function collectLogicalSiblings(owner: Element, localName: string, siblings: Element[]): void {
+	for (const child of owner.children) {
+		if (transparentReviewParent(child)) {
+			collectLogicalSiblings(child, localName, siblings);
+			continue;
+		}
+		if (child.localName === localName) siblings.push(child);
+	}
+}
+
 /** Structural identity is stable within the same authored content revision. */
 export function ensureReviewTargetId(element: Element, root: HTMLElement): void {
 	if (element.id) return;
@@ -60,14 +78,15 @@ export function ensureReviewTargetId(element: Element, root: HTMLElement): void 
 			current = parent;
 			continue;
 		}
-		const owner: Element = sectionForReviewWrapper(parent) ?? parent;
-		// Count all logical siblings in DOM order, including across ordinary section items.
-		const siblings: Element[] = [];
-		for (const child of owner.children) {
-			const group = sectionForReviewWrapper(child) ? child.children : [child];
-			for (const sibling of group)
-				if (sibling.localName === current.localName) siblings.push(sibling);
+		let owner: Element = parent;
+		while (true) {
+			const next = transparentReviewParent(owner);
+			if (!next) break;
+			owner = next;
 		}
+		// Count all logical siblings in DOM order, including across transparent runtime wrappers.
+		const siblings: Element[] = [];
+		collectLogicalSiblings(owner, current.localName, siblings);
 		path.unshift(`${current.localName}-${siblings.indexOf(current) + 1}`);
 		current = owner;
 	}
