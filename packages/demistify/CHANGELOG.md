@@ -1,5 +1,11 @@
 # @sunstack/demistify
 
+## 1.51.4
+
+### Patch Changes
+
+- 1fadbea: Reduce memory use during multi-page checks by sharing navigation and page fragment checks and limiting concurrent parsing.
+
 ## 1.51.3
 
 ### Patch Changes
