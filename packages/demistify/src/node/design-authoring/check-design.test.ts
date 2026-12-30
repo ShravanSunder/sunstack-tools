@@ -18,6 +18,8 @@ import { promisify } from 'node:util';
 
 import { expect, it } from 'vitest';
 
+import { buildDesignSet } from './check-design.ts';
+
 const run = promisify(execFile);
 const cli = fileURLToPath(new URL('../../../bin/demistify.ts', import.meta.url));
 const page = `<!doctype html><html lang="en">
@@ -173,6 +175,42 @@ it('checks a real adjacent page and source inside an explicitly selected site ro
 		await rm(directory, { recursive: true, force: true });
 	}
 }, 90_000);
+
+it.each(['index.html', 'sub/home.html'])(
+	'checks literal # and % filenames in shared navigation with %s declared first',
+	async (firstPage): Promise<void> => {
+		const directory = await mkdtemp(join(tmpdir(), 'demistify-menu-filenames-'));
+		try {
+			const root = { id: 'root', title: 'Root', href: 'index.html', icon: 'file' };
+			const sibling = { id: 'home', title: 'Home', href: 'sub/home.html', icon: 'file' };
+			const pages = [
+				...(firstPage === root.href ? [root, sibling] : [sibling, root]),
+				{ id: 'hash', title: 'C#', href: 'sub/c%23.html', icon: 'file' },
+				{ id: 'percent', title: '100%', href: 'sub/100%25.html', icon: 'file' },
+			];
+			const html = page.replace(/<h2 data-design-record=[\s\S]*?<\/p>/, '');
+			const nested = html.replace('./navigation.generated.json', '../navigation.generated.json');
+			await mkdir(join(directory, 'sub'));
+			await Promise.all([
+				writeFile(
+					join(directory, 'design.ts'),
+					`export default ${JSON.stringify({ pages, mapGroups: [], records: [] })};`,
+				),
+				writeFile(join(directory, 'index.html'), html),
+				writeFile(join(directory, 'sub/home.html'), nested),
+				writeFile(join(directory, 'sub/c#.html'), nested),
+				writeFile(join(directory, 'sub/100%.html'), nested),
+			]);
+
+			const checked = await buildDesignSet(directory);
+			expect(checked.result).toContain('Checked 4 authored page(s), 4 navigation page(s)');
+			expect(checked.result).not.toContain('Missing shared page');
+			expect(checked.warnings).toEqual([]);
+		} finally {
+			await rm(directory, { recursive: true, force: true });
+		}
+	},
+);
 
 it('resolves Map and Walkthrough record references to the same checked Choice', async (): Promise<void> => {
 	const directory = await mkdtemp(join(tmpdir(), 'demistify-decision-navigation-'));

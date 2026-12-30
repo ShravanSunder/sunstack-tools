@@ -432,10 +432,13 @@ export async function openDesignCheck(siteRoot: string): Promise<DesignCheck> {
 					}),
 				);
 				// The shared navigation checker passes decoded filenames to readSource.
+				const navigationDirectory = relative(dirname(file), dirname(navigationFile));
 				const navigationFiles = new Map(
 					navigation.pages.flatMap(({ href }) => {
 						const target = resolveLink(href, navigationFile);
-						return target ? [[relative(dirname(file), target.file), target.file]] : [];
+						if (!target) return [];
+						const pathname = decodeURIComponent(href.split(/[?#]/)[0] ?? '');
+						return [[join(navigationDirectory, pathname), target.file]];
 					}),
 				);
 				const resolvePageSource = (path: string): string | undefined =>
