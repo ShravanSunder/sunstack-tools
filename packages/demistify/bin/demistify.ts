@@ -17,8 +17,15 @@ import { dirname, relative, resolve } from 'node:path';
 import { text as readStreamText } from 'node:stream/consumers';
 import { parseArgs } from 'node:util';
 
-import { applyEdits, type CheckOptions, checkHtml, formatFindings } from '../src/node/check.ts';
+import {
+	applyEdits,
+	type CheckOptions,
+	checkHtml,
+	createCheckCache,
+	formatFindings,
+} from '../src/node/check.ts';
 import { indexCollectionSearch, type SearchPageSource } from '../src/node/collection-search.ts';
+import { mapConcurrent } from '../src/node/concurrency.ts';
 import { prepareDesignPages } from '../src/node/design-collection.ts';
 import { embedMarkdownFiles, markdownFileReferences } from '../src/node/markdown-files.ts';
 
@@ -428,18 +435,22 @@ async function main(): Promise<number> {
 		text(
 			`${page}: no initiative.ts or design.ts encloses it, so it gets the page check as a published copy.`,
 		);
-	const results = await Promise.all(
-		routes.pages.map(async (file) => {
-			let source = await readFile(file, 'utf8');
-			let findings = await checkHtml(source, optionsFor(file));
-			if (flags.has('--fix') && findings.some((finding): boolean => finding.edit !== undefined)) {
-				source = applyEdits(source, findings);
-				await writeFile(file, source);
-				findings = await checkHtml(source, optionsFor(file));
-			}
-			return { file, findings };
-		}),
-	);
+	const cache = flags.has('--fix') ? undefined : createCheckCache();
+	const results = await mapConcurrent(routes.pages, 8, async (file) => {
+		let source = await readFile(file, 'utf8');
+		let findings = await checkHtml(source, {
+			...optionsFor(file),
+			cache,
+			resolveSourceKey: (path) =>
+				/^[a-z][a-z0-9+.-]*:|^\/\//i.test(path) ? undefined : resolve(dirname(file), path),
+		});
+		if (flags.has('--fix') && findings.some((finding): boolean => finding.edit !== undefined)) {
+			source = applyEdits(source, findings);
+			await writeFile(file, source);
+			findings = await checkHtml(source, optionsFor(file));
+		}
+		return { file, findings };
+	});
 	for (const { file, findings } of results) {
 		text(formatFindings(file, findings));
 		errors += findings.filter((finding): boolean => finding.severity === 'error').length;

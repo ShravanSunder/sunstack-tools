@@ -405,16 +405,18 @@ export async function buildInitiative(
 			)
 		: baseNavigationRegistry;
 	const projectSource = { file: projectOutput, text: JSON.stringify(view) };
-	const plans = await Promise.all(
-		preparedSets.map((set) =>
-			set.plan(
+	const plans = [];
+	for (const set of preparedSets) {
+		plans.push(
+			// oxlint-disable-next-line no-await-in-loop -- keep only one project's page workers live.
+			await set.plan(
 				scopedDeliverables(delivery.deliverables, set.name, (href) =>
 					rebase(href, root, set.directory),
 				),
 				{ projection, preparedPages, namespace: set.name, projectSource, navigationRegistry },
 			),
-		),
-	);
+		);
+	}
 	const generated = new Map<string, unknown>([
 		[projectOutput, view],
 		...plans.flatMap((plan) => [...plan.generated]),

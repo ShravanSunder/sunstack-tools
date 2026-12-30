@@ -5,7 +5,14 @@ import { deliverablesViewSchema } from '../../core/deliverables-view.ts';
 import type { DesignRecordView } from '../../core/design-record-view.ts';
 import { projectOverviewFilename } from '../../core/project-overview-view.ts';
 import type { NavigationTarget, SharedMapNode } from '../../core/shared-navigation.ts';
-import { checkHtml, documentFragmentIds, formatFindings } from '../check.ts';
+import {
+	type CheckCache,
+	checkHtml,
+	createCheckCache,
+	documentFragmentIds,
+	formatFindings,
+} from '../check.ts';
+import { mapConcurrent } from '../concurrency.ts';
 import { containsPath } from '../local-site.ts';
 import {
 	designCheckNotes,
@@ -153,24 +160,52 @@ export async function openDesignCheck(siteRoot: string): Promise<DesignCheck> {
 		return reading;
 	}
 
+	function readMarkdownBeside(file: string): (source: string) => Promise<string | undefined> {
+		return async (source) => {
+			const target = resolveLink(source, file);
+			if (!target) return undefined;
+			try {
+				return await readSiteFile(target.file);
+			} catch (error) {
+				if (missing(error)) return undefined;
+				throw error;
+			}
+		};
+	}
+
 	const navigationIds = new Map<string, Promise<ReadonlySet<string>>>();
 	function readNavigationIds(file: string): Promise<ReadonlySet<string>> {
 		const existing = navigationIds.get(file);
 		if (existing) return existing;
 		const reading = readSiteFile(file).then((html) =>
-			documentFragmentIds(html, async (source) => {
-				const target = resolveLink(source, file);
-				if (!target) return undefined;
-				try {
-					return await readSiteFile(target.file);
-				} catch (error) {
-					if (missing(error)) return undefined;
-					throw error;
-				}
-			}),
+			documentFragmentIds(html, readMarkdownBeside(file)),
 		);
 		navigationIds.set(file, reading);
 		return reading;
+	}
+
+	const checkCaches = new WeakMap<ReadonlyMap<string, string>, CheckCache>();
+	function checkCacheFor(preparedPages: ReadonlyMap<string, string>): CheckCache {
+		const existing = checkCaches.get(preparedPages);
+		if (existing) return existing;
+		const cache = createCheckCache();
+		checkCaches.set(preparedPages, cache);
+		return cache;
+	}
+
+	// Raw destination checks and menu checks can share IDs unless preparation changed the HTML.
+	async function readPreparedIds(
+		file: string,
+		prepared: string | undefined,
+	): Promise<ReadonlySet<string> | undefined> {
+		try {
+			if (prepared !== undefined && prepared !== (await readSiteFile(file)))
+				return await documentFragmentIds(prepared, readMarkdownBeside(file));
+			return await readNavigationIds(file);
+		} catch (error) {
+			if (missing(error)) return undefined;
+			throw error;
+		}
 	}
 
 	async function checkDestination(
@@ -352,77 +387,90 @@ export async function openDesignCheck(siteRoot: string): Promise<DesignCheck> {
 			const projectOverviewText = JSON.stringify(projectOverview);
 			const navigationText = JSON.stringify(navigation);
 			const deliverablesText = JSON.stringify(deliverables);
-			const results = await Promise.all(
-				[...ownedPages].map(async (file) => {
-					const markup = await readPage(file);
-					if (markup.hasDocumentBase)
-						throw new Error(
-							`${label(file)}: remove <base href> so design links resolve from the authored page.`,
-						);
-					for (const source of markup.deliverySources) {
-						if (
-							!source ||
-							/[?#]/.test(source) ||
-							resolveLink(source, file)?.file !== deliverablesFile
-						)
-							throw new Error(
-								`The ex-deliverables src in ${label(file)} must resolve to the design set's deliverables.generated.json.`,
-							);
-					}
-					for (const source of markup.projectDetailsSources) {
-						if (
-							!source ||
-							/[?#]/.test(source) ||
-							resolveLink(source, file)?.file !== projectOverviewFile
-						)
-							throw new Error(
-								`The ex-project-overview src in ${label(file)} must resolve to the design set's ${projectOverviewFilename}.`,
-							);
-					}
-					const [binding] = markup.navigationSources;
+			const cache = checkCacheFor(preparedPages);
+			const results = await mapConcurrent([...ownedPages], 8, async (file) => {
+				const markup = await readPage(file);
+				if (markup.hasDocumentBase)
+					throw new Error(
+						`${label(file)}: remove <base href> so design links resolve from the authored page.`,
+					);
+				for (const source of markup.deliverySources) {
 					if (
-						markup.navigationSources.length !== 1 ||
-						!binding ||
-						/[?#]/.test(binding) ||
-						resolveLink(binding, file)?.file !== navigationFile
-					) {
+						!source ||
+						/[?#]/.test(source) ||
+						resolveLink(source, file)?.file !== deliverablesFile
+					)
 						throw new Error(
-							`The ex-nav src in ${label(file)} must resolve to the design set's navigation.generated.json.`,
+							`The ex-deliverables src in ${label(file)} must resolve to the design set's deliverables.generated.json.`,
 						);
-					}
-					await Promise.all(
-						markup.links.map(async (href) => {
-							const target = resolveLink(href, file);
-							if (target) await checkDestination(target.file, target.fragment);
-						}),
+				}
+				for (const source of markup.projectDetailsSources) {
+					if (
+						!source ||
+						/[?#]/.test(source) ||
+						resolveLink(source, file)?.file !== projectOverviewFile
+					)
+						throw new Error(
+							`The ex-project-overview src in ${label(file)} must resolve to the design set's ${projectOverviewFilename}.`,
+						);
+				}
+				const [binding] = markup.navigationSources;
+				if (
+					markup.navigationSources.length !== 1 ||
+					!binding ||
+					/[?#]/.test(binding) ||
+					resolveLink(binding, file)?.file !== navigationFile
+				) {
+					throw new Error(
+						`The ex-nav src in ${label(file)} must resolve to the design set's navigation.generated.json.`,
 					);
-					// The shared navigation checker passes decoded filenames to readSource.
-					const navigationFiles = new Map(
-						navigation.pages.flatMap(({ href }) => {
-							const target = resolveLink(href, navigationFile);
-							return target ? [[relative(dirname(file), target.file), target.file]] : [];
-						}),
-					);
-					const findings = await checkHtml(preparedPages.get(file) ?? (await readSiteFile(file)), {
-						readSource: async (path) => {
-							const sourceFile = navigationFiles.get(path) ?? resolveLink(path, file)?.file;
-							if (!sourceFile) return undefined;
-							if (sourceFile === navigationFile) return navigationText;
-							if (sourceFile === deliverablesFile) return deliverablesText;
-							if (sourceFile === projectOverviewFile) return projectOverviewText;
-							if (sourceFile === projectSource?.file) return projectSource.text;
-							return (
-								preparedPages.get(sourceFile) ??
-								readSiteFile(sourceFile).catch((error: unknown): undefined => {
-									if (!missing(error)) throw error;
-									return undefined;
-								})
+				}
+				await Promise.all(
+					markup.links.map(async (href) => {
+						const target = resolveLink(href, file);
+						if (target) await checkDestination(target.file, target.fragment);
+					}),
+				);
+				// The shared navigation checker passes decoded filenames to readSource.
+				const navigationFiles = new Map(
+					navigation.pages.flatMap(({ href }) => {
+						const target = resolveLink(href, navigationFile);
+						return target ? [[relative(dirname(file), target.file), target.file]] : [];
+					}),
+				);
+				const resolvePageSource = (path: string): string | undefined =>
+					/^[a-z][a-z0-9+.-]*:|^\/\//i.test(path)
+						? undefined
+						: (navigationFiles.get(path) ?? resolveLink(path, file)?.file);
+				const findings = await checkHtml(preparedPages.get(file) ?? (await readSiteFile(file)), {
+					cache,
+					resolveSourceKey: (path) => {
+						const sourceFile = resolvePageSource(path);
+						if (sourceFile && isHtml(sourceFile) && !cache.pageIds.has(sourceFile))
+							cache.pageIds.set(
+								sourceFile,
+								readPreparedIds(sourceFile, preparedPages.get(sourceFile)),
 							);
-						},
-					});
-					return { file: label(file), findings };
-				}),
-			);
+						return sourceFile;
+					},
+					readSource: async (path) => {
+						const sourceFile = resolvePageSource(path);
+						if (!sourceFile) return undefined;
+						if (sourceFile === navigationFile) return navigationText;
+						if (sourceFile === deliverablesFile) return deliverablesText;
+						if (sourceFile === projectOverviewFile) return projectOverviewText;
+						if (sourceFile === projectSource?.file) return projectSource.text;
+						return (
+							preparedPages.get(sourceFile) ??
+							readSiteFile(sourceFile).catch((error: unknown): undefined => {
+								if (!missing(error)) throw error;
+								return undefined;
+							})
+						);
+					},
+				});
+				return { file: label(file), findings };
+			});
 			const details = results
 				.filter(({ findings }): boolean => findings.length > 0)
 				.map(({ file, findings }): string => formatFindings(file, findings))

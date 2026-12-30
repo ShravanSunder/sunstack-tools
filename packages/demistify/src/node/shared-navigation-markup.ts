@@ -6,6 +6,7 @@ import {
 	type NavigationTarget,
 	type SharedMapNode,
 } from '../core/shared-navigation.ts';
+import { mapConcurrent } from './concurrency.ts';
 import { attributeMap, isHtmlElement, type HtmlElement } from './html-ast.ts';
 
 interface NavigationProblem {
@@ -13,13 +14,38 @@ interface NavigationProblem {
 	readonly message: string;
 }
 
-/** Read the same shared contract as the browser, including its actual local destinations. */
-export async function checkSharedNavigation(props: {
+interface MissingTarget {
+	readonly pathname: string;
+	readonly fragment: string;
+}
+
+export type CachedSharedNavigation =
+	| { readonly kind: 'missing' }
+	| { readonly kind: 'malformed' }
+	| { readonly kind: 'schema-errors'; readonly messages: readonly string[] }
+	| {
+			readonly kind: 'checked';
+			readonly missingPages: readonly string[];
+			readonly missingTargets: readonly MissingTarget[];
+	  };
+
+interface SharedNavigationCheck {
 	readonly reference: string;
 	readonly readSource: ((path: string) => Promise<string | undefined>) | undefined;
 	readonly idsOnPage: (path: string) => Promise<ReadonlySet<string> | undefined>;
-}): Promise<readonly NavigationProblem[]> {
-	const { reference, readSource, idsOnPage } = props;
+	readonly cacheKey?: string | undefined;
+	readonly cache?: Map<string, Promise<CachedSharedNavigation>> | undefined;
+}
+
+function navigationError(message: string): NavigationProblem {
+	return { severity: 'error', message };
+}
+
+/** Keep cached paths relative to the menu so each caller can report its own paths. */
+export async function checkSharedNavigation(
+	props: SharedNavigationCheck,
+): Promise<readonly NavigationProblem[]> {
+	const { reference, cache, cacheKey } = props;
 	if (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(reference))
 		return [
 			{
@@ -28,35 +54,70 @@ export async function checkSharedNavigation(props: {
 					'Remote shared navigation is validated at runtime; this check reads local sources only.',
 			},
 		];
+	let checking = cacheKey === undefined ? undefined : cache?.get(cacheKey);
+	if (!checking) {
+		checking = validateSharedNavigation(props);
+		if (cacheKey !== undefined) cache?.set(cacheKey, checking);
+	}
+	const outcome = await checking;
+	const directory = dirname(reference);
+	switch (outcome.kind) {
+		case 'missing':
+			return [navigationError(`Missing shared navigation source: ${reference}`)];
+		case 'malformed':
+			return [navigationError(`Malformed shared navigation JSON: ${reference}`)];
+		case 'schema-errors':
+			return outcome.messages.map(navigationError);
+		case 'checked':
+			return [
+				...outcome.missingPages.map((pathname) =>
+					navigationError(`Missing shared page: ${join(directory, pathname)}`),
+				),
+				...outcome.missingTargets.map(({ pathname, fragment }) =>
+					navigationError(
+						`Missing shared navigation target: ${join(directory, pathname)}#${fragment}`,
+					),
+				),
+			];
+		default:
+			return assertNever(outcome);
+	}
+}
+
+function assertNever(outcome: never): never {
+	throw new Error(`Unexpected navigation outcome: ${JSON.stringify(outcome)}`);
+}
+
+async function validateSharedNavigation({
+	reference,
+	readSource,
+	idsOnPage,
+}: SharedNavigationCheck): Promise<CachedSharedNavigation> {
 	const source = await readSource?.(reference);
-	if (source === undefined)
-		return [{ severity: 'error', message: `Missing shared navigation source: ${reference}` }];
+	if (source === undefined) return { kind: 'missing' };
 	let raw: unknown;
 	try {
 		raw = JSON.parse(source);
 	} catch {
-		return [{ severity: 'error', message: `Malformed shared navigation JSON: ${reference}` }];
+		return { kind: 'malformed' };
 	}
 	const parsed = sharedNavigationSchema.safeParse(raw);
 	if (!parsed.success)
-		return parsed.error.issues.map((issue): NavigationProblem => ({
-			severity: 'error',
-			message: issue.message,
-		}));
+		return { kind: 'schema-errors', messages: parsed.error.issues.map((issue) => issue.message) };
 	const navigation = parsed.data;
-	const pages = await Promise.all(
-		navigation.pages.map(async (page) => {
-			if (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(page.href))
-				return { page, file: undefined, ids: undefined };
-			const pathname = decodeURIComponent(page.href.split(/[?#]/)[0] ?? '');
-			const file = join(dirname(reference), pathname);
-			return { page, file, ids: await idsOnPage(file) };
-		}),
-	);
-	const problems: NavigationProblem[] = [];
-	for (const page of pages)
-		if (page.file && !page.ids)
-			problems.push({ severity: 'error', message: `Missing shared page: ${page.file}` });
+	const pages = await mapConcurrent(navigation.pages, 8, async ({ id, href }) => {
+		if (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(href)) return undefined;
+		const pathname = decodeURIComponent(href.split(/[?#]/)[0] ?? '');
+		return { id, pathname, ids: await idsOnPage(join(dirname(reference), pathname)) };
+	});
+	const pagesById = new Map<string, NonNullable<(typeof pages)[number]>>();
+	const missingPages: string[] = [];
+	for (const page of pages) {
+		if (!page) continue;
+		if (!pagesById.has(page.id)) pagesById.set(page.id, page);
+		if (!page.ids) missingPages.push(page.pathname);
+	}
+	const missingTargets: MissingTarget[] = [];
 	const targets: NavigationTarget[] = [];
 	const visit = (node: SharedMapNode): void => {
 		if (node.target) targets.push(node.target);
@@ -70,14 +131,11 @@ export async function checkSharedNavigation(props: {
 		const key = `${target.page}#${target.fragment ?? ''}`;
 		if (checked.has(key)) continue;
 		checked.add(key);
-		const page = pages.find((entry): boolean => entry.page.id === target.page);
+		const page = pagesById.get(target.page);
 		if (page?.ids && target.fragment && !page.ids.has(target.fragment))
-			problems.push({
-				severity: 'error',
-				message: `Missing shared navigation target: ${page.file}#${target.fragment}`,
-			});
+			missingTargets.push({ pathname: page.pathname, fragment: target.fragment });
 	}
-	return problems;
+	return { kind: 'checked', missingPages, missingTargets };
 }
 
 interface TreeMarkupProblem extends NavigationProblem {
