@@ -5,12 +5,14 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { deliverablesViewSchema } from '../../core/deliverables-view.ts';
 import { designRecordViewSchema } from '../../core/design-record-view.ts';
 import { sharedNavigationSchema } from '../../core/shared-navigation.ts';
+import * as fragments from '../check-fragments.ts';
+import { buildInitiative } from './check-initiative.ts';
 
 const run = promisify(execFile);
 const cli = fileURLToPath(new URL('../../../bin/demistify.ts', import.meta.url));
@@ -847,6 +849,59 @@ resolution: { href: 'evidence.txt', excerpt: 'Available.' }
 		await rm(sandbox, { recursive: true, force: true });
 	}
 }, 90_000);
+
+it('shares page parses across projects and keeps prepared anchors after a raw Markdown lookup', async (): Promise<void> => {
+	const root = await mkdtemp(join(tmpdir(), 'demistify-shared-anchors-'));
+	const first = join(root, 'projects/first');
+	const second = join(root, 'projects/second');
+	// Without runtime.js the raw page has the Markdown target but no virtual record ID.
+	const raw =
+		'<meta name="demistify-records" content="../records.generated.js"><ex-markdown id="notes">## Recovery</ex-markdown><p data-design-record="first/U1"></p>';
+	const design = designSource(false)
+		.replace(
+			'"mapGroups":[]',
+			`"mapGroups":[
+			{ title: 'Recovery', description: 'Read the heading.', icon: 'file', target: { page: 'shared', fragment: 'notes--recovery' } },
+			{ title: 'Need', description: 'Read the requirement.', icon: 'file', target: { record: 'U1' } }
+		]`,
+		)
+		.replace(
+			'"icon":"file"}]',
+			'"icon":"file"},{ id: "shared", title: "Shared", href: "../../guide/detail.html", icon: "file" }]',
+		);
+	const parseIds = vi.spyOn(fragments, 'documentFragmentIds');
+	try {
+		await Promise.all(
+			[first, second, join(root, 'guide')].map((path) => mkdir(path, { recursive: true })),
+		);
+		await Promise.all([
+			writeFile(
+				join(root, 'initiative.ts'),
+				`import first from './projects/first/design.ts';
+import second from './projects/second/design.ts';
+export default { projects: { first: { design: first, number: 1 }, second: { design: second, number: 2 } } };`,
+			),
+			writeFile(join(first, 'design.ts'), design),
+			writeFile(
+				join(first, 'index.html'),
+				fixturePage.replace('<p data-design-record="U1"></p>', ''),
+			),
+			writeFile(join(second, 'design.ts'), designSource(false)),
+			writeFile(join(second, 'index.html'), fixturePage),
+			writeFile(join(root, 'guide/detail.html'), raw),
+		]);
+		const checked = await buildInitiative(root);
+		expect(checked.result).toContain('Checked 2 project(s)');
+		const parsed = parseIds.mock.calls.map(([html]) => html);
+		expect(parsed).toContain(raw);
+		expect(parsed.filter((html) => html.includes('id="first/U1"'))).toHaveLength(1);
+		for (const html of checked.preparedPages.values())
+			expect(parsed.filter((source) => source === html)).toHaveLength(1);
+	} finally {
+		parseIds.mockRestore();
+		await rm(root, { recursive: true, force: true });
+	}
+});
 
 it('uses one declared external page in two project scopes and confines authoring inputs', async (): Promise<void> => {
 	const sandbox = await mkdtemp(join(tmpdir(), 'demistify-canonical-project-'));

@@ -39,7 +39,11 @@ import {
 	type HtmlElement,
 } from './html-ast.ts';
 import { checkMapMarkup } from './map-markup.ts';
-import { checkSharedNavigation, checkSharedTreeMarkup } from './shared-navigation-markup.ts';
+import {
+	type CachedSharedNavigation,
+	checkSharedNavigation,
+	checkSharedTreeMarkup,
+} from './shared-navigation-markup.ts';
 
 export { documentFragmentIds };
 
@@ -124,11 +128,24 @@ function isDedicatedGalleryDocument(gallery: HtmlElement, documentCount: number)
 	);
 }
 
+export interface CheckCache {
+	readonly pageIds: Map<string, Promise<ReadonlySet<string> | undefined>>;
+	readonly sharedNavigations: Map<string, Promise<CachedSharedNavigation>>;
+}
+
+export function createCheckCache(): CheckCache {
+	return { pageIds: new Map(), sharedNavigations: new Map() };
+}
+
 export interface CheckOptions {
 	/** Render each diagram with the diagram engine to catch syntax the engine rejects. */
 	readonly diagrams?: boolean;
 	/** Reads a diagram file named by `src`, relative to the page. */
 	readonly readSource?: (path: string) => Promise<string | undefined>;
+	/** Canonical file key shared across pages. Return undefined for a page-local lookup. */
+	readonly resolveSourceKey?: ((path: string) => string | undefined) | undefined;
+	/** Share only across checks of the same unchanged sources. */
+	readonly cache?: CheckCache | undefined;
 }
 
 interface ReportFindingInput extends ElementReportInput {
@@ -221,9 +238,17 @@ export async function checkHtml(source: string, options: CheckOptions = {}): Pro
 		elements.some((element): boolean => element.tagName === 'ex-mermaid')
 			? await import('beautiful-mermaid')
 			: undefined;
-	const otherPages = new Map<string, Promise<ReadonlySet<string> | undefined>>();
+	const localOtherPages = new Map<string, Promise<ReadonlySet<string> | undefined>>();
+	const sourceKey = (path: string): string | undefined =>
+		options.cache && !/^[a-z][a-z0-9+.-]*:|^\/\//i.test(path)
+			? options.resolveSourceKey?.(path)
+			: undefined;
 	const idsOnPage = (file: string): Promise<ReadonlySet<string> | undefined> => {
-		const cached = otherPages.get(file);
+		const canonicalKey = sourceKey(file);
+		const store =
+			canonicalKey !== undefined && options.cache ? options.cache.pageIds : localOtherPages;
+		const key = canonicalKey ?? file;
+		const cached = store.get(key);
 		if (cached) return cached;
 		const checking = (async (): Promise<ReadonlySet<string> | undefined> => {
 			const html = await options.readSource?.(file);
@@ -233,7 +258,7 @@ export async function checkHtml(source: string, options: CheckOptions = {}): Pro
 				(path) => options.readSource?.(join(dirname(file), path)) ?? Promise.resolve(undefined),
 			);
 		})();
-		otherPages.set(file, checking);
+		store.set(key, checking);
 		return checking;
 	};
 	for (const problem of checkSharedTreeMarkup(elements, ids, inertTemplateElements))
@@ -255,6 +280,8 @@ export async function checkHtml(source: string, options: CheckOptions = {}): Pro
 					const reference = attributeMap(element).get('src') ?? '';
 					const problems = await checkSharedNavigation({
 						reference,
+						cache: options.cache?.sharedNavigations,
+						cacheKey: sourceKey(reference),
 						readSource: options.readSource,
 						idsOnPage,
 					});
