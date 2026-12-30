@@ -3,6 +3,23 @@
 Lint repository documents with a marked rulebook, ast-grep evidence and explicit
 decision steps. Use `sunstack exec` for the native JSON protocol.
 
+## Query syntax without a project
+
+```sh
+sunstack query --root . -l TypeScript -p 'fetch($ARG)' 'src/**/*.ts'
+sunstack query --language TypeScript --rule '{"kind":"call_expression"}' 'src/**/*.ts'
+```
+
+The JSON result includes the original match text, path, content identity, line,
+and named captures with half-open UTF-8 byte ranges. Quote patterns so the shell
+does not expand `$ARG`. Root defaults to the current directory. Globs are relative
+to that root. Pass one pattern or a structured ast-grep rule. No model is used.
+
+Complete searches exit 0, even with no matches. Invalid input exits 2. No files,
+unavailable output or an incomplete search exits 3. Cancellation exits 4.
+Use `--max-files`, `--max-file-bytes`, `--max-total-bytes` or `--max-matches`
+to constrain work. See the [TypeScript query and policy example](../../packages/sdk/README.md#query-code-and-enforce-a-static-rule).
+
 ## Repository lint
 
 Create a complete local-only check with `sunstack lint --init` in a fresh directory.

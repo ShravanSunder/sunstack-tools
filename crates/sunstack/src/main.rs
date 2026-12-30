@@ -9,6 +9,7 @@ use std::process::ExitCode;
 #[tokio::main]
 async fn main() -> ExitCode {
     match CommandLine::parse().command {
+        RunnerCommand::Query(args) => command_dispatch::query_command::run(*args).await,
         RunnerCommand::Exec => operation_protocol::exec_protocol::run().await,
         RunnerCommand::Lint(arguments) => command_dispatch::lint_command::run(*arguments).await,
         RunnerCommand::Credentials {

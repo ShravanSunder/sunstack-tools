@@ -1,4 +1,5 @@
 mod change_comparison;
+pub mod code_query;
 mod connected_relationships;
 mod connected_sources;
 mod markdown_match_query;

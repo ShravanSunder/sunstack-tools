@@ -61,3 +61,11 @@ export function deserialize(json: string): Promise<DeserializationOutcome> {
 }
 
 export { serialize } from './document-serialization.ts';
+export {
+	query,
+	type CodeQuery,
+	type CodeMatch,
+	type CodeSelector,
+	type QueryOutcome,
+} from './code-query.ts';
+export { forbid, type StaticPolicy, type PolicyOutcome } from './static-policy.ts';
